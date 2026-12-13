@@ -57,17 +57,45 @@ jobs:
           bun run typecheck
           bun run lint
 
-      # Opens/updates a single standing weekly PR so you can review diffs before merging.
-      # To commit directly to main instead, replace this step with git add/commit/push.
-      - name: Create or update weekly PR
+      - name: Run churn & poisoning guard
+        id: guard
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_MODEL: ${{ vars.GUARD_MODEL || vars.AI_MODEL }}
+        run: bun run guard -- --github-output "$GITHUB_OUTPUT"
+
+      - name: Commit and push directly to main
+        if: steps.guard.outputs.decision == 'push'
+        env:
+          GUARD_SUMMARY: ${{ steps.guard.outputs.summary }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md data/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: weekly effect-universe refresh ($GUARD_SUMMARY)"
+          git push origin HEAD:main
+
+      - name: Open review PR when guard flags diff
+        if: steps.guard.outputs.decision != 'push'
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: bot/weekly-effect-universe-update
           delete-branch: true
           commit-message: "chore: weekly effect-universe refresh"
-          title: "chore: weekly effect-universe refresh"
+          title: "chore: weekly effect-universe refresh (flagged for review)"
           body: |
-            Automated weekly refresh of `README.md`, `data/index.json`, `data/topics.json`, and `data/llms.txt`.
+            Automated weekly refresh paused by the churn/poisoning guard (`stage: ${{ steps.guard.outputs.stage }}`).
 
-            Review the `README.md` diff to verify any newly added, reclassified, or retired repositories.
+            **Diff summary:** ${{ steps.guard.outputs.summary }}
+
+            **Guard findings:**
+            ${{ steps.guard.outputs.reasons }}
+
+            Review the `README.md` diff before merging.

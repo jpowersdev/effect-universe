@@ -34,7 +34,7 @@ Monorepos publishing multiple packages roll up into **one repository entry**, ev
    - Weekly npm downloads (`log10(downloads + 1) × 0.75`, reduced to `0.15` for optional peers)
    - Community forks ≥ 2 (`min(0.80, log10(forks + 1) × 0.50)`)
    - External human PR & issue contributors (`min(0.75, log10(extPr × 1.5 + extIssues + 1) × 0.65)`, excluding bots via `author.__typename === "User"` and maintainers via `authorAssociation`)
-   - Intra-ecosystem dependents (`min(1.00, log10(otherAuthors + 1) × 0.85)`)
+   - Intra-ecosystem dependents (`min(1.00, log10(otherAuthors + 1) × 0.85)`, deduplicated by dependent `authorKey` and excluding packages sharing a GitHub owner, npm scope, npm maintainer, or primary commit author)
 2. **Commitment (`(max(Maturity, Cadence) + 0.20 × min) × healthMultiplier`):**
    - **Maturity (`0..2.50`):** Active maintenance span (`max(lastPublish - created, lastPush - repoCreated)`, not raw untouched age) + Effect v3→v4 migration survival (`+0.70`) or multi-month v4 maintenance (`+0.35`).
    - **Cadence (`0..2.50`):** Distinct npm release weeks (90d) + active release months (180d) from `doc.time`, 90d commit velocity (multi-week gated), and staying current with latest `effect@4.x` (`+0.25`).
@@ -43,7 +43,7 @@ Monorepos publishing multiple packages roll up into **one repository entry**, ev
    - Dedicated non-GitHub, non-social docs/homepage (`+0.60`)
    - npm SLSA provenance attestation (`+0.40`)
 
-A repository is included in `README.md` when **`health === "active"` and `score >= 6.0`**. Included repositories are grouped by topic and sorted **A–Z** — scores are used solely to filter out the unmaintained/experimental long tail, not to publicly rank projects.
+A repository is included in `README.md` when **`health === "active"`, it is not Effect v3-only (`target !== "v3"`), and `score >= 6.0`**. Included repositories are grouped by topic and sorted **A–Z** — scores are used solely to filter out the unmaintained/experimental long tail, not to publicly rank projects.
 
 ## 4. Topic Classification (`effect/ai`)
 

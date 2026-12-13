@@ -2,15 +2,14 @@
 
 > Automated, live-updated index of active TypeScript/npm community repositories in the [Effect](https://effect.website) ecosystem (evaluated against `effect@4.2.1`).
 >
-> An open, deterministic health & quality check decides inclusion (active maintenance + `score >= 6.0`, monorepos rolled up into a single repository entry). Included repositories are grouped by topic and sorted **A–Z** — no public rankings or scores. See [METHODOLOGY.md](./METHODOLOGY.md) for details.
+> An open, deterministic health & quality check decides inclusion (active Effect v4 / tooling maintenance + `score >= 6.0`, monorepos rolled up into a single repository entry). Included repositories are grouped by topic and sorted **A–Z** — no public rankings or scores. See [METHODOLOGY.md](./METHODOLOGY.md) for details.
 >
 > **Looking for a hand-curated list** covering talks, articles, learning resources, apps, and Effect implementations in other languages? Check out [**Marve10s/awesome-effect**](https://github.com/Marve10s/awesome-effect).
 >
 > **Want your library indexed?** Publish to npm with `effect` in `peerDependencies`, a GitHub `repository` URL, and `"effect-ts"` in `package.json` `keywords` — no PR needed. The index refreshes automatically every week.
 
 - **Active Effect v4 / tooling repositories:** 106
-- **Active Effect v3 legacy repositories:** 6
-- **Last updated:** 2026-12-13 · **Agent export:** [`data/llms.txt`](./data/llms.txt)
+- **Last updated:** 2026-12-13
 
 ## Contents
 
@@ -30,7 +29,6 @@
 - [State & UI](#state--ui) (14)
 - [Testing & Browser Automation](#testing--browser-automation) (6)
 - [Web3 & Blockchain](#web3--blockchain) (2)
-- [Effect v3 (Active Legacy)](#effect-v3-active-legacy) (6)
 
 ## AI, Agents & MCP
 
@@ -186,20 +184,6 @@
 - [**evmts/tevm-effect**](https://github.com/evmts/tevm-effect) — Effect-native dependency-injected Ethereum virtual machine (TEVM). (`@tevm/effect`)
 - [**PaulRBerg/prb-effect**](https://github.com/PaulRBerg/prb-effect) — Effect monorepo providing EVM, Safe smart account, and Next.js utilities. (`@prb/effect-evm`, `@prb/effect-evm-safe` +3 more)
 
-## Effect v3 (Active Legacy)
-
-<details>
-<summary>Show 6 active Effect v3 repositories</summary>
-
-- [**Dr-Nikson/effect-grpc**](https://github.com/Dr-Nikson/effect-grpc) — gRPC and Protobuf client/server integration for Effect. (`@dr_nikson/effect-grpc`)
-- [**paoloricciuti/tmcp**](https://github.com/paoloricciuti/tmcp) — Effect adapter for building runtime-agnostic Model Context Protocol (MCP) servers. (`@tmcp/adapter-effect` · [docs](https://tmcp.io))
-- [**spiko-tech/effect-messaging**](https://github.com/spiko-tech/effect-messaging) — Message broker toolkit for Effect supporting AMQP, NATS, and custom transports. (`@effect-messaging/amqp`, `@effect-messaging/core`, `@effect-messaging/nats` · [docs](https://spiko-tech.github.io/effect-messaging/))
-- [**tim-smart/effect-atom**](https://github.com/tim-smart/effect-atom) — Reactive state management toolkit and framework bindings for Effect. (`@effect-atom/atom`, `@effect-atom/atom-react`, `@effect-atom/atom-livestore` · [docs](https://tim-smart.github.io/effect-atom/))
-- [**tylerjrbuell/reactive-agents-ts**](https://github.com/tylerjrbuell/reactive-agents-ts) — Auditable, controllable TypeScript framework for reactive AI agents on Effect. (`@reactive-agents/llm-provider`, `@reactive-agents/tools` +25 more · [docs](https://docs.reactiveagents.dev/))
-- [**withstudiocms/studiocms**](https://github.com/withstudiocms/studiocms) — Astro-native SSR headless CMS and Effect integration utilities. (`effectify`, `studiocms` +2 more · [docs](https://studiocms.dev))
-
-</details>
-
 ---
 
 ## Regenerating Locally
@@ -208,5 +192,5 @@
 bun install
 bun run update            # refresh npm + GitHub data, classify new/changed repos, render README.md
 bun run classify -- --all # re-run effect/ai topic classification across all curated repos
-bun run render            # re-render README.md and data/llms.txt from cached data
+bun run render            # re-render README.md from cached data
 ```

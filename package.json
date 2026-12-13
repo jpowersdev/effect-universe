@@ -7,6 +7,7 @@
     "update": "bun run src/cli.ts update",
     "classify": "bun run src/cli.ts classify",
     "render": "bun run src/cli.ts render",
+    "guard": "bun run src/cli.ts guard",
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "lint": "effect-tsgo oxlint --deny-warnings src && dprint check",
     "lint:fix": "effect-tsgo oxlint --fix src && dprint fmt",

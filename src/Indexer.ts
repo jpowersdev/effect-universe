@@ -129,6 +129,7 @@ const KNOWN_BOT_LOGIN_RE =
   /(?:\[bot\]|-bot|_bot|^dependabot|^renovate|^github-actions|^changeset-bot|^changesets|^codecov|^snyk-bot|^allcontributors|^greenkeeper|^mergify|^coderabbit|^copilot|^devin-ai|^claude|^cursor-bot|^vercel|^netlify|^imgbot|^pre-commit-ci|^semantic-release-bot|^release-please)/i
 
 const INTERNAL_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"])
+const PRIMARY_AUTHOR_MIN_SHARE = 0.35
 
 const optNull = <S extends Schema.Top>(s: S) => s.pipe(Schema.NullOr, Schema.optional)
 
@@ -237,8 +238,17 @@ const GhAuthorNodeSchema = Schema.Struct({
 })
 type GhAuthorNode = typeof GhAuthorNodeSchema.Type
 
+const GhCommitAuthorSchema = Schema.Struct({
+  user: optNull(
+    Schema.Struct({
+      login: Schema.optional(Schema.String)
+    })
+  )
+})
+
 const GhCommitNodeSchema = Schema.Struct({
-  committedDate: Schema.optional(Schema.String)
+  committedDate: Schema.optional(Schema.String),
+  author: optNull(GhCommitAuthorSchema)
 })
 
 const GhHistorySchema = Schema.Struct({
@@ -365,6 +375,101 @@ function getScope(pkgName: string): string | null {
     onNone: () => null,
     onSome: (s) => String.toLowerCase(s)
   })
+}
+
+export function extractPrimaryCommitAuthors(
+  commitAuthorLogins: ReadonlyArray<string>
+): Array<string> {
+  const counts = new Map<string, number>()
+  let total = 0
+  for (const raw of commitAuthorLogins) {
+    const login = String.toLowerCase(String.trim(raw))
+    if (login.length === 0 || KNOWN_BOT_LOGIN_RE.test(login)) continue
+    counts.set(login, (counts.get(login) ?? 0) + 1)
+    total += 1
+  }
+  if (total === 0) return []
+  const minCommits = total >= 2 ? 2 : 1
+  const primary: Array<string> = []
+  for (const [login, count] of counts) {
+    if (count >= minCommits && count / total >= PRIMARY_AUTHOR_MIN_SHARE) {
+      primary.push(login)
+    }
+  }
+  return primary
+}
+
+export function buildPackageIdentities(input: {
+  readonly owner: string | null
+  readonly scope: string | null
+  readonly npmCreator: string | null
+  readonly npmMaintainers: ReadonlyArray<string>
+  readonly primaryCommitAuthors: ReadonlyArray<string>
+}): ReadonlySet<string> {
+  const ids = new Set<string>()
+  if (input.owner !== null) {
+    const cleanOwner = String.toLowerCase(String.trim(input.owner))
+    if (cleanOwner.length > 0) ids.add(`handle:${cleanOwner}`)
+  }
+
+  const addHumanHandle = (raw: string | null | undefined) => {
+    if (raw === undefined || raw === null) return
+    const clean = String.toLowerCase(String.trim(raw))
+    if (clean.length > 0 && !KNOWN_BOT_LOGIN_RE.test(clean)) {
+      ids.add(`handle:${clean}`)
+    }
+  }
+  addHumanHandle(input.npmCreator)
+  for (const m of input.npmMaintainers) addHumanHandle(m)
+  for (const a of input.primaryCommitAuthors) addHumanHandle(a)
+
+  if (input.scope !== null) {
+    const cleanScope = String.toLowerCase(String.trim(input.scope))
+    if (cleanScope.length > 0) ids.add(`scope:${cleanScope}`)
+  }
+
+  return ids
+}
+
+export function hasOverlappingIdentity(
+  a: ReadonlySet<string>,
+  b: ReadonlySet<string>
+): boolean {
+  const [smaller, larger] = a.size <= b.size ? [a, b] : [b, a]
+  for (const id of smaller) {
+    if (larger.has(id)) return true
+  }
+  return false
+}
+
+export function computeEcosystemDependents(
+  entries: ReadonlyArray<{
+    readonly name: string
+    readonly authorKey: string
+    readonly identities: ReadonlySet<string>
+    readonly allDepNames: ReadonlyArray<string>
+  }>
+): Map<string, number> {
+  const byName = new Map(Array.map(entries, (e) => [e.name, e] as const))
+  const depsByPkg = new Map<string, Set<string>>()
+
+  for (const entry of entries) {
+    for (const dep of entry.allDepNames) {
+      const target = byName.get(dep)
+      if (target === undefined) continue
+      if (target.authorKey === entry.authorKey) continue
+      if (hasOverlappingIdentity(entry.identities, target.identities)) continue
+      const set = depsByPkg.get(dep) ?? new Set<string>()
+      set.add(entry.authorKey)
+      depsByPkg.set(dep, set)
+    }
+  }
+
+  const counts = new Map<string, number>()
+  for (const [pkgName, set] of depsByPkg) {
+    counts.set(pkgName, set.size)
+  }
+  return counts
 }
 
 type FetchResult =
@@ -819,6 +924,7 @@ interface GhBatchResult {
   readonly metrics: GitHubRepoMetrics
   readonly extPrLogins: ReadonlyArray<string>
   readonly extIssueLogins: ReadonlyArray<string>
+  readonly primaryCommitAuthors: ReadonlyArray<string>
 }
 
 /**
@@ -1112,7 +1218,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
                   ... on Commit {
                     history(since: "${since90dIso}", first: 50) {
                       totalCount
-                      nodes { committedDate }
+                      nodes { committedDate author { user { login } } }
                     }
                   }
                 }
@@ -1159,6 +1265,11 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
             n !== null && n.committedDate !== undefined
               ? Result.succeed(n.committedDate)
               : Result.failVoid)
+          const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
+            const login = n?.author?.user?.login
+            return login !== undefined ? Result.succeed(login) : Result.failVoid
+          })
+          const primaryCommitAuthors = extractPrimaryCommitAuthors(commitAuthorLogins)
           const activeWeekSet = new Set<number>()
           for (const iso of commitDates) {
             const ms = parseEpochMillis(iso)
@@ -1187,7 +1298,8 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
               activeWeeksLast90d: activeWeekSet.size
             },
             extPrLogins: extractExtHumans(node.pullRequests?.nodes),
-            extIssueLogins: extractExtHumans(node.issues?.nodes)
+            extIssueLogins: extractExtHumans(node.issues?.nodes),
+            primaryCommitAuthors
           })
         }
       }),
@@ -1229,7 +1341,8 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
           [
             owner ?? "",
             h.npmCreator !== null ? String.toLowerCase(h.npmCreator) : "",
-            ...Array.map(h.npmMaintainers, String.toLowerCase)
+            ...Array.map(h.npmMaintainers, String.toLowerCase),
+            ...ghEntry.primaryCommitAuthors
           ],
           (s) => s.length > 0
         )
@@ -1240,6 +1353,14 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
         externalIssueAuthors: Array.filter(ghEntry.extIssueLogins, (u) => !excluded.has(u)).length
       }
     }
+
+    const identities = buildPackageIdentities({
+      owner: repoOwnershipMismatch ? null : owner,
+      scope: rawScope,
+      npmCreator: h.npmCreator,
+      npmMaintainers: h.npmMaintainers,
+      primaryCommitAuthors: ghEntry !== undefined && !repoOwnershipMismatch ? ghEntry.primaryCommitAuthors : []
+    })
 
     const vt = detectEffectTarget(h.effectRange, h.latestPublishedAt, timeline)
     const ageDays = daysBetween(h.createdAt, nowMs)
@@ -1286,27 +1407,21 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       authorKey,
       github
     }
-    return { pkg, allDepNames: h.allDepNames }
+    return { pkg, allDepNames: h.allDepNames, identities }
   })
 
-  const pkgByName = new Map(Array.map(prelim, (x) => [x.pkg.name, x.pkg] as const))
-  const depsByPkg = new Map<string, Set<string>>()
-  for (const { allDepNames, pkg } of prelim) {
-    const myScope = getScope(pkg.name)
-    for (const dep of allDepNames) {
-      const target = pkgByName.get(dep)
-      if (target === undefined || target.authorKey === pkg.authorKey) continue
-      const tScope = getScope(dep)
-      if (myScope !== null && tScope !== null && myScope === tScope) continue
-      const set = depsByPkg.get(dep) ?? new Set<string>()
-      set.add(pkg.authorKey)
-      depsByPkg.set(dep, set)
-    }
-  }
+  const dependentCounts = computeEcosystemDependents(
+    Array.map(prelim, ({ allDepNames, identities, pkg }) => ({
+      name: pkg.name,
+      authorKey: pkg.authorKey,
+      identities,
+      allDepNames
+    }))
+  )
 
   const packages: Array<IndexedPackage> = Array.map(prelim, ({ pkg }) => ({
     ...pkg,
-    ecosystemDependents: depsByPkg.get(pkg.name)?.size ?? 0
+    ecosystemDependents: dependentCounts.get(pkg.name) ?? 0
   }))
 
   const freshNames = new Set(Array.map(packages, (p) => p.name))

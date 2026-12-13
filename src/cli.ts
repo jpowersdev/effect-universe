@@ -1,7 +1,8 @@
 import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
-import { Console, Effect, FileSystem, Layer, Number, Option, Path, Schema } from "effect"
+import { Array, Console, Effect, FileSystem, Layer, Number, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { classifyRepositories, loadTopicsCache } from "./Classifier.ts"
+import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGithubOutputs } from "./Guard.ts"
 import { collectIndexDocument, type IndexDocument, IndexDocumentSchema } from "./Indexer.ts"
 import { renderArtifacts } from "./Renderer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
@@ -16,7 +17,6 @@ const resolveRepoPaths = Effect.gen(function*() {
     dataDir: path.join(root, "data"),
     indexPath: path.join(root, "data", "index.json"),
     topicsPath: path.join(root, "data", "topics.json"),
-    llmsPath: path.join(root, "data", "llms.txt"),
     readmePath: path.join(root, "README.md")
   }
 })
@@ -56,11 +56,38 @@ const allFlag = Flag.Boolean("all").pipe(
   Flag.withDefault(false)
 )
 
-const parseCutoff = (raw: string): number =>
+const baseRefFlag = Flag.String("base").pipe(
+  Flag.withDescription("Git ref to compare README.md against"),
+  Flag.withDefault("HEAD")
+)
+
+const maxAddedFlag = Flag.String("max-added").pipe(
+  Flag.withDescription("Maximum newly added repositories before routing to PR"),
+  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxAdded))
+)
+
+const maxRemovedFlag = Flag.String("max-removed").pipe(
+  Flag.withDescription("Maximum removed repositories before routing to PR"),
+  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxRemoved))
+)
+
+const maxDropPercentFlag = Flag.String("max-drop-percent").pipe(
+  Flag.withDescription("Maximum percentage drop in total repositories before routing to PR"),
+  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxDropPercent))
+)
+
+const githubOutputFlag = Flag.String("github-output").pipe(
+  Flag.withDescription("Optional path to write GitHub Actions outputs ($GITHUB_OUTPUT)"),
+  Flag.optional
+)
+
+const parseNonNegativeNumber = (raw: string, fallback: number): number =>
   Option.match(Number.parse(raw), {
-    onNone: () => DEFAULT_INCLUSION_CUTOFF,
-    onSome: (n) => (n >= 0 ? n : DEFAULT_INCLUSION_CUTOFF)
+    onNone: () => fallback,
+    onSome: (n) => (n >= 0 ? n : fallback)
   })
+
+const parseCutoff = (raw: string): number => parseNonNegativeNumber(raw, DEFAULT_INCLUSION_CUTOFF)
 
 const updateCmd = Command.make(
   "update",
@@ -90,7 +117,6 @@ const updateCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      llmsPath: paths.llmsPath,
       cutoff: minScore
     })
   })
@@ -122,7 +148,6 @@ const classifyCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      llmsPath: paths.llmsPath,
       cutoff: minScore
     })
   })
@@ -147,19 +172,65 @@ const renderCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      llmsPath: paths.llmsPath,
       cutoff: minScore
     })
   })
 ).pipe(
   Command.withDescription(
-    "Render README.md and data/llms.txt from data/index.json and data/topics.json without network calls"
+    "Render README.md from data/index.json and data/topics.json without network calls"
+  )
+)
+
+const guardCmd = Command.make(
+  "guard",
+  {
+    base: baseRefFlag,
+    maxAdded: maxAddedFlag,
+    maxRemoved: maxRemovedFlag,
+    maxDropPercent: maxDropPercentFlag,
+    model: modelFlag,
+    githubOutput: githubOutputFlag
+  },
+  Effect.fn("guardCmd")(function*({ base, githubOutput, maxAdded, maxDropPercent, maxRemoved, model }) {
+    const paths = yield* resolveRepoPaths
+    const fs = yield* FileSystem.FileSystem
+    const beforeReadme = yield* readGitFileAtRef(base, "README.md")
+    const afterReadme = yield* fs.readFileString(paths.readmePath)
+
+    const result = yield* evaluateReadmeGuard({
+      beforeReadme,
+      afterReadme,
+      thresholds: {
+        maxAdded: parseNonNegativeNumber(maxAdded, DEFAULT_CHURN_THRESHOLDS.maxAdded),
+        maxRemoved: parseNonNegativeNumber(maxRemoved, DEFAULT_CHURN_THRESHOLDS.maxRemoved),
+        maxDropPercent: parseNonNegativeNumber(maxDropPercent, DEFAULT_CHURN_THRESHOLDS.maxDropPercent)
+      },
+      modelOverride: Option.getOrUndefined(model)
+    })
+
+    const { analysis, decision, flaggedRepos, reasons, stage } = result
+    yield* Console.log(
+      `[guard] decision=${decision} stage=${stage} (+${analysis.added.length} / -${analysis.removed.length} / ~${analysis.modified.length}, ${analysis.beforeCount} -> ${analysis.afterCount})`
+    )
+    for (const reason of reasons) {
+      yield* Console.log(`[guard] reason: ${reason}`)
+    }
+    if (flaggedRepos.length > 0) {
+      yield* Console.log(`[guard] flagged: ${Array.join(flaggedRepos, ", ")}`)
+    }
+    if (Option.isSome(githubOutput) && githubOutput.value.length > 0) {
+      yield* writeGithubOutputs(githubOutput.value, result)
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Check README.md diff for churn anomalies and poisoning via deterministic + effect/ai guard"
   )
 )
 
 const rootCmd = Command.make("effect-universe").pipe(
   Command.withDescription("Automated Effect ecosystem repository index powered by Effect & effect/ai"),
-  Command.withSubcommands([updateCmd, classifyCmd, renderCmd])
+  Command.withSubcommands([updateCmd, classifyCmd, renderCmd, guardCmd])
 )
 
 const MainLayer = Layer.mergeAll(BunServices.layer, BunHttpClient.layer)

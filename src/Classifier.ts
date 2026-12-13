@@ -75,7 +75,7 @@ export const TopicCacheEntrySchema = Schema.Struct({
   topic: TopicSchema,
   summary: Schema.String,
   contentHash: Schema.String,
-  source: Schema.Literals(["effect-ai", "manual-override", "heuristic", "curated-seed"]),
+  source: Schema.Literals(["effect-ai", "heuristic", "curated-seed"]),
   model: Schema.optional(Schema.String),
   classifiedAt: Schema.String
 })

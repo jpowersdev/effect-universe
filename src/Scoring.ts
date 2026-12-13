@@ -216,5 +216,8 @@ export function selectCuratedRepositories(
   repos: ReadonlyArray<ScoredRepository>,
   cutoff = DEFAULT_INCLUSION_CUTOFF
 ): ReadonlyArray<ScoredRepository> {
-  return Array.filter(repos, (r) => r.health === "active" && r.score >= cutoff)
+  return Array.filter(
+    repos,
+    (r) => r.health === "active" && r.target !== "v3" && r.score >= cutoff
+  )
 }

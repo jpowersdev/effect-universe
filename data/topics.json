@@ -153,13 +153,6 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
-  "dr-nikson/effect-grpc": {
-    "topic": "http-rpc-api",
-    "summary": "gRPC and Protobuf client/server integration for Effect.",
-    "contentHash": "d58dc38531a3b11b",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
   "dxos/dxos": {
     "topic": "database-storage",
     "summary": "Effect integration for DXOS local-first peer-to-peer protocols and data tooling.",
@@ -461,13 +454,6 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
-  "paoloricciuti/tmcp": {
-    "topic": "ai-agents-mcp",
-    "summary": "Effect adapter for building runtime-agnostic Model Context Protocol (MCP) servers.",
-    "contentHash": "2e1158f53139252b",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
   "parischap/effect-libs": {
     "topic": "schema-data-utils",
     "summary": "Effect utilities for pretty-printing, ANSI styling, date/number parsing, and conversions.",
@@ -594,13 +580,6 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
-  "spiko-tech/effect-messaging": {
-    "topic": "messaging-workflows",
-    "summary": "Message broker toolkit for Effect supporting AMQP, NATS, and custom transports.",
-    "contentHash": "3d85432930399377",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
   "statelyai/xstate": {
     "topic": "state-and-ui",
     "summary": "Official Effect integration for XState state machines, statecharts, and actors.",
@@ -692,13 +671,6 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
-  "tim-smart/effect-atom": {
-    "topic": "state-and-ui",
-    "summary": "Reactive state management toolkit and framework bindings for Effect.",
-    "contentHash": "0b0e2dc73167fb99",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
   "tim-smart/openapi-gen": {
     "topic": "openapi-codegen",
     "summary": "Generate typed Effect HTTP clients from OpenAPI specifications.",
@@ -717,13 +689,6 @@
     "topic": "sdk-api-client",
     "summary": "Schema-driven, strongly typed Effect SDK for the Attio CRM REST API.",
     "contentHash": "179b3f1b1854b4c5",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
-  "tylerjrbuell/reactive-agents-ts": {
-    "topic": "ai-agents-mcp",
-    "summary": "Auditable, controllable TypeScript framework for reactive AI agents on Effect.",
-    "contentHash": "cd3b29f2de5a900c",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
@@ -766,13 +731,6 @@
     "topic": "state-and-ui",
     "summary": "DOM animation engine with a Motion-compatible API built on Effect.",
     "contentHash": "c4af58712acec32f",
-    "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
-  },
-  "withstudiocms/studiocms": {
-    "topic": "framework-integration",
-    "summary": "Astro-native SSR headless CMS and Effect integration utilities.",
-    "contentHash": "2c4943b118c7e6ef",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
