@@ -4,11 +4,11 @@ The discovery, scoring, and classification rules behind Effect Universe are admi
 
 ## Getting a Library Indexed
 
-You don't need to open a PR to add a library. To be picked up automatically on the weekly run, publish to npm with:
+You don't need to open a PR to add a library — the weekly run discovers packages automatically. To be eligible, publish to npm with:
 
-- `effect` in `peerDependencies`
-- a GitHub `repository` URL in `package.json`
-- `"effect-ts"` in `package.json` `keywords`
+- **Required:** a GitHub `repository` URL in `package.json`
+- **Required:** `effect` (or `@effect/*`) in `peerDependencies` (preferred — also earns the peer-dep polish bonus) or `dependencies` for a library that names Effect, or recognized Effect tooling (linter, plugin, analyzer, codegen)
+- **Recommended for reliable discovery:** `"effect-ts"` or `"effect"` in `package.json` `keywords` (packages can also be found via npm text search or `ecosyste.ms` dependents, but keyword queries have the widest coverage)
 
 ## Running Locally
 
