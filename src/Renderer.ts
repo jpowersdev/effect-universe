@@ -42,12 +42,13 @@ function formatRepoLine(
     : repo.githubDescription.length > 0
     ? repo.githubDescription
     : repo.flagship.description
-  const desc = candidateDesc.length > 0
-    ? ` — ${String.slice(0, 150)(cleanText(candidateDesc))}`
+  const summary = candidateDesc.length > 0
+    ? String.slice(0, 150)(cleanText(candidateDesc))
     : ""
   const docs = repo.docsUrl !== null ? ` · [docs](${repo.docsUrl})` : ""
+  const header = `- [**${repo.repoFull}**](${repo.url}) · ${pkgList}${docs}`
 
-  return `- [**${repo.repoFull}**](${repo.url})${desc} (${pkgList}${docs})`
+  return summary.length > 0 ? `${header}\\\n  ${summary}` : header
 }
 
 export interface RenderedReadme {

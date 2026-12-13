@@ -64,7 +64,7 @@ export interface GuardResult {
 }
 
 const REPO_LINE_RE = /^- \[\*\*([^\]*]+)\*\*\]\(([^)]+)\)(.*)$/
-const DOCS_LINK_RE = /· \[docs\]\(([^)]+)\)\)$/
+const DOCS_LINK_RE = /· \[docs\]\(([^)]+)\)(?:\)|\\)?$/
 const HTML_TAG_RE = /<[a-z!/][^>]*>/i
 const MD_LINK_OR_IMAGE_RE = /!?\[[^\]]*\]\([^)]+\)/
 const RAW_URL_RE = /\b(?:https?|javascript|data):\/\//i
@@ -117,7 +117,10 @@ function extractSummaryAndDocs(rest: string): {
  */
 export function parseReadmeRepos(markdown: string): ReadonlyMap<string, ParsedReadmeRepo> {
   const repos = new Map<string, ParsedReadmeRepo>()
-  for (const rawLine of String.split("\n")(markdown)) {
+  const rawLines = String.split("\n")(markdown)
+  for (let i = 0; i < rawLines.length; i++) {
+    const rawLine = rawLines[i]
+    if (rawLine === undefined) continue
     const line = String.trimEnd(rawLine)
     const matchOpt = String.match(REPO_LINE_RE)(line)
     if (Option.isNone(matchOpt)) continue
@@ -125,7 +128,32 @@ export function parseReadmeRepos(markdown: string): ReadonlyMap<string, ParsedRe
     const url = matchOpt.value[2]
     const rest = matchOpt.value[3] ?? ""
     if (repoFull === undefined || url === undefined) continue
-    const { docsUrl, summary } = extractSummaryAndDocs(rest)
+
+    const nextRaw = rawLines[i + 1]
+    const nextLine = nextRaw !== undefined ? String.trimEnd(nextRaw) : ""
+    const isTwoLine = String.endsWith("\\")(line) &&
+      String.startsWith("  ")(nextLine) &&
+      !String.startsWith("  - ")(nextLine)
+
+    let summary: string
+    let docsUrl: string | null
+    let entryLine: string
+    if (isTwoLine) {
+      const docsMatch = String.match(DOCS_LINK_RE)(rest)
+      docsUrl = Option.match(docsMatch, {
+        onNone: () => null,
+        onSome: (m) => m[1] ?? null
+      })
+      summary = String.trim(nextLine)
+      entryLine = `${line}\n${nextLine}`
+      i += 1
+    } else {
+      const extracted = extractSummaryAndDocs(rest)
+      summary = extracted.summary
+      docsUrl = extracted.docsUrl
+      entryLine = line
+    }
+
     const repoKey = String.toLowerCase(repoFull)
     repos.set(repoKey, {
       repoKey,
@@ -133,7 +161,7 @@ export function parseReadmeRepos(markdown: string): ReadonlyMap<string, ParsedRe
       url,
       summary,
       docsUrl,
-      line
+      line: entryLine
     })
   }
   return repos

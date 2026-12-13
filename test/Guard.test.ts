@@ -56,6 +56,36 @@ describe("parseReadmeRepos & analyzeReadmeDiff", () => {
     expect(tanstack?.summary).toBe("Effect integration for TanStack AI.")
     expect(tanstack?.docsUrl).toBe("https://tanstack.com/ai/latest")
   })
+
+  test("parses two-line bullet entries and detects summary modifications and poisoned content", () => {
+    const before = `# Effect Universe
+
+## Cloud & Infrastructure
+
+- [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
+  Infrastructure as Effects for TypeScript.
+`
+    const after = `# Effect Universe
+
+## Cloud & Infrastructure
+
+- [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
+  Updated Infrastructure as Effects summary.
+- [**evil/two-line**](https://github.com/evil/two-line) · \`evil-lib\` · [docs](http://insecure.example)\\
+  Check out [free crypto](https://evil.example) now.
+`
+
+    const parsed = parseReadmeRepos(before)
+    expect(parsed.get("alchemy-run/alchemy")?.summary).toBe("Infrastructure as Effects for TypeScript.")
+    expect(parsed.get("alchemy-run/alchemy")?.docsUrl).toBe("https://alchemy.run")
+
+    const diff = analyzeReadmeDiff(before, after)
+    expect(Array.map(diff.modified, (m) => m.after.repoFull)).toEqual(["alchemy-run/alchemy"])
+    expect(Array.map(diff.added, (a) => a.repoFull)).toEqual(["evil/two-line"])
+
+    const guard = runDeterministicGuard(diff, DEFAULT_CHURN_THRESHOLDS)
+    expect(guard.flaggedRepos).toEqual(["evil/two-line"])
+  })
 })
 
 describe("runDeterministicGuard", () => {
