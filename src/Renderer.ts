@@ -1,6 +1,7 @@
 import { Array, Console, Effect, FileSystem, Order, String } from "effect"
-import { type IndexDocument, type ScoredRepository, type Topic, TOPIC_LABELS, type TopicCacheEntry } from "./Domain.ts"
-import { DEFAULT_INCLUSION_CUTOFF, selectCuratedRepositories } from "./Scoring.ts"
+import { type Topic, TOPIC_LABELS, type TopicCacheEntry } from "./Classifier.ts"
+import type { IndexDocument } from "./Indexer.ts"
+import { DEFAULT_INCLUSION_CUTOFF, type ScoredRepository, selectCuratedRepositories } from "./Scoring.ts"
 
 function slugifyHeading(label: string): string {
   return String.replace(/\s/g, "-")(

@@ -1,5 +1,20 @@
 import { Array, Number, Option, Order, String } from "effect"
-import type { IndexedPackage, ScoredRepository } from "./Domain.ts"
+import type { EffectTarget, HealthStatus, IndexedPackage } from "./Indexer.ts"
+
+export interface ScoredRepository {
+  readonly repoKey: string
+  readonly repoFull: string
+  readonly url: string
+  readonly docsUrl: string | null
+  readonly githubDescription: string
+  readonly flagship: IndexedPackage
+  readonly packages: ReadonlyArray<IndexedPackage>
+  readonly score: number
+  readonly target: EffectTarget
+  readonly health: HealthStatus
+  readonly stars: number
+  readonly downloads: number | null
+}
 
 export const DEFAULT_INCLUSION_CUTOFF = 6.0
 

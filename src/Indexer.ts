@@ -18,15 +18,109 @@ import {
 import { HttpClient, HttpClientRequest } from "effect/http"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import semver from "semver"
-import type {
-  EffectDepKind,
-  EffectTarget,
-  GitHubRepoMetrics,
-  HealthStatus,
-  IndexDocument,
-  IndexedPackage,
-  PackageRole
-} from "./Domain.ts"
+
+export const EffectTargetSchema = Schema.Literals([
+  "v4",
+  "v4-beta",
+  "v3+v4",
+  "v3",
+  "v2",
+  "unknown"
+])
+export type EffectTarget = typeof EffectTargetSchema.Type
+
+export const HealthStatusSchema = Schema.Literals([
+  "active",
+  "stale",
+  "abandoned",
+  "deprecated"
+])
+export type HealthStatus = typeof HealthStatusSchema.Type
+
+export const EffectDepKindSchema = Schema.Literals([
+  "peer",
+  "peer_optional",
+  "dependency",
+  "scoped_effect_peer_only",
+  "scoped_effect_dep_only",
+  "none"
+])
+export type EffectDepKind = typeof EffectDepKindSchema.Type
+
+export const PackageRoleSchema = Schema.Literals([
+  "built_for_effect",
+  "effect_tooling",
+  "built_with_effect",
+  "official_core",
+  "noise"
+])
+export type PackageRole = typeof PackageRoleSchema.Type
+
+export const GitHubRepoMetricsSchema = Schema.Struct({
+  repo: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  archived: Schema.Boolean,
+  stars: Schema.Finite,
+  forks: Schema.Finite,
+  homepageUrl: Schema.NullOr(Schema.String),
+  pushedAt: Schema.String,
+  daysSincePush: Schema.Finite,
+  createdAt: Schema.optional(Schema.String),
+  repoAgeDays: Schema.optional(Schema.Finite),
+  commitsLast90d: Schema.optional(Schema.Finite),
+  activeWeeksLast90d: Schema.optional(Schema.Finite),
+  externalPrContributors: Schema.optional(Schema.Finite),
+  externalIssueAuthors: Schema.optional(Schema.Finite)
+})
+export type GitHubRepoMetrics = typeof GitHubRepoMetricsSchema.Type
+
+export const IndexedPackageSchema = Schema.Struct({
+  name: Schema.String,
+  latestVersion: Schema.String,
+  description: Schema.String,
+  keywords: Schema.Array(Schema.String),
+  latestPublishedAt: Schema.String,
+  createdAt: Schema.String,
+  ageDays: Schema.Finite,
+  daysSincePublish: Schema.Finite,
+  versionCount: Schema.Finite,
+  role: PackageRoleSchema,
+  effectDepKind: EffectDepKindSchema,
+  effectRange: Schema.NullOr(Schema.String),
+  effectTarget: EffectTargetSchema,
+  satisfiesLatestV4: Schema.Boolean,
+  satisfiesLatestV3: Schema.Boolean,
+  effectMinorsBehindV4: Schema.Finite,
+  health: HealthStatusSchema,
+  healthReasons: Schema.Array(Schema.String),
+  npmDeprecated: Schema.Boolean,
+  hasProvenance: Schema.NullOr(Schema.Boolean),
+  weeklyDownloads: Schema.NullOr(Schema.Finite),
+  releaseWeeksLast90d: Schema.NullOr(Schema.Finite),
+  totalReleaseWeeks: Schema.NullOr(Schema.Finite),
+  releaseMonthsLast180d: Schema.NullOr(Schema.Finite),
+  totalReleaseMonths: Schema.NullOr(Schema.Finite),
+  survivedV4Migration: Schema.Boolean,
+  ecosystemDependents: Schema.Finite,
+  repoOwnershipMismatch: Schema.Boolean,
+  homepage: Schema.NullOr(Schema.String),
+  repositoryUrl: Schema.NullOr(Schema.String),
+  license: Schema.NullOr(Schema.String),
+  authorKey: Schema.String,
+  github: Schema.NullOr(GitHubRepoMetricsSchema)
+})
+export type IndexedPackage = typeof IndexedPackageSchema.Type
+
+export const IndexDocumentSchema = Schema.Struct({
+  generatedAt: Schema.String,
+  effectContext: Schema.Struct({
+    latestV4: Schema.String,
+    latestV3: Schema.String,
+    v4GaDate: Schema.String
+  }),
+  packages: Schema.Array(IndexedPackageSchema)
+})
+export type IndexDocument = typeof IndexDocumentSchema.Type
 
 const MS_PER_DAY = 86_400_000
 const MS_PER_WEEK = 7 * MS_PER_DAY
