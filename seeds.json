@@ -1,0 +1,5 @@
+{
+  "$comment": "Opt-in npm packages and optional manual topic overrides. Adding a package here guarantees it is crawled and evaluated even if npm search misses it, but NEVER exempts it from Effect version detection, staleness/abandonment checks, or the inclusion cutoff.",
+  "packages": [],
+  "topicOverrides": {}
+}

@@ -1,0 +1,71 @@
+name: Weekly Effect Universe Update
+
+on:
+  schedule:
+    # Every Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      reclassify_all:
+        description: "Force re-classification of all curated repositories"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: effect-universe-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Refresh index, classify new/changed repos, and render README
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Configure any ONE of these secrets in repo Settings -> Secrets -> Actions
+          # (auto-detected by effect/ai; falls back cleanly to deterministic classification if unset):
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+        run: |
+          if [ "${{ inputs.reclassify_all }}" = "true" ]; then
+            bun run update -- --all
+          else
+            bun run update
+          fi
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      # Opens/updates a single standing weekly PR so you can review diffs before merging.
+      # To commit directly to main instead, replace this step with git add/commit/push.
+      - name: Create or update weekly PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: bot/weekly-effect-universe-update
+          delete-branch: true
+          commit-message: "chore: weekly effect-universe refresh"
+          title: "chore: weekly effect-universe refresh"
+          body: |
+            Automated weekly refresh of `README.md`, `data/index.json`, `data/topics.json`, and `data/llms.txt`.
+
+            Review the `README.md` diff to verify any newly added, reclassified, or retired repositories.
