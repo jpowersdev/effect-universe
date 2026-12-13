@@ -109,9 +109,11 @@
   "cevr/effect-encore": {
     "topic": "messaging-workflows",
     "summary": "Declarative actors and durable workflows built for @effect/cluster.",
+    "details": "Wraps effect/cluster entities and workflows in a declarative DSL: Actor.fromEntity and Actor.fromWorkflow provide typed refs with execute, send, peek, watch, and waitFor, plus workflow signals and prune for cleanup. It supports Effect v4 only; the npm peer range is effect >=4.1.0 <5, while the README cites >=4.0.0-beta.106, so expect beta-stage APIs. Persisted entity calls dedupe by id, and workflows persist activities and durable clock records.",
     "contentHash": "c16e3df214a5240c",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "cevr/effect-machine": {
     "topic": "state-and-ui",
@@ -291,9 +293,11 @@
   "fiws/effect-libreoffice": {
     "topic": "other",
     "summary": "Document format conversion wrapper around LibreOffice for Effect.",
+    "details": "Runs LibreOffice conversions in-process via WebAssembly (@matbee/libreoffice-converter), needing no local LibreOffice or external server. Service methods include convert, getPageCount, getDocumentInfo, renderPage, renderPagePreviews, getDocumentText, and getPageNames, with a Node layer at effect-libreoffice/node. Requires effect@rc and @effect/platform-node@rc (Effect 4 prerelease) plus the separate converter package.",
     "contentHash": "c5af404c3e919972",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "floydspace/effect-aws": {
     "topic": "cloud-infra",
@@ -347,9 +351,11 @@
   "gingerhendrix/streamsy": {
     "topic": "messaging-workflows",
     "summary": "Effect-first Durable Streams protocol, storage contracts, and projections toolkit.",
+    "details": "The @streamsy/core and @streamsy/projection packages target effect ^4.2.0 and provide typed refs, a MemoryStorage layer, and checkpointed projections. Companion packages add HTTP routes with Bun, Node and Deno listeners, SQLite storage for Bun and Durable Objects, Postgres and MySQL storage, and a Cloudflare Worker host. All nine packages share one version and require effect 4 as a peer dependency, and the sync package is marked experimental.",
     "contentHash": "d7158a5c06d3e562",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "gjermundgaraba/clankerbox": {
     "topic": "sdk-api-client",
@@ -396,9 +402,11 @@
   "humanlayer/effect-machine": {
     "topic": "state-and-ui",
     "summary": "Schema-first finite state machines for Effect.",
+    "details": "States and events are defined as Effect Schemas and built with a fluent Machine.make API offering on, onAny, task, spawn, background, timeout, postpone, and reenter, run as an actor. State effects can use Effect services and be asynchronous, and state-scoped work is interrupted on state exit. The effect peer dependency (^4.0.0) is validated against the latest Effect v4 beta, so expect beta-tracking API changes.",
     "contentHash": "16318cd7c1cb3c89",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "humanlayer/fold": {
     "topic": "ai-agents-mcp",
@@ -424,9 +432,11 @@
   "jagreehal/autotel": {
     "topic": "observability",
     "summary": "Zero-boilerplate OpenTelemetry instrumentation integration for Effect.",
+    "details": "The autotel-effect package (effect ^4.0.5) routes spans created with Effect.withSpan through autotel's global TracerProvider, so they export via autotel's OTLP pipeline. It is published from the autotel monorepo, which also contains the core autotel, autotel-genai, and subscriber packages; install autotel-effect for Effect integration only. Caveat: it targets Effect v4, so Effect v3 projects need a different approach.",
     "contentHash": "141266bceb26dd02",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "jagreehal/effect-analyzer": {
     "topic": "dev-tooling",
@@ -613,9 +623,11 @@
   "mpsuesser/enfect": {
     "topic": "dev-tooling",
     "summary": "Oxlint plugin and coding-agent rules enforcing Effect-first development conventions.",
+    "details": "@enfect/oxlint adds 74 rules that flag non-idiomatic Effect code in editors and CI, loaded through oxlint's jsPlugins and also published on JSR. The @enfect/claude, @enfect/codex, @enfect/opencode, and @enfect/pi plugins bundle 54 Effect skills, guidance documents, slash commands, and 45 advisory post-write checks for coding agents. Everything targets Effect 4.1.7 (stable), and the shared agent content lives in private workspace packages within a monorepo.",
     "contentHash": "ca821db9e38e9fe7",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "neondatabase/neon-pkgs": {
     "topic": "database-storage",
@@ -718,9 +730,11 @@
   "relsunkaev/effect-qb": {
     "topic": "database-storage",
     "summary": "Schema-driven, typed SQL query builder for PostgreSQL, MySQL, and SQLite with Effect.",
+    "details": "Defines tables with Effect Schemas, composes query plans as values, renders SQL, and executes them through Effect SQL clients, with result rows inferred from the selection and checked on decode. Dialect entry points are effect-qb/postgres, effect-qb/mysql, and effect-qb/sqlite, and the effect-db companion package is also published. It is a query builder, not an ORM, so the user manages joins, transactions, and the database client; peer dependency is effect >=4.0.0 <5.0.0 and Node.js >=22 is required.",
     "contentHash": "e16c40321d1efecc",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "rivet-dev/rivet": {
     "topic": "messaging-workflows",
@@ -767,9 +781,11 @@
   "savkelita/tea-effect": {
     "topic": "state-and-ui",
     "summary": "The Elm Architecture (TEA) implementation for TypeScript powered by Effect.",
+    "details": "Provides Elm-style init/update/view programs where side effects are Effect-based Cmd values and subscriptions, with Effect's R channel for dependency injection. Includes an Http module with Schema-validated requests built on the HTTP client bundled in effect, and tea-effect/React for rendering (react is an optional peer). Requires Effect 4 (peer range ~4.0.0 || ~4.1.0) and is ESM-only, so require() works only on Node versions that support requiring ES modules.",
     "contentHash": "e6a38f27d64379b9",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "savvy-web/systems": {
     "topic": "dev-tooling",
@@ -781,9 +797,11 @@
   "scenesystems/theoria": {
     "topic": "schema-data-utils",
     "summary": "Effect-native libraries for content hashing, signing, math, DSP, and search.",
+    "details": "Monorepo of independently published @scenesystems packages for Effect ^4.0.0; effect-search and effect-math also ship for effect ^3.20.0. Covers effect-math, effect-search, effect-study, effect-dsp (typed LM programs, accepts any LanguageModel layer), effect-text, digest (canonical JSON hashing), seal (authenticated encryption), and sign (signatures, key agreement). Install individual packages rather than the monorepo; the cryptographic packages leave key management and protocol choices to the application.",
     "contentHash": "d87de7fae290ad04",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "shivaedev/platform": {
     "topic": "http-rpc-api",
@@ -802,9 +820,11 @@
   "smithersai/smithers": {
     "topic": "messaging-workflows",
     "summary": "Durable TypeScript workflows with incremental build-style caching for coding agents.",
+    "details": "Action.make and Flow.make define typed flows that build a step graph in memory before any database access or agent token spend, and steps opt into caching via idempotencyKey, fileBoundary, and implementationVersion. @smthrs/flows is the barrel package, while core, run-store, step-cache, and engine-store are separate @next packages pinned to effect 4.1.1 as a release candidate (not yet latest). Examples target Node.js 22.19+; the bundled smithers-ci replay tool runs under bubblewrap and requires Linux 5.19+.",
     "contentHash": "25b9b1fcd8b160c2",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "smithersai/vibelang": {
     "topic": "ai-agents-mcp",
@@ -865,9 +885,11 @@
   "stickerdaniel/saas-starter": {
     "topic": "dev-tooling",
     "summary": "ESLint plugin with rules for Effect, Svelte 5 runes, SvelteKit SSR, and Playwright.",
+    "details": "This is a full SaaS application template rather than an Effect library: it includes sign-in, billing, transactional email, support chat, an admin panel, and an MCP server, scaffolded with `bun create saas-starter@latest` and requiring Bun 1.4.0+. Its published npm package, eslint-plugin-saas-starter, provides ESLint rules for Effect, Svelte 5 runes, SvelteKit SSR, and Playwright. Effect-specific value is limited to those lint rules; the app itself is a starting point to fork, not a dependency.",
     "contentHash": "085b98740213984a",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "successkrisz/effect-packages": {
     "topic": "cloud-infra",
@@ -949,9 +971,11 @@
   "thomasfosterau/effect-auth": {
     "topic": "auth",
     "summary": "Authentication and authorization primitives (Argon2, SQL, SAML, Cloudflare) for Effect.",
+    "details": "Provides sessions, passwords, passkeys, MFA, OAuth, SSO, organizations, API keys, JWT and a policy-based authorization kernel as Effect services and layers. Opt-in subpaths add an HTTP API, browser client, SQL stores and SAML; separate packages cover Svelte/SvelteKit, Drizzle, Alchemy (Postgres and Cloudflare D1), Argon2id via WebAssembly and Better Auth backends. Experimental, pre-1.0, unaudited and not production-ready; the API will change, and the core requires effect ^4.2.0.",
     "contentHash": "22df16f03712554e",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   },
   "thomasfosterau/effect-ext": {
     "topic": "ai-agents-mcp",
@@ -1124,8 +1148,10 @@
   "yielded-dev/sync": {
     "topic": "database-storage",
     "summary": "Effect-native realtime synchronization contracts, runtimes, and Cloudflare adapters.",
+    "details": "Built on Effect Schema, it defines shared data and actions, server rules, and live client updates with optimistic edits and reconnect recovery. Core packages `@yielded/sync` and `@yielded/sync-platform-cloudflare` are on the `@beta` dist-tag and require effect ^4.1.0; the Alchemy and effect-cf Worker/Durable Object adapters pin effect 4.0.6. Browser persistence comes from `@yielded/sync-local-indexeddb`, and the repo is a monorepo, with your app supplying auth and UI.",
     "contentHash": "36ee9b38cd4a9006",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T16:59:08.236Z"
   }
 }
