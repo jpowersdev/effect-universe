@@ -6,7 +6,7 @@
 >
 > **Looking for a hand-curated list** covering talks, articles, learning resources, apps, and Effect implementations in other languages? Check out [**Marve10s/awesome-effect**](https://github.com/Marve10s/awesome-effect).
 >
-> **Missing an npm library?** Open a 1-line PR adding its package name to [`seeds.json`](./seeds.json) so the indexer evaluates it (seeded packages still go through the same Effect compatibility, staleness, and inclusion checks). You can also add a `topicOverrides` entry there if a repository belongs in a different section.
+> **Want your library indexed?** Publish to npm with `effect` in `peerDependencies`, a GitHub `repository` URL, and `"effect-ts"` in `package.json` `keywords` — no PR needed. The index refreshes automatically every week.
 
 - **Active Effect v4 / tooling repositories:** 106
 - **Active Effect v3 legacy repositories:** 6

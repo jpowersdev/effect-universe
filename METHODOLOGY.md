@@ -2,16 +2,16 @@
 
 **Effect Universe** is automatically updated on a weekly schedule to provide a zero-rot index of active TypeScript/npm Effect libraries without turning the directory into a competitive leaderboard. (For a hand-curated list of talks, articles, apps, and non-TypeScript Effect projects, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).)
 
-## 1. Discovery & Opt-In (`seeds.json`)
+## 1. Automated Discovery
 
-Every run builds its candidate pool from:
+Every run builds its candidate pool automatically — zero manual allowlists and no submission PRs required:
 - npm registry keyword & search queries (`keywords:effect-ts`, `keywords:effect`, `effect-ts`, `effect`)
-- `ecosyste.ms` dependents of `effect`
-- Opt-in package names listed in [`seeds.json`](./seeds.json)
+- `ecosyste.ms` dependents of `effect` and `@effect/platform`
+- Previously indexed packages from `data/index.json` (carried into the evaluation pool so packages never vanish on search pagination jitter — they are still freshly evaluated and retired if stale or below cutoff)
 
 Official `@effect/*` core packages are excluded. End-user CLI/apps that merely use `effect` internally (without exposing an Effect library API or tooling) are filtered out.
 
-> **Important:** Adding a package to `seeds.json` only guarantees it is crawled and evaluated. It **never** bypasses Effect version checks, staleness/abandonment checks, or the inclusion score cutoff.
+> **To make sure your library is discovered automatically:** publish to npm with `effect` in `peerDependencies`, a GitHub `repository` URL, and `"effect-ts"` in `package.json` `keywords`.
 
 ## 2. Deterministic Compatibility & Health Checks
 
@@ -52,4 +52,4 @@ Supported providers (auto-detected from environment variables, or overridden wit
 - `OPENAI_API_KEY` (`@effect/ai-openai`, default `gpt-4o-mini`)
 - `OPENROUTER_API_KEY` (`@effect/ai-openrouter`, default `google/gemini-2.5-flash-lite`)
 
-If no API key is configured, a deterministic keyword fallback is used. Maintainers can also override a repository's topic via `topicOverrides` in [`seeds.json`](./seeds.json).
+If no API key is configured, a deterministic keyword fallback is used.

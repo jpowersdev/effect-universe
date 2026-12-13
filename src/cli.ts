@@ -2,7 +2,7 @@ import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun";
 import { Console, Effect, FileSystem, Layer, Option, Path, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 import { classifyRepositories, loadTopicsCache } from "./classify.ts";
-import { collectIndexDocument, loadSeedsFile } from "./collect.ts";
+import { collectIndexDocument } from "./collect.ts";
 import { renderArtifacts } from "./render.ts";
 import { type IndexDocument, IndexDocumentSchema } from "./schema.ts";
 import {
@@ -16,7 +16,6 @@ const resolveRepoPaths = Effect.gen(function* () {
   const root = process.cwd();
   return {
     root,
-    seedsPath: path.join(root, "seeds.json"),
     dataDir: path.join(root, "data"),
     indexPath: path.join(root, "data", "index.json"),
     topicsPath: path.join(root, "data", "topics.json"),
@@ -31,6 +30,9 @@ const readIndexDocument = (indexPath: string) =>
     const raw = yield* fs.readFileString(indexPath);
     return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(IndexDocumentSchema))(raw);
   });
+
+const readIndexDocumentOptional = (indexPath: string) =>
+  readIndexDocument(indexPath).pipe(Effect.orElseSucceed(() => null));
 
 const writeIndexDocument = (indexPath: string, dataDir: string, doc: IndexDocument) =>
   Effect.gen(function* () {
@@ -66,10 +68,10 @@ const updateCmd = Command.make(
     Effect.gen(function* () {
       const paths = yield* resolveRepoPaths;
       const minScore = parseCutoff(cutoff);
-      const doc = yield* collectIndexDocument({ seedsPath: paths.seedsPath });
+      const previousDoc = yield* readIndexDocumentOptional(paths.indexPath);
+      const doc = yield* collectIndexDocument({ previousDoc });
       yield* writeIndexDocument(paths.indexPath, paths.dataDir, doc);
 
-      const seeds = yield* loadSeedsFile(paths.seedsPath);
       const allRepos = rollupRepositories(doc.packages);
       const curated = selectCuratedRepositories(allRepos, minScore);
       yield* Console.log(
@@ -79,7 +81,6 @@ const updateCmd = Command.make(
       const topics = yield* classifyRepositories({
         repos: curated,
         topicsPath: paths.topicsPath,
-        topicOverrides: seeds.topicOverrides,
         forceAll: reclassifyAll,
         modelOverride: Option.getOrUndefined(model),
       });
@@ -107,14 +108,12 @@ const classifyCmd = Command.make(
       const paths = yield* resolveRepoPaths;
       const minScore = parseCutoff(cutoff);
       const doc = yield* readIndexDocument(paths.indexPath);
-      const seeds = yield* loadSeedsFile(paths.seedsPath);
       const allRepos = rollupRepositories(doc.packages);
       const curated = selectCuratedRepositories(allRepos, minScore);
 
       const topics = yield* classifyRepositories({
         repos: curated,
         topicsPath: paths.topicsPath,
-        topicOverrides: seeds.topicOverrides,
         forceAll: all,
         modelOverride: Option.getOrUndefined(model),
       });

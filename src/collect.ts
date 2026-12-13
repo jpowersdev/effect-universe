@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { Console, Duration, Effect, FileSystem, Option, Schema } from "effect";
+import { Console, Duration, Effect, Option } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import semver from "semver";
 import {
@@ -10,7 +10,6 @@ import {
   type IndexDocument,
   type IndexedPackage,
   type PackageRole,
-  SeedsFileSchema,
 } from "./schema.ts";
 
 const MS_PER_DAY = 86_400_000;
@@ -62,26 +61,70 @@ function extractGithubRepo(
   return null;
 }
 
+type FetchResult =
+  | { readonly ok: true; readonly data: unknown }
+  | { readonly ok: false; readonly status: number };
+
+const fetchJsonWithRetry = (
+  url: string,
+  headers?: Record<string, string>,
+  timeoutMs = 12_000,
+  maxRetries = 2
+): Effect.Effect<FetchResult, never, HttpClient.HttpClient> =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      let req = HttpClientRequest.get(url);
+      if (headers) {
+        for (const [k, v] of Object.entries(headers)) {
+          req = HttpClientRequest.setHeader(req, k, v);
+        }
+      }
+      const res = yield* client
+        .execute(req)
+        .pipe(
+          Effect.timeoutOption(Duration.millis(timeoutMs)),
+          Effect.orElseSucceed(() => Option.none())
+        );
+      if (Option.isNone(res)) {
+        if (attempt < maxRetries) {
+          yield* Effect.sleep(Duration.millis(400 * (attempt + 1)));
+          continue;
+        }
+        return { ok: false, status: 0 } as const;
+      }
+      const status = res.value.status;
+      if (status === 429 || (status >= 500 && status < 600)) {
+        if (attempt < maxRetries) {
+          const retryAfter = Number(res.value.headers["retry-after"] ?? "");
+          const waitMs =
+            Number.isFinite(retryAfter) && retryAfter > 0
+              ? Math.min(10_000, retryAfter * 1000)
+              : 1_200 * (attempt + 1);
+          yield* Effect.sleep(Duration.millis(waitMs));
+          continue;
+        }
+        return { ok: false, status } as const;
+      }
+      if (status < 200 || status >= 300) {
+        return { ok: false, status } as const;
+      }
+      const data = yield* res.value.json.pipe(Effect.orElseSucceed(() => null));
+      return data !== null
+        ? ({ ok: true, data } as const)
+        : ({ ok: false, status } as const);
+    }
+    return { ok: false, status: 0 } as const;
+  });
+
 const fetchJsonOrNull = (
   url: string,
   headers?: Record<string, string>,
   timeoutMs = 12_000
 ) =>
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    let req = HttpClientRequest.get(url);
-    if (headers) {
-      for (const [k, v] of Object.entries(headers)) {
-        req = HttpClientRequest.setHeader(req, k, v);
-      }
-    }
-    const res = yield* client
-      .execute(req)
-      .pipe(Effect.timeoutOption(Duration.millis(timeoutMs)));
-    if (Option.isNone(res)) return null;
-    if (res.value.status < 200 || res.value.status >= 300) return null;
-    return yield* res.value.json.pipe(Effect.orElseSucceed(() => null));
-  }).pipe(Effect.orElseSucceed(() => null));
+  fetchJsonWithRetry(url, headers, timeoutMs).pipe(
+    Effect.map((r) => (r.ok ? r.data : null))
+  );
 
 /**
  * Fetch the live `effect` release timeline directly from the npm registry.
@@ -136,38 +179,14 @@ export const fetchEffectTimeline = Effect.gen(function* () {
 });
 
 /**
- * Load opt-in package names from `seeds.json`.
- * Seeded packages are guaranteed evaluation, never exempted from health checks or cutoff.
+ * Multi-channel npm + ecosyste.ms discovery, plus previously known package names
+ * from `data/index.json` so packages don't vanish on npm search pagination jitter
+ * (they still go through full re-evaluation, health checks, and the score cutoff).
  */
-export const loadSeedsFile = (seedsPath: string) =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const exists = yield* fs.exists(seedsPath);
-    if (!exists) {
-      return { packages: [], topicOverrides: {} } as {
-        readonly packages: ReadonlyArray<string>;
-        readonly topicOverrides: Readonly<Record<string, string>>;
-      };
-    }
-    const raw = yield* fs.readFileString(seedsPath);
-    const parsed = yield* Schema.decodeUnknownEffect(
-      Schema.fromJsonString(SeedsFileSchema)
-    )(raw).pipe(
-      Effect.orElseSucceed(() => ({ packages: [] as string[], topicOverrides: {} }))
-    );
-    return {
-      packages: parsed.packages,
-      topicOverrides: parsed.topicOverrides ?? {},
-    };
-  });
-
-/**
- * Multi-channel npm + ecosyste.ms discovery combined with opt-in `seeds.json`.
- */
-export const discoverPackageNames = (seedPackages: ReadonlyArray<string>) =>
+export const discoverPackageNames = (knownPackages: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const names = new Set<string>();
-    for (const p of seedPackages) {
+    for (const p of knownPackages) {
       const clean = p.trim();
       if (clean && clean !== "effect" && !clean.startsWith("@effect/")) {
         names.add(clean);
@@ -176,9 +195,9 @@ export const discoverPackageNames = (seedPackages: ReadonlyArray<string>) =>
 
     const queries: ReadonlyArray<{ readonly query: string; readonly max: number }> = [
       { query: "keywords:effect-ts", max: 500 },
-      { query: "keywords:effect", max: 1500 },
+      { query: "keywords:effect", max: 2500 },
       { query: "effect-ts", max: 500 },
-      { query: "effect", max: 750 },
+      { query: "effect", max: 1000 },
     ];
 
     for (const { query, max } of queries) {
@@ -199,20 +218,22 @@ export const discoverPackageNames = (seedPackages: ReadonlyArray<string>) =>
       }
     }
 
-    // Ecosyste.ms top dependents of `effect`
-    const eco = (yield* fetchJsonOrNull(
-      "https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/effect/dependent_packages?per_page=100"
-    )) as Array<{ name?: string }> | null;
-    if (Array.isArray(eco)) {
-      for (const item of eco) {
-        if (item.name && item.name !== "effect" && !item.name.startsWith("@effect/")) {
-          names.add(item.name);
+    // Ecosyste.ms dependents of `effect` and `@effect/platform`
+    for (const targetPkg of ["effect", "@effect%2Fplatform"]) {
+      const eco = (yield* fetchJsonOrNull(
+        `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100`
+      )) as Array<{ name?: string }> | null;
+      if (Array.isArray(eco)) {
+        for (const item of eco) {
+          if (item.name && item.name !== "effect" && !item.name.startsWith("@effect/")) {
+            names.add(item.name);
+          }
         }
       }
     }
 
     yield* Console.log(
-      `[discover] Found ${names.size} unique candidate packages (incl. ${seedPackages.length} seeds)`
+      `[discover] Found ${names.size} unique candidate packages (incl. ${knownPackages.length} previously known)`
     );
     return [...names];
   });
@@ -424,11 +445,12 @@ function resolveGitHubToken(): string {
 
 /**
  * Full Effect-native collection pipeline:
- *   npm discovery + seeds.json -> /latest filter -> full packument + cadence + provenance
- *   -> weekly downloads -> GitHub GraphQL (metadata, 90d commits, external human PR/issues)
+ *   npm discovery + known packages -> /latest filter (with 404 beta-only fallback)
+ *   -> full packument + cadence + provenance -> weekly downloads (with 429 retry + prior fallback)
+ *   -> GitHub GraphQL (metadata, 90d commits, external human PR/issues)
  */
 export const collectIndexDocument = (options: {
-  readonly seedsPath: string;
+  readonly previousDoc?: IndexDocument | null;
 }) =>
   Effect.gen(function* () {
     const nowMs = Date.now();
@@ -437,26 +459,50 @@ export const collectIndexDocument = (options: {
       `[timeline] effect latest v4=${timeline.latestV4}, v3=${timeline.latestV3}`
     );
 
-    const seeds = yield* loadSeedsFile(options.seedsPath);
-    const candidates = yield* discoverPackageNames(seeds.packages);
+    const prevByName = new Map<string, IndexedPackage>(
+      (options.previousDoc?.packages ?? []).map((p) => [p.name, p])
+    );
+    const candidates = yield* discoverPackageNames([...prevByName.keys()]);
 
-    // Stage 1: fast /latest filter
+    // Stage 1: fast /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
     yield* Console.log(`[stage1] Checking /latest manifests for ${candidates.length} candidates...`);
     const matchedNames: string[] = [];
     yield* Effect.forEach(
       candidates,
       (name) =>
         Effect.gen(function* () {
-          const doc = (yield* fetchJsonOrNull(
+          const res = yield* fetchJsonWithRetry(
             `https://registry.npmjs.org/${name}/latest`
-          )) as Record<string, any> | null;
-          if (!doc) return;
+          );
+          let doc: Record<string, any> | null = res.ok
+            ? (res.data as Record<string, any>)
+            : null;
+          if (!doc && !res.ok && res.status === 404) {
+            const abbr = (yield* fetchJsonOrNull(`https://registry.npmjs.org/${name}`, {
+              Accept: "application/vnd.npm.install-v1+json",
+            })) as Record<string, any> | null;
+            if (abbr) {
+              const tags = abbr["dist-tags"] ?? {};
+              const fallbackVer =
+                tags.latest ?? tags.beta ?? tags.next ?? Object.keys(abbr.versions ?? {}).at(-1);
+              if (fallbackVer && abbr.versions?.[fallbackVer]) {
+                doc = abbr.versions[fallbackVer];
+              }
+            }
+          }
+          if (!doc) {
+            // Preserve previously indexed package on transient 429/network failure
+            if (!res.ok && res.status !== 404 && prevByName.has(name)) {
+              matchedNames.push(name);
+            }
+            return;
+          }
           const { role } = classifyDepAndRole(doc);
           if (role === "built_for_effect" || role === "effect_tooling") {
             matchedNames.push(name);
           }
         }),
-      { concurrency: 16, discard: true }
+      { concurrency: 14, discard: true }
     );
     yield* Console.log(`[stage1] Kept ${matchedNames.length} Effect libraries/tooling packages`);
 
@@ -628,11 +674,19 @@ export const collectIndexDocument = (options: {
       scoped,
       (pkg) =>
         Effect.gen(function* () {
-          yield* Effect.sleep(Duration.millis(80));
-          const data = (yield* fetchJsonOrNull(
+          yield* Effect.sleep(Duration.millis(90));
+          const res = yield* fetchJsonWithRetry(
             `https://api.npmjs.org/downloads/point/last-week/${pkg}`
-          )) as { downloads?: number } | null;
-          downloads.set(pkg, typeof data?.downloads === "number" ? data.downloads : null);
+          );
+          if (res.ok) {
+            const data = res.data as { downloads?: number };
+            downloads.set(pkg, typeof data.downloads === "number" ? data.downloads : 0);
+          } else if (res.status === 404) {
+            downloads.set(pkg, 0);
+          } else {
+            // Preserve previous weekly download count on transient 429
+            downloads.set(pkg, prevByName.get(pkg)?.weeklyDownloads ?? null);
+          }
         }),
       { concurrency: 3, discard: true }
     );
@@ -901,6 +955,15 @@ export const collectIndexDocument = (options: {
       ...pkg,
       ecosystemDependents: depsByPkg.get(pkg.name)?.size ?? 0,
     }));
+
+    // Carry forward any previously indexed package whose packument temporarily failed (e.g. 429)
+    // so a transient npm hiccup never drops an active repo for a week.
+    const freshNames = new Set(packages.map((p) => p.name));
+    for (const [name, prevPkg] of prevByName) {
+      if (!freshNames.has(name) && matchedNames.includes(name)) {
+        packages.push(prevPkg);
+      }
+    }
 
     return {
       generatedAt: new Date(nowMs).toISOString(),

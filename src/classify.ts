@@ -208,7 +208,6 @@ export const saveTopicsCache = (
 export const classifyRepositories = (options: {
   readonly repos: ReadonlyArray<ScoredRepository>;
   readonly topicsPath: string;
-  readonly topicOverrides: Readonly<Record<string, string>>;
   readonly forceAll?: boolean;
   readonly modelOverride?: string;
 }) =>
@@ -217,34 +216,10 @@ export const classifyRepositories = (options: {
     const nowIso = new Date().toISOString();
     const aiProvider = resolveAiProviderLayer(options.modelOverride);
 
-    const normalizedOverrides = new Map<string, Topic>();
-    for (const [k, v] of Object.entries(options.topicOverrides)) {
-      const decoded = Schema.decodeUnknownOption(RepoClassificationResultSchema.fields.topic)(v);
-      if (decoded._tag === "Some") {
-        normalizedOverrides.set(k.toLowerCase(), decoded.value);
-      }
-    }
-
     const toClassify: Array<{ readonly repo: ScoredRepository; readonly hash: string }> = [];
     for (const repo of options.repos) {
       const hash = computeRepoContentHash(repo);
-      const overrideTopic = normalizedOverrides.get(repo.repoKey);
       const existing = cache[repo.repoKey];
-
-      if (overrideTopic) {
-        cache[repo.repoKey] = {
-          topic: overrideTopic,
-          summary:
-            existing?.summary ||
-            repo.githubDescription ||
-            repo.flagship.description ||
-            `Effect library (${repo.flagship.name}).`,
-          contentHash: hash,
-          source: "manual-override",
-          classifiedAt: existing?.source === "manual-override" ? existing.classifiedAt : nowIso,
-        };
-        continue;
-      }
 
       if (!options.forceAll && existing && existing.contentHash === hash) {
         continue;

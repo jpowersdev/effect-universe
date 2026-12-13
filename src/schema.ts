@@ -78,13 +78,6 @@ export const PackageRoleSchema = Schema.Literals([
 ]);
 export type PackageRole = typeof PackageRoleSchema.Type;
 
-export const SeedsFileSchema = Schema.Struct({
-  $comment: Schema.optional(Schema.String),
-  packages: Schema.Array(Schema.String),
-  topicOverrides: Schema.optional(Schema.Record(Schema.String, TopicSchema)),
-});
-export type SeedsFile = typeof SeedsFileSchema.Type;
-
 export const RepoClassificationResultSchema = Schema.Struct({
   topic: TopicSchema.annotate({
     description:
