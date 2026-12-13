@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "update": "bun run src/Cli.ts update",
-    "classify": "bun run src/Cli.ts classify",
-    "render": "bun run src/Cli.ts render",
+    "update": "bun run src/cli.ts update",
+    "classify": "bun run src/cli.ts classify",
+    "render": "bun run src/cli.ts render",
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "lint": "effect-tsgo oxlint --deny-warnings src && dprint check",
     "lint:fix": "effect-tsgo oxlint --fix src && dprint fmt",
