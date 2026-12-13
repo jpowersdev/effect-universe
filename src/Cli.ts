@@ -1,11 +1,11 @@
 import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Console, Effect, FileSystem, Layer, Number, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
-import { classifyRepositories, loadTopicsCache } from "./classify.ts"
-import { collectIndexDocument } from "./collect.ts"
-import { renderArtifacts } from "./render.ts"
-import { type IndexDocument, IndexDocumentSchema } from "./schema.ts"
-import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./score.ts"
+import { classifyRepositories, loadTopicsCache } from "./Classifier.ts"
+import { type IndexDocument, IndexDocumentSchema } from "./Domain.ts"
+import { collectIndexDocument } from "./Indexer.ts"
+import { renderArtifacts } from "./Renderer.ts"
+import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
 
 const IndexDocumentJsonSchema = Schema.fromJsonString(IndexDocumentSchema, { space: 2 })
 

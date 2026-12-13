@@ -1,5 +1,5 @@
 import { Array, Number, Option, Order, String } from "effect"
-import type { IndexedPackage, ScoredRepository } from "./schema.ts"
+import type { IndexedPackage, ScoredRepository } from "./Domain.ts"
 
 export const DEFAULT_INCLUSION_CUTOFF = 6.0
 

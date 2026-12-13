@@ -25,7 +25,7 @@ import {
   type TopicCacheEntry,
   type TopicsCache,
   TopicsCacheSchema
-} from "./schema.ts"
+} from "./Domain.ts"
 
 const TopicsCacheJsonSchema = Schema.fromJsonString(TopicsCacheSchema, { space: 2 })
 

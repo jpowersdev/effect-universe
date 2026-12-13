@@ -26,7 +26,7 @@ import type {
   IndexDocument,
   IndexedPackage,
   PackageRole
-} from "./schema.ts"
+} from "./Domain.ts"
 
 const MS_PER_DAY = 86_400_000
 const MS_PER_WEEK = 7 * MS_PER_DAY
