@@ -63,7 +63,8 @@ export interface GuardResult {
   readonly analysis: ReadmeDiffAnalysis
 }
 
-const REPO_LINE_RE = /^- \[\*\*([^\]*]+)\*\*\]\(([^)]+)\)(.*)$/
+const REPO_LINE_RE =
+  /^- (?:<img src="https:\/\/github\.com\/[A-Za-z0-9-]+\.png\?size=32" width="14" height="14" alt=""> )?\[\*\*([^\]*]+)\*\*\]\(([^)]+)\)(.*)$/
 const DOCS_LINK_RE = /· \[docs\]\(([^)]+)\)(?:\)|\\)?$/
 const HTML_TAG_RE = /<[a-z!/][^>]*>/i
 const MD_LINK_OR_IMAGE_RE = /!?\[[^\]]*\]\([^)]+\)/
@@ -250,7 +251,14 @@ export function runDeterministicGuard(
   ]
 
   for (const entry of changedEntries) {
-    if (HTML_TAG_RE.test(entry.line)) {
+    const entryOwner = Option.getOrElse(Array.head(String.split("/")(entry.repoFull)), () => "")
+    const expectedAvatarPrefix =
+      `- <img src="https://github.com/${entryOwner}.png?size=32" width="14" height="14" alt=""> `
+    const lineWithoutSafeAvatar = entryOwner.length > 0 && String.startsWith(expectedAvatarPrefix)(entry.line)
+      ? `- ${String.slice(expectedAvatarPrefix.length)(entry.line)}`
+      : entry.line
+
+    if (HTML_TAG_RE.test(lineWithoutSafeAvatar)) {
       reasons.push(`Content guard: raw HTML tag detected in ${entry.repoFull}.`)
       flaggedSet.add(entry.repoFull)
     }
