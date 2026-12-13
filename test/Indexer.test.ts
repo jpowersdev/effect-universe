@@ -35,6 +35,7 @@ describe("collectIndexDocument", () => {
         "effect-lib",
         {
           name: "effect-lib",
+          distTag: "latest",
           latestVersion: "1.2.0",
           latestDoc: libDoc,
           description: "Core library for Effect",
@@ -60,7 +61,8 @@ describe("collectIndexDocument", () => {
         "@other/effect-consumer",
         {
           name: "@other/effect-consumer",
-          latestVersion: "0.5.0",
+          distTag: "beta",
+          latestVersion: "0.5.0-beta.2",
           latestDoc: consumerDoc,
           description: "Consumer library for Effect",
           keywords: ["effect"],
@@ -192,6 +194,7 @@ describe("collectIndexDocument", () => {
       expect(byName.has("flaky-pkg")).toBe(true)
 
       const lib = byName.get("effect-lib")
+      expect(lib?.distTag).toBeUndefined()
       expect(lib?.weeklyDownloads).toBe(1200)
       expect(lib?.ecosystemDependents).toBe(1)
       expect(lib?.survivedV4Migration).toBe(true)
@@ -200,6 +203,7 @@ describe("collectIndexDocument", () => {
       expect(lib?.github?.externalIssueAuthors).toBe(1)
 
       const consumer = byName.get("@other/effect-consumer")
+      expect(consumer?.distTag).toBe("beta")
       expect(consumer?.weeklyDownloads).toBe(300)
       expect(consumer?.survivedV4Migration).toBe(false)
     })

@@ -8,8 +8,8 @@ This page explains how it works in plain terms. For the exact formulas and edge 
 
 Each weekly run gathers candidate packages from three sources:
 
-- **npm search:** packages tagged with `effect` or `effect-ts`, plus text searches for those terms.
-- **Dependents:** packages depending on `effect` or `@effect/platform`, via [ecosyste.ms](https://ecosyste.ms).
+- **npm search:** packages tagged with `effect` or `effect-ts`, plus a text search for `effect` (with polite pacing and retry backoff).
+- **Dependents:** top packages depending on `effect` or `@effect/platform`, sorted by downloads via [ecosyste.ms](https://ecosyste.ms).
 - **The previous index:** packages seen in earlier runs, so search pagination jitter doesn't drop a library from one week to the next. Every carried-forward package is re-evaluated from scratch.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for what to include in `package.json` to get picked up automatically.
@@ -19,7 +19,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for what to include in `package.json` t
 A repository has to pass four checks:
 
 - **Built for Effect developers:** Official `effect` and `@effect/*` core packages are excluded, as are end-user apps or CLIs that only use Effect internally. The package must also link to a public GitHub repository.
-- **Effect v4 compatible (or Effect tooling):** Libraries must support Effect v4 (either v4-only or dual v3+v4) based on their declared `effect` range. Packages targeting only v3, v2, or a v4 beta are excluded. Standalone Effect tooling (such as linters or code generators) doesn't need an `effect` version range.
+- **Effect v4 compatible (or Effect tooling):** Libraries must support Effect v4 GA (either v4-only or dual v3+v4) based on their declared `effect` range and a publish date on or after Effect v4 GA. Packages targeting only v3, v2, or a pre-GA v4 beta/RC are excluded. If a package's `latest` tag hasn't moved to v4 yet, newer active release-channel dist-tags (`v4`, `rc`, `beta`, `next`, `alpha`) targeting v4 GA are evaluated. Standalone Effect tooling (such as linters or code generators) doesn't need an `effect` version range.
 - **Actively maintained:** Each package is assigned a health status based on its npm publish history and GitHub push activity, and only `active` packages qualify:
 
 | Status       | Meaning                                                               |
@@ -37,7 +37,7 @@ Packages published from the same GitHub repository are rolled up into a single e
 
 Each package's score combines three areas:
 
-- **Adoption:** External community pull — GitHub stars, weekly npm downloads, forks, pull requests and issues from outside contributors, and other indexed packages that depend on it. Bots, repo maintainers, and cross-dependencies between packages sharing a maintainer or org don't count as external adoption, and downloads carry less weight when `effect` is an optional peer dependency.
+- **Adoption:** External community pull — GitHub stars, weekly npm downloads, forks, pull requests and issues from outside contributors, and other indexed packages that depend on it. Bots, repo maintainers, and cross-dependencies between packages sharing a maintainer or org don't count as external adoption; downloads carry less weight when `effect` is an optional peer dependency or when the GitHub repository has zero stars.
 - **Commitment:** Ongoing maintenance — how long the project has been actively worked on, recent release and commit cadence, whether it migrated from Effect v3 to v4 (or has sustained multi-month v4 maintenance), and staying current with the latest Effect v4 release. A library can score well here through either a long track record or a steady recent pace.
 - **Polish:** Packaging craft — declaring `effect` as a peer dependency, linking a dedicated documentation site, and publishing with npm provenance.
 

@@ -39,7 +39,7 @@ export function extractDedicatedSiteUrl(hp: string | null | undefined): string |
   if (hp === null || hp === undefined || hp.length === 0) return null
   try {
     const u = new URL(hp)
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null
+    if (u.protocol !== "https:") return null
     const host = String.replace(/^www\./, "")(String.toLowerCase(u.hostname))
     if (NON_DOCS_HOSTS.has(host)) return null
     return hp
@@ -57,9 +57,12 @@ export function computePackageScore(pkg: IndexedPackage): number {
   // 1. Adoption (external community pull)
   const stars = pkg.github?.stars ?? 0
   const starPts = Math.log10(stars + 1) * 1.4
-  const dlWeight = pkg.effectDepKind === "peer_optional" ? 0.15 : 0.75
+  const baseDlWeight = pkg.effectDepKind === "peer_optional" ? 0.15 : 0.75
+  const dlWeight = stars === 0 ? baseDlWeight * 0.5 : baseDlWeight
   const dlPts = pkg.weeklyDownloads !== null
     ? Math.log10(pkg.weeklyDownloads + 1) * dlWeight
+    : stars === 0
+    ? 0.7
     : 1.4
   const forks = pkg.github?.forks ?? 0
   const forksPts = forks >= 2 ? Math.min(0.8, Math.log10(forks + 1) * 0.5) : 0

@@ -9,9 +9,16 @@
   "alchemy-run/alchemy": {
     "topic": "cloud-infra",
     "summary": "Infrastructure as Effects — declarative cloud resources and deployments built on Effect.",
-    "contentHash": "0b9e8aa31ae493bd",
+    "contentHash": "3d661e821c61877c",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "alchemy-run/distilled": {
+    "topic": "cloud-infra",
+    "summary": "Effect-native cloud SDKs for Cloudflare, AWS, Neon, GitHub, and Kubernetes.",
+    "contentHash": "372708203e3b7c1e",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "alex-golubev/better-auth-effect-adapter": {
     "topic": "auth",
@@ -22,10 +29,17 @@
   },
   "anomalyco/opencode": {
     "topic": "ai-agents-mcp",
-    "summary": "Effect client SDK for the OpenCode open-source coding agent.",
-    "contentHash": "d2d356bd35836a63",
+    "summary": "Effect client SDK, codemode, and schema-first AI APIs for the OpenCode coding agent.",
+    "contentHash": "18f80e061da97878",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "anomalyco/psychoscript": {
+    "topic": "ai-agents-mcp",
+    "summary": "Confined, resumable JavaScript sandbox interpreter for executing schema-described tools.",
+    "contentHash": "eef575a6c75833d8",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "artisanstreet/svelte-effect-runtime": {
     "topic": "framework-integration",
@@ -34,12 +48,33 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "aryalabshq/domainkit": {
+    "topic": "cloud-infra",
+    "summary": "Reviewable custom-domain DNS planning and provisioning for Cloudflare and Vercel in Effect.",
+    "contentHash": "2a95ab9dfc8efa03",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "astro-ascendant/ascendant-ts": {
+    "topic": "other",
+    "summary": "Effect-native TypeScript library for sidereal astrology and ephemeris calculations.",
+    "contentHash": "dc9897f908edf1a7",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "basaltbytes/usine": {
+    "topic": "ai-agents-mcp",
+    "summary": "Embeddable Effect layer orchestrator for running coding agents on GitHub issues and PRs.",
+    "contentHash": "efbb97f52d2f042b",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "betalyra/effect-uai": {
     "topic": "ai-agents-mcp",
     "summary": "Modular Effect building blocks and provider adapters for agentic AI.",
-    "contentHash": "c4b46fde358be2a0",
+    "contentHash": "31c8ed29fed4fd77",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "bjacobso/triplex": {
     "topic": "database-storage",
@@ -47,6 +82,20 @@
     "contentHash": "c11235811d28b19f",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "btravstack/unthrown": {
+    "topic": "schema-data-utils",
+    "summary": "Effect interop bridge for Unthrown typed errors-as-values and Exit/Result channels.",
+    "contentHash": "d00b9199e800ee87",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "byteslicehq/spools": {
+    "topic": "ai-agents-mcp",
+    "summary": "Headless Effect backend for custom agent-built business apps with data, auth, search, and APIs.",
+    "contentHash": "376e6a8d231b1713",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "cevr/effect-bun-test": {
     "topic": "testing",
@@ -90,6 +139,13 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "clavia-labs/effect": {
+    "topic": "ai-agents-mcp",
+    "summary": "Effect AI SDK provider packages for OpenAI, Anthropic, Bedrock, and OpenRouter.",
+    "contentHash": "d4ee6194cbb0552a",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "codeforbreakfast/eventsourcing": {
     "topic": "messaging-workflows",
     "summary": "Event sourcing stores (incl. Postgres) and ESLint rules built on Effect.",
@@ -113,17 +169,31 @@
   },
   "craft-ts/craft-ts": {
     "topic": "framework-integration",
-    "summary": "Angular state management library with Effect and Stream integrations.",
-    "contentHash": "f13b3825ca257afb",
+    "summary": "Angular state management library with Effect, Stream, and i18n integrations.",
+    "contentHash": "260e13f71e4108e9",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "danieljvdm/effect-cf": {
     "topic": "cloud-infra",
-    "summary": "Effect-native primitives for Cloudflare Workers and platform bindings.",
-    "contentHash": "3c730f74140baf4a",
+    "summary": "Effect-native primitives for Cloudflare Workers, platform bindings, and WebTransport.",
+    "contentHash": "2b1d85113af4130f",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "denny-il/ffmpegu": {
+    "topic": "other",
+    "summary": "Effect-native FFmpeg and FFprobe services with typed, composable command builders.",
+    "contentHash": "0908e1b9c7cee3e7",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "djobbo/arona": {
+    "topic": "state-and-ui",
+    "summary": "Custom Effect UI renderer and core framework for interactive Discord and Slack bots.",
+    "contentHash": "c2422760c89953de",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "dmno-dev/varlock": {
     "topic": "schema-data-utils",
@@ -134,10 +204,10 @@
   },
   "doeixd/foldkit-plus": {
     "topic": "state-and-ui",
-    "summary": "Extensions for Foldkit apps: remote data, local-first sync, WebMCP, and CMS helpers.",
-    "contentHash": "eb89adb90a2c2fe7",
+    "summary": "Extensions and Elm-architecture primitives for Foldkit apps, sync, and WebMCP.",
+    "contentHash": "20f13734e595be8a",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "doubleloop-io/effect-mongodb": {
     "topic": "database-storage",
@@ -156,9 +226,16 @@
   "dxos/dxos": {
     "topic": "database-storage",
     "summary": "Effect integration for DXOS local-first peer-to-peer protocols and data tooling.",
-    "contentHash": "d5967d9afab5e764",
+    "contentHash": "119de8ac0812dd12",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "effect-app/libs": {
+    "topic": "dev-tooling",
+    "summary": "Shared flat ESLint configurations for Effect and Vue monorepos.",
+    "contentHash": "099b55b2d6b8244c",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "ericclemmons/effect-ci": {
     "topic": "dev-tooling",
@@ -174,6 +251,13 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "evloghq/evlog": {
+    "topic": "observability",
+    "summary": "TypeScript structured logger and wide-event drain pipeline with optional Effect integration.",
+    "contentHash": "d900497b214b3be5",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "evmts/tevm-effect": {
     "topic": "blockchain",
     "summary": "Effect-native dependency-injected Ethereum virtual machine (TEVM).",
@@ -188,12 +272,33 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "falkara/workspace": {
+    "topic": "state-and-ui",
+    "summary": "Effect-based interface design token library for WCAG color contrast and fluid typography.",
+    "contentHash": "fc24eb6b3abc5bf5",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "fedeya/corte": {
+    "topic": "other",
+    "summary": "Programmable video, 3D, audio, and motion-graphics studio in TypeScript built with Effect.",
+    "contentHash": "e4023f581f7e48e6",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "fiws/effect-libreoffice": {
-    "topic": "schema-data-utils",
+    "topic": "other",
     "summary": "Document format conversion wrapper around LibreOffice for Effect.",
     "contentHash": "c5af404c3e919972",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "floydspace/effect-aws": {
+    "topic": "cloud-infra",
+    "summary": "Effectful AWS Lambda handlers, S3/SQS clients, and Powertools logger integrations.",
+    "contentHash": "f8c4e48eef98ddf0",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "foldkit/foldkit": {
     "topic": "state-and-ui",
@@ -202,12 +307,26 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "forcedotcom/salesforcedx-vscode": {
+    "topic": "sdk-api-client",
+    "summary": "Effect service wrapper over Octokit for GitHub REST and GraphQL APIs.",
+    "contentHash": "38ccae19f4c2bb07",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "frondruntime/frond": {
+    "topic": "state-and-ui",
+    "summary": "Effect-powered frontend runtime with MobX-facing node state, React bindings, and devtools.",
+    "contentHash": "34128c4a1fc03bb4",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "fwal/effect-firebase": {
     "topic": "sdk-api-client",
-    "summary": "Firebase client and Admin SDK adapters for Effect.",
-    "contentHash": "d54bd31a092d4ce4",
+    "summary": "Firebase client, Admin SDK, mock, and Cloud Functions adapters for Effect.",
+    "contentHash": "31c200ff330df4e1",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "get-brickkit/brick": {
     "topic": "framework-integration",
@@ -223,12 +342,47 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "gingerhendrix/streamsy": {
+    "topic": "messaging-workflows",
+    "summary": "Effect-first Durable Streams protocol, storage contracts, and projections toolkit.",
+    "contentHash": "d7158a5c06d3e562",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "gjermundgaraba/clankerbox": {
+    "topic": "sdk-api-client",
+    "summary": "Effect API contract and SDK client for forkable, checkpointed coding VMs.",
+    "contentHash": "27038689f5e88197",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "gjermundgaraba/effect-actions": {
     "topic": "http-rpc-api",
     "summary": "Define Effect actions once and expose them over HTTP, MCP, AI toolkits, and CLIs.",
     "contentHash": "33a6bde5c208283b",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "golemcloud/golem": {
+    "topic": "messaging-workflows",
+    "summary": "Durable WASM execution runtime for Effect v4 agents with sagas, snapshots, RPC, and storage.",
+    "contentHash": "e861da861095f4f8",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "griddlegriddle/griddle": {
+    "topic": "state-and-ui",
+    "summary": "Headless Effect UI grid core and plugin architecture for data tables.",
+    "contentHash": "d9ea6648c1c0cdf6",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "grom-dev/effect-tg": {
+    "topic": "sdk-api-client",
+    "summary": "Effectful TypeScript library for building Telegram bots.",
+    "contentHash": "1e467da00569019e",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "hebilicious/acidcat": {
     "topic": "openapi-codegen",
@@ -247,16 +401,16 @@
   "humanlayer/fold": {
     "topic": "ai-agents-mcp",
     "summary": "Provider-agnostic, isomorphic Effect AI agent core and provider layers.",
-    "contentHash": "3399d4a0ed90f89e",
+    "contentHash": "d0d7e9bf35a42521",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "ilhajs/ilha": {
     "topic": "state-and-ui",
-    "summary": "Lightweight islands web UI library and SDK powered by Effect.",
-    "contentHash": "018f02d6ccbd76a8",
+    "summary": "Lightweight generator-first islands web UI library and SDK powered by Effect.",
+    "contentHash": "245b04f6cd32bc88",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "ismailkarsli/typesql": {
     "topic": "database-storage",
@@ -288,10 +442,10 @@
   },
   "jarrednorrisdev/effect-atom-svelte": {
     "topic": "state-and-ui",
-    "summary": "Svelte 5 reactive bindings for Effect Atom with async SSR and hydration.",
-    "contentHash": "d7db0a2d13902bf3",
+    "summary": "Svelte 5 reactive bindings and devtools for Effect Atom with async SSR and hydration.",
+    "contentHash": "08be082d3c7a69f3",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "jdx/usage": {
     "topic": "cli-terminal",
@@ -314,19 +468,47 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "just-be-dev/effect-typed-id": {
+    "topic": "schema-data-utils",
+    "summary": "Effect TypeScript implementation of the TypeID specification.",
+    "contentHash": "cba9f3f61ccf4b88",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "justinwaite/react-router-effect": {
+    "topic": "framework-integration",
+    "summary": "Effect v4 bindings for React Router framework-mode loaders, actions, and typed redirects.",
+    "contentHash": "103809f8caae8746",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "kilo-org/kilocode": {
+    "topic": "ai-agents-mcp",
+    "summary": "Generated Effect HttpApi client SDK for the Kilo open-source coding agent platform.",
+    "contentHash": "1ab45c55c0d4d44b",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "kondaurovdev/aws-sdk": {
+    "topic": "cloud-infra",
+    "summary": "Code generator producing typed AWS SDK wrappers for Effect.",
+    "contentHash": "e0522dbdf026e163",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "leonitousconforti/efffrida": {
     "topic": "testing",
     "summary": "Effect compatibility layers (Vitest pool, SQL, RPC) for Frida instrumentation.",
-    "contentHash": "cdf721a5f10af47b",
+    "contentHash": "0d0765b13b6ac8ef",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "lionsr/texra": {
     "topic": "ai-agents-mcp",
-    "summary": "AI research assistant and worldline primitives built with Effect.",
-    "contentHash": "1e74e013f4d296cd",
+    "summary": "Unified Effect LLM contract (OpenAI, Anthropic, Gemini) and worldline primitives.",
+    "contentHash": "f9573f43f0a76b9d",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "lloydrichards/effect-boxes": {
     "topic": "cli-terminal",
@@ -337,24 +519,24 @@
   },
   "lloydrichards/effect-virtual-fs": {
     "topic": "database-storage",
-    "summary": "Runtime-neutral virtual and in-memory FileSystem implementations for Effect.",
-    "contentHash": "ceef3042f70640bc",
+    "summary": "Runtime-neutral virtual, in-memory, NFS, and Node FileSystem implementations for Effect.",
+    "contentHash": "118876b5c5a06b6b",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "lloydrichards/stack-effect": {
     "topic": "dev-tooling",
-    "summary": "CLI scaffolder for Effect applications using composable community modules.",
-    "contentHash": "db557950d9bb23ee",
+    "summary": "CLI scaffolder and catalog tooling for Effect applications with composable modules.",
+    "contentHash": "f6396128ecdf5416",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "lucas-barake/effect-form": {
     "topic": "state-and-ui",
-    "summary": "Type-safe forms built with Effect Schema and React.",
-    "contentHash": "f8ade70e1440d070",
+    "summary": "Type-safe forms built with Effect Schema for React and Solid.",
+    "contentHash": "d4fed86ad2e98b94",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "m9tdev/effect-prisma-generator": {
     "topic": "database-storage",
@@ -372,17 +554,24 @@
   },
   "mapletechlabs/effect-orm": {
     "topic": "database-storage",
-    "summary": "Type-safe ClickHouse and PostgreSQL ORM queries for Effect.",
-    "contentHash": "0923ae8c39fa5f32",
+    "summary": "Type-safe ClickHouse, Postgres, SQLite, and MySQL ORM queries for Effect.",
+    "contentHash": "fd0284703e60d2ce",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "mapletechlabs/maple": {
     "topic": "observability",
-    "summary": "Effect SDK for the Maple OpenTelemetry observability platform.",
-    "contentHash": "d3911cdc05c467e2",
+    "summary": "Effect SDK and Alchemy bindings for the Maple OpenTelemetry observability platform.",
+    "contentHash": "0e7c0e4714d00c19",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "matejbransky/utilize-schema": {
+    "topic": "openapi-codegen",
+    "summary": "Generate type-safe Effect Schema codecs and TypeScript types from JSON Schema.",
+    "contentHash": "d7f6154627e13738",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "middleapi/orpc": {
     "topic": "http-rpc-api",
@@ -390,6 +579,13 @@
     "contentHash": "1494119905b96e87",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "modevol-com/gqloom": {
+    "topic": "http-rpc-api",
+    "summary": "Build type-safe GraphQL schemas and resolvers directly from Effect Schema.",
+    "contentHash": "0efb5e0624aac878",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "monarcode/effetch": {
     "topic": "http-rpc-api",
@@ -411,6 +607,13 @@
     "contentHash": "003d0e693b049637",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "mpsuesser/enfect": {
+    "topic": "dev-tooling",
+    "summary": "Oxlint plugin and coding-agent rules enforcing Effect-first development conventions.",
+    "contentHash": "ca821db9e38e9fe7",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "neondatabase/neon-pkgs": {
     "topic": "database-storage",
@@ -440,6 +643,13 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "nstudio/ns-effect-ui": {
+    "topic": "state-and-ui",
+    "summary": "NativeScript hosts and platform services for @effect/ui across iOS, Android, macOS, Windows, and Linux.",
+    "contentHash": "c92a703c2e747682",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "octanejs/octane": {
     "topic": "state-and-ui",
     "summary": "Effect Atom reactive state bindings for the Octane compiled UI framework.",
@@ -457,9 +667,9 @@
   "parischap/effect-libs": {
     "topic": "schema-data-utils",
     "summary": "Effect utilities for pretty-printing, ANSI styling, date/number parsing, and conversions.",
-    "contentHash": "f16929e3fbc1eb7d",
+    "contentHash": "f8a33fbe3cb61ec0",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "patrickogilvie/popcomputer-web": {
     "topic": "framework-integration",
@@ -475,12 +685,19 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
-  "pkishorez/monorepo": {
-    "topic": "database-storage",
-    "summary": "Database-agnostic single-table design and sync toolkit built on Effect.",
-    "contentHash": "f8c52cda173d4e24",
+  "pc-style/x-md": {
+    "topic": "sdk-api-client",
+    "summary": "Typed Effect client for fetching public X posts, profiles, and search as Markdown or JSON.",
+    "contentHash": "ef34e57ad088ba84",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "pkishorez/monorepo": {
+    "topic": "state-and-ui",
+    "summary": "React hooks for running Effect with TanStack Query, plus tracer, RPC, and WebRTC utilities.",
+    "contentHash": "d27a3191d3676f8f",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "putdotio/putio-sdk-typescript": {
     "topic": "sdk-api-client",
@@ -513,9 +730,9 @@
   "rjdellecese/confect": {
     "topic": "database-storage",
     "summary": "Full-stack Effect integration for Convex databases, React, and Foldkit.",
-    "contentHash": "f6873e1e1f370960",
+    "contentHash": "0e9e72d030d3ad6e",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "rjdellecese/effect-units": {
     "topic": "schema-data-utils",
@@ -524,12 +741,19 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "robertf224/party-stack": {
+    "topic": "database-storage",
+    "summary": "Effect ontology storage engine with SQL/IndexedDB drivers, secondary indexes, and keyring.",
+    "contentHash": "316bff040962c0ba",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "samebase/samebase": {
     "topic": "cloud-infra",
     "summary": "Alchemy deployment dashboard and Convex infrastructure bindings for Effect.",
-    "contentHash": "2f70b531dccbe86f",
+    "contentHash": "ca50d831dedd2b6f",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "samuelho-dev/prisma-effect-kysely": {
     "topic": "database-storage",
@@ -545,40 +769,82 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "savvy-web/systems": {
+    "topic": "dev-tooling",
+    "summary": "Shared Effect utilities and GitHub Action builder tooling for Silk Suite repositories.",
+    "contentHash": "cfcd0241d9e946df",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "scenesystems/theoria": {
+    "topic": "schema-data-utils",
+    "summary": "Effect-native libraries for content hashing, signing, math, DSP, and search.",
+    "contentHash": "d87de7fae290ad04",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "shivaedev/platform": {
     "topic": "http-rpc-api",
-    "summary": "Shared Effect HTTP, testing, and reconciler packages.",
-    "contentHash": "ef8b79cb0a73b515",
+    "summary": "Shared Effect application stack packages for HTTP, identity, testing, and reconcilers.",
+    "contentHash": "db67acaad4b4f854",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "simshanith/lit-ui-router": {
+    "topic": "state-and-ui",
+    "summary": "Effect SubscriptionRef bindings and Lit ReactiveControllers for UI-Router.",
+    "contentHash": "2e678f19377dfc07",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "smithersai/smithers": {
     "topic": "messaging-workflows",
     "summary": "Durable TypeScript workflows with incremental build-style caching for coding agents.",
-    "contentHash": "fb10621b16daf7c5",
+    "contentHash": "25b9b1fcd8b160c2",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "smithersai/vibelang": {
     "topic": "ai-agents-mcp",
-    "summary": "Runtime for authoring domain specs that compile and execute on Effect.",
-    "contentHash": "e0eb35c0da854e7e",
+    "summary": "Language and runtime for authoring domain specs that compile and execute on Effect.",
+    "contentHash": "054cd2d005660d6e",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "soulfiremc-com/soulfire": {
+    "topic": "sdk-api-client",
+    "summary": "Effect-first Minecraft gameplay automation runner for the official SoulFire SDK.",
+    "contentHash": "0879a51afc61dee4",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "spencerbeggs/effected": {
     "topic": "schema-data-utils",
-    "summary": "Practical Effect utilities for globs, config files, and runtime plumbing.",
-    "contentHash": "cd7b68a018fa0c9e",
+    "summary": "Practical Effect utilities for globs, workspaces, config files, and runtime plumbing.",
+    "contentHash": "25ad78ed24dd2233",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "spencerbeggs/okfit": {
     "topic": "ai-agents-mcp",
-    "summary": "Node.js tooling for Open Knowledge Format agentic documentation built with Effect.",
-    "contentHash": "de3e799f202e10c1",
+    "summary": "Open Knowledge Format (OKF) schemas, loading, and validation for agentic docs in Effect.",
+    "contentHash": "2d70247bcb7136e5",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "spencerbeggs/pluginfinity": {
+    "topic": "ai-agents-mcp",
+    "summary": "Effect build pipeline compiling AI coding-agent plugins into multiple target formats.",
+    "contentHash": "f58efedf3e8f8d81",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "spiko-tech/effect-messaging": {
+    "topic": "messaging-workflows",
+    "summary": "Message broker toolkit for Effect supporting AMQP/RabbitMQ and NATS.",
+    "contentHash": "32a69ee1100637bf",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "statelyai/xstate": {
     "topic": "state-and-ui",
@@ -586,6 +852,20 @@
     "contentHash": "d4b67ef7269593e9",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "stefvw93/weft": {
+    "topic": "state-and-ui",
+    "summary": "Reactive DOM library, router, and SSR renderer where every node is an Effect.",
+    "contentHash": "27e1cc80d8656cbe",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "stickerdaniel/saas-starter": {
+    "topic": "dev-tooling",
+    "summary": "ESLint plugin with rules for Effect, Svelte 5 runes, SvelteKit SSR, and Playwright.",
+    "contentHash": "085b98740213984a",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "successkrisz/effect-packages": {
     "topic": "cloud-infra",
@@ -595,18 +875,32 @@
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
   "supabase/cli": {
-    "topic": "sdk-api-client",
+    "topic": "cli-terminal",
     "summary": "Supabase project configuration and CLI utilities using Effect.",
     "contentHash": "fe93c4d505a16ccb",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "surrealdb/surrealkit": {
+    "topic": "database-storage",
+    "summary": "Effect v4 schemas for SurrealDB values and an Effect emitter for SurrealKit schemas.",
+    "contentHash": "d99730b120eab3ef",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "systemfsoftware/stryker-js-effect": {
+    "topic": "testing",
+    "summary": "Effect 4 mutation testing framework and RPC plugin boundary for Vitest and V8.",
+    "contentHash": "c248f35bc2b90085",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "systemfsoftware/systemfsoftware": {
     "topic": "testing",
-    "summary": "Gherkin BDD testing and simulation kernel composing Given/When/Then steps as Effects.",
-    "contentHash": "04a6735aca2704a4",
+    "summary": "Gherkin BDD testing, simulation kernel, and oxlint Effect Schema plugins.",
+    "contentHash": "e34d37cd1ac5dcd3",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "tanstack/ai": {
     "topic": "ai-agents-mcp",
@@ -629,6 +923,13 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "teamspringbird/effect-temporal": {
+    "topic": "messaging-workflows",
+    "summary": "Run effect/workflow programs, activities, schedules, and sagas on Temporal.",
+    "contentHash": "156ede8d00b70b13",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "teamwarp/effect-mq": {
     "topic": "messaging-workflows",
     "summary": "Effect-native background jobs with schema-first queues, workers, Redis, and Postgres stores.",
@@ -645,10 +946,17 @@
   },
   "thomasfosterau/effect-auth": {
     "topic": "auth",
-    "summary": "Authentication and authorization primitives (Argon2, Postgres, Cloudflare) for Effect.",
-    "contentHash": "145fd64a218145b4",
+    "summary": "Authentication and authorization primitives (Argon2, SQL, SAML, Cloudflare) for Effect.",
+    "contentHash": "22df16f03712554e",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "thomasfosterau/effect-ext": {
+    "topic": "ai-agents-mcp",
+    "summary": "Effect standard library extensions and AI providers for Cohere, Mistral, Voyage, and ElevenLabs.",
+    "contentHash": "01a97ee2129c831c",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "thomasfosterau/effect-jsonapi": {
     "topic": "http-rpc-api",
@@ -657,12 +965,33 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "thomasfosterau/effect-parse": {
+    "topic": "schema-data-utils",
+    "summary": "Nom/Winnow-inspired parser combinators for text, bytes, bits, and streams with Effect Schema.",
+    "contentHash": "d33aacc5dfb712db",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "thomasfosterau/effect-svelte": {
     "topic": "framework-integration",
     "summary": "Svelte and SvelteKit integration bindings for Effect.",
     "contentHash": "1d411e8ff26253d1",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "thomasfosterau/effect-wikimedia": {
+    "topic": "sdk-api-client",
+    "summary": "Typed Effect clients for Wikipedia, Wikidata, Wikimedia Commons, WDQS, and wikitext.",
+    "contentHash": "fffc94dce01cdfe2",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "thomasfosterau/legation": {
+    "topic": "database-storage",
+    "summary": "Offline-first typed graph sync engine for Effect with JSON:API, SQL, Svelte, and Cloudflare adapters.",
+    "contentHash": "eb7a75c331cd121d",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "tim-smart/dfx": {
     "topic": "sdk-api-client",
@@ -692,6 +1021,13 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "tradedal/biome-effect-linting-rules": {
+    "topic": "dev-tooling",
+    "summary": "Biome Grit lint rules enforcing pure, declarative Effect TypeScript composition.",
+    "contentHash": "038cdc8a20fba474",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "typeonce-dev/effect-machine": {
     "topic": "state-and-ui",
     "summary": "Schema-first state machines, statecharts, React bindings, and devtools for Effect.",
@@ -700,7 +1036,7 @@
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
   "ueberbrot/effect-api-query": {
-    "topic": "http-rpc-api",
+    "topic": "state-and-ui",
     "summary": "Type-safe TanStack Query hooks derived from Effect RPC and HTTP API contracts.",
     "contentHash": "f87aa9113aeeb70f",
     "source": "curated-seed",
@@ -712,6 +1048,20 @@
     "contentHash": "39336f530d5ddd8d",
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
+  },
+  "useairfoil/connector-kit": {
+    "topic": "database-storage",
+    "summary": "Effect connectors for Arrow Flight, Flight SQL, Apache Iceberg, Kubernetes, and VCR.",
+    "contentHash": "d74e9fb8d4224486",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "usenotra/agentside": {
+    "topic": "ai-agents-mcp",
+    "summary": "Serve Markdown to AI agents and A/B test agent content negotiation, built on Effect.",
+    "contentHash": "eab69984cb254b3a",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "usestrider/strider": {
     "topic": "testing",
@@ -727,18 +1077,53 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "voidhashcom/effect-query": {
+    "topic": "state-and-ui",
+    "summary": "Effect adapter for TanStack Query across React, Vue, Solid, and Svelte.",
+    "contentHash": "33ffbbbace8ee944",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "wannabespace/tamery": {
+    "topic": "database-storage",
+    "summary": "Drizzle Effect query builders on node-postgres with scoped transactions and cancellation.",
+    "contentHash": "35f19d31d283d06f",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
   "wardiclabs/wardic": {
     "topic": "state-and-ui",
-    "summary": "DOM animation engine with a Motion-compatible API built on Effect.",
-    "contentHash": "c4af58712acec32f",
+    "summary": "Animation engine with a Motion-compatible API built on Effect for DOM, Foldkit, and Three.",
+    "contentHash": "f7a27cd630d6b0a8",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "xandreeddev/efferent": {
+    "topic": "ai-agents-mcp",
+    "summary": "Effect evaluation framework for AI agents and models with tasks, graders, gates, and spend tracking.",
+    "contentHash": "c7f38c1ff3e81341",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   },
   "yielded-dev/agent": {
     "topic": "ai-agents-mcp",
-    "summary": "Agent harness toolkit and SQL storage primitives built on Effect AI.",
-    "contentHash": "cd3371eee2cbe690",
+    "summary": "Agent harness toolkit, sandboxes, and SQL/Cloudflare storage primitives built on Effect AI.",
+    "contentHash": "c3f01cc5cdb682db",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T01:42:08.294Z"
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "yielded-dev/auth": {
+    "topic": "auth",
+    "summary": "Composable authentication, OAuth, passkeys, JOSE, and session workflows for Effect.",
+    "contentHash": "d643b5e4372083da",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
+  },
+  "yielded-dev/sync": {
+    "topic": "database-storage",
+    "summary": "Effect-native realtime synchronization contracts, runtimes, and Cloudflare adapters.",
+    "contentHash": "36ee9b38cd4a9006",
+    "source": "curated-seed",
+    "classifiedAt": "2026-12-13T06:11:28.740Z"
   }
 }

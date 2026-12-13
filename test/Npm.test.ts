@@ -1,0 +1,162 @@
+import { describe, expect, test } from "bun:test"
+import { Array, Effect, Layer, Option, Order, String } from "effect"
+import { HttpClient, HttpClientResponse } from "effect/http"
+import { selectPackumentVersion } from "../src/Analysis.ts"
+import { type EffectTimeline, Npm } from "../src/Npm.ts"
+
+const TIMELINE: EffectTimeline = {
+  latestV4: "4.2.1",
+  latestV3: "3.22.6",
+  v4GaDate: "2026-10-01T00:00:00.000Z",
+  v4BetaStartDate: "2026-02-18T00:00:00.000Z",
+  v3GaDate: "2024-04-16T00:00:00.000Z",
+  v4Minors: [
+    { minor: "4.0", date: "2026-10-01T00:00:00.000Z" },
+    { minor: "4.1", date: "2026-11-01T00:00:00.000Z" },
+    { minor: "4.2", date: "2026-12-01T00:00:00.000Z" }
+  ]
+}
+
+describe("Npm service", () => {
+  test("discoverPackageNames retries 429s, queries ecosyste.ms sorted by downloads, and filters core packages", () => {
+    const requestedUrls: Array<string> = []
+    let search429Count = 0
+
+    const mockClient = HttpClient.make((request) => {
+      requestedUrls.push(request.url)
+
+      if (String.includes("/-/v1/search")(request.url)) {
+        if (String.includes("text=effect&")(request.url) && search429Count === 0) {
+          search429Count += 1
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              new Response(null, { status: 429, headers: { "retry-after": "0" } })
+            )
+          )
+        }
+        if (String.includes("text=keywords%3Aeffect-ts")(request.url)) {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              Response.json({
+                objects: [
+                  { package: { name: "effect", date: "2026-12-01T00:00:00.000Z" } },
+                  { package: { name: "@effect/platform", date: "2026-12-01T00:00:00.000Z" } },
+                  { package: { name: "effect-tagged", date: "2026-11-15T00:00:00.000Z" } },
+                  { package: { name: "ancient-css-effect", date: "2021-05-01T00:00:00.000Z" } }
+                ]
+              })
+            )
+          )
+        }
+        if (String.includes("text=effect&")(request.url)) {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              Response.json({
+                objects: [{ package: { name: "@just-be/effect-typed-id" } }]
+              })
+            )
+          )
+        }
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(request, Response.json({ objects: [] }))
+        )
+      }
+
+      if (String.includes("packages.ecosyste.ms")(request.url)) {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            Response.json([{ name: "eco-dep-lib" }, { name: "@effect/sql" }])
+          )
+        )
+      }
+
+      return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 404 })))
+    })
+
+    const TestNpmLayer = Npm.layer.pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, mockClient)))
+
+    const program = Effect.gen(function*() {
+      const npm = yield* Npm
+      const names = yield* npm.discoverPackageNames(["known-lib"], {
+        searchPageDelayMs: 0,
+        minPublishedAt: TIMELINE.v4BetaStartDate
+      })
+      expect(Array.sort(names, Order.String)).toEqual([
+        "@just-be/effect-typed-id",
+        "eco-dep-lib",
+        "effect-tagged",
+        "known-lib"
+      ])
+
+      const ecoUrls = Array.filter(requestedUrls, String.includes("packages.ecosyste.ms"))
+      expect(ecoUrls.length).toBeGreaterThan(0)
+      expect(Array.every(ecoUrls, String.includes("sort=downloads&order=desc"))).toBe(true)
+      expect(Array.some(requestedUrls, String.includes("text=effect-ts&"))).toBe(false)
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(TestNpmLayer)))
+  })
+
+  test("fetchPackument applies custom dist-tag selector and hydrates promoted version metadata", () => {
+    const mockClient = HttpClient.make((request) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          Response.json({
+            "dist-tags": {
+              latest: "0.1.0-beta.1",
+              beta: "0.1.0-beta.50"
+            },
+            time: {
+              created: "2026-09-01T00:00:00.000Z",
+              modified: "2026-12-05T00:00:00.000Z",
+              "0.1.0-beta.1": "2026-09-11T00:00:00.000Z",
+              "0.1.0-beta.50": "2026-12-05T00:00:00.000Z"
+            },
+            maintainers: [{ name: "alice" }],
+            versions: {
+              "0.1.0-beta.1": {
+                name: "@yielded/auth",
+                description: "Old RC release",
+                peerDependencies: { effect: "^4.0.0-rc.112" }
+              },
+              "0.1.0-beta.50": {
+                name: "@yielded/auth",
+                description: "Active v4 GA beta release",
+                peerDependencies: { effect: "^4.1.4" },
+                repository: { url: "https://github.com/yielded-dev/auth" }
+              }
+            }
+          })
+        )
+      )
+    )
+
+    const TestNpmLayer = Npm.layer.pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, mockClient)))
+    const nowIso = "2026-12-12T00:00:00.000Z"
+    const nowMs = Date.parse(nowIso)
+
+    const program = Effect.gen(function*() {
+      const npm = yield* Npm
+      const summaryOpt = yield* npm.fetchPackument(
+        "@yielded/auth",
+        nowMs,
+        nowIso,
+        (input) => selectPackumentVersion(input, TIMELINE, nowMs)
+      )
+      expect(Option.isSome(summaryOpt)).toBe(true)
+      if (Option.isSome(summaryOpt)) {
+        expect(summaryOpt.value.distTag).toBe("beta")
+        expect(summaryOpt.value.latestVersion).toBe("0.1.0-beta.50")
+        expect(summaryOpt.value.latestPublishedAt).toBe("2026-12-05T00:00:00.000Z")
+        expect(summaryOpt.value.description).toBe("Active v4 GA beta release")
+      }
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(TestNpmLayer)))
+  })
+})

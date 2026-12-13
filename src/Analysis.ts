@@ -1,7 +1,7 @@
 import { Array, DateTime, Option, Predicate, Record, Schema, String } from "effect"
 import semver from "semver"
 import type { GitHubRepoMetrics } from "./GitHub.ts"
-import type { EffectTimeline, NpmVersionDoc } from "./Npm.ts"
+import type { EffectTimeline, NpmVersionDoc, PackumentSelectionInput, SelectedPackumentVersion } from "./Npm.ts"
 
 export const EffectTargetSchema = Schema.Literals([
   "v4",
@@ -225,21 +225,23 @@ export function detectEffectTarget(
   const v4BetaMs = parseEpochMillis(timeline.v4BetaStartDate) ?? 0
   const v3GaMs = parseEpochMillis(timeline.v3GaDate) ?? 0
 
-  const satisfiesLatestV4 = semver.satisfies(timeline.latestV4, valid)
   const satisfiesLatestV3 = semver.satisfies(timeline.latestV3, valid)
 
   const hitsV4 = semver.intersects(valid, ">=4.0.0 <5.0.0-0")
-  const hitsV4Beta = !hitsV4 &&
-    semver.intersects(valid, ">=4.0.0-alpha.0 <4.0.0", { includePrerelease: true })
   const hitsV3 = semver.intersects(valid, ">=3.0.0 <4.0.0-0")
-  const hitsV2 = semver.intersects(valid, ">=2.0.0 <3.0.0-0")
+  const hitsV4Pre = semver.intersects(valid, ">=4.0.0-alpha.0 <4.0.0", { includePrerelease: true })
+  const hitsV2 = semver.intersects(valid, ">=2.0.0-0 <3.0.0-0", { includePrerelease: true })
+  const isStrictV4GaRange = hitsV4 && !hitsV4Pre && !hitsV3
 
   let target: EffectTarget = "unknown"
-  if (hitsV4 && hitsV3 && pubMs !== null && pubMs >= v4BetaMs) {
+  if (hitsV4 && hitsV3 && pubMs !== null && pubMs >= v4GaMs) {
     target = "v3+v4"
-  } else if (hitsV4 && (pubMs === null || pubMs >= v4BetaMs)) {
+  } else if (
+    hitsV4 &&
+    (pubMs === null || pubMs >= v4GaMs || (isStrictV4GaRange && pubMs >= v4BetaMs))
+  ) {
     target = "v4"
-  } else if (hitsV4Beta) {
+  } else if (!hitsV3 && (hitsV4 || hitsV4Pre) && (pubMs === null || pubMs >= v4BetaMs)) {
     target = "v4-beta"
   } else if (hitsV3 && (pubMs === null || pubMs >= v3GaMs - 60 * MS_PER_DAY)) {
     target = "v3"
@@ -248,6 +250,9 @@ export function detectEffectTarget(
   } else if (hitsV4 && pubMs !== null && pubMs < v4GaMs) {
     target = "v3"
   }
+
+  const satisfiesLatestV4 = (target === "v4" || target === "v3+v4") &&
+    semver.satisfies(timeline.latestV4, valid)
 
   let minorsBehindV4 = 0
   if ((target === "v4" || target === "v3+v4") && !satisfiesLatestV4) {
@@ -262,6 +267,90 @@ export function detectEffectTarget(
   }
 
   return { target, satisfiesLatestV4, satisfiesLatestV3, minorsBehindV4 }
+}
+
+const PROMOTABLE_DIST_TAGS: ReadonlyArray<string> = ["v4", "rc", "beta", "next", "alpha"]
+const ACTIVE_DIST_TAG_WINDOW_DAYS = 180
+
+function isVersionDeprecated(doc: NpmVersionDoc): boolean {
+  return typeof doc.deprecated === "string"
+    ? doc.deprecated.length > 0
+    : doc.deprecated === true
+}
+
+/**
+ * Select which version of an npm packument to index.
+ * Prefers `latest` whenever it is non-deprecated and already targets Effect v4 GA.
+ * Otherwise inspects release-channel dist-tags (`v4`, `rc`, `beta`, `next`, `alpha`)
+ * and promotes the most recently published non-deprecated tag that is newer than `latest`,
+ * published within the active window, and genuinely targets Effect v4 GA.
+ */
+export function selectPackumentVersion(
+  input: PackumentSelectionInput,
+  timeline: EffectTimeline,
+  nowMs: number
+): Option.Option<SelectedPackumentVersion> {
+  const { distTags, time, versions } = input
+
+  let base: SelectedPackumentVersion | null = null
+  if (distTags.latest !== undefined && versions[distTags.latest] !== undefined) {
+    base = { distTag: "latest", version: distTags.latest }
+  } else if (distTags.beta !== undefined && versions[distTags.beta] !== undefined) {
+    base = { distTag: "beta", version: distTags.beta }
+  } else if (distTags.next !== undefined && versions[distTags.next] !== undefined) {
+    base = { distTag: "next", version: distTags.next }
+  } else {
+    const lastVer = Option.getOrUndefined(Array.last(Record.keys(versions)))
+    if (lastVer !== undefined && versions[lastVer] !== undefined) {
+      base = { distTag: "latest", version: lastVer }
+    }
+  }
+
+  if (base === null) return Option.none()
+  const baseDoc = versions[base.version]
+  if (baseDoc === undefined) return Option.none()
+
+  const baseDeprecated = isVersionDeprecated(baseDoc)
+  const basePubIso = time[base.version] ?? time.modified ?? time.created ?? ""
+  const baseClass = classifyDepAndRole(baseDoc)
+  const baseTarget = detectEffectTarget(baseClass.effectRange, basePubIso, timeline)
+
+  if (!baseDeprecated && (baseTarget.target === "v4" || baseTarget.target === "v3+v4")) {
+    return Option.some(base)
+  }
+
+  const basePubMs = parseEpochMillis(basePubIso)
+  const activeCutoffMs = nowMs - ACTIVE_DIST_TAG_WINDOW_DAYS * MS_PER_DAY
+  let best: { readonly distTag: string; readonly version: string; readonly pubMs: number } | null = null
+
+  for (const tag of PROMOTABLE_DIST_TAGS) {
+    const ver = distTags[tag]
+    if (ver === undefined || ver === base.version) continue
+    const doc = versions[ver]
+    if (doc === undefined || isVersionDeprecated(doc)) continue
+
+    const pubIso = time[ver]
+    if (pubIso === undefined) continue
+    const pubMs = parseEpochMillis(pubIso)
+    if (pubMs === null || pubMs < activeCutoffMs) continue
+
+    if (base.distTag === "latest" && !baseDeprecated && basePubMs !== null && pubMs <= basePubMs) {
+      continue
+    }
+
+    const cls = classifyDepAndRole(doc)
+    if (cls.role !== "built_for_effect" && cls.role !== "effect_tooling") continue
+    const vt = detectEffectTarget(cls.effectRange, pubIso, timeline)
+    if (vt.target !== "v4" && vt.target !== "v3+v4") continue
+
+    if (best === null || pubMs > best.pubMs) {
+      best = { distTag: tag, version: ver, pubMs }
+    }
+  }
+
+  return best !== null
+    ? Option.some({ distTag: best.distTag, version: best.version })
+    : Option.some(base)
 }
 
 export function classifyHealth(

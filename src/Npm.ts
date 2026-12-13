@@ -1,5 +1,6 @@
 import {
   Array,
+  Clock,
   Console,
   Context,
   DateTime,
@@ -27,7 +28,8 @@ const StringRecordSchema = Schema.Record(Schema.String, Schema.String)
 const NpmSearchObjectSchema = Schema.Struct({
   package: Schema.optional(
     Schema.Struct({
-      name: Schema.optional(Schema.String)
+      name: Schema.optional(Schema.String),
+      date: Schema.optional(Schema.String)
     })
   )
 })
@@ -131,8 +133,24 @@ export interface LatestManifestResult {
   readonly doc: Option.Option<NpmVersionDoc>
 }
 
+export interface PackumentSelectionInput {
+  readonly distTags: Readonly<Record<string, string>>
+  readonly versions: Readonly<Record<string, NpmVersionDoc>>
+  readonly time: Readonly<Record<string, string>>
+}
+
+export interface SelectedPackumentVersion {
+  readonly distTag: string
+  readonly version: string
+}
+
+export type PackumentVersionSelector = (
+  input: PackumentSelectionInput
+) => Option.Option<SelectedPackumentVersion>
+
 export interface NpmPackumentSummary {
   readonly name: string
+  readonly distTag: string
   readonly latestVersion: string
   readonly latestDoc: NpmVersionDoc
   readonly description: string
@@ -190,17 +208,49 @@ const compareMinorDate: Order.Order<{ readonly minor: string; readonly date: str
 const compareVersionTs: Order.Order<{ readonly ver: string; readonly ts: number }> = (a, b) =>
   a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0
 
+const getRateLimitHost = (url: string): string | null => {
+  if (String.includes("registry.npmjs.org")(url)) return "registry.npmjs.org"
+  if (String.includes("api.npmjs.org")(url)) return "api.npmjs.org"
+  return null
+}
+
+const defaultSelectVersion: PackumentVersionSelector = ({ distTags, versions }) => {
+  if (distTags.latest !== undefined && versions[distTags.latest] !== undefined) {
+    return Option.some({ distTag: "latest", version: distTags.latest })
+  }
+  if (distTags.beta !== undefined && versions[distTags.beta] !== undefined) {
+    return Option.some({ distTag: "beta", version: distTags.beta })
+  }
+  if (distTags.next !== undefined && versions[distTags.next] !== undefined) {
+    return Option.some({ distTag: "next", version: distTags.next })
+  }
+  return Option.flatMap(
+    Array.last(Record.keys(versions)),
+    (version) => versions[version] !== undefined ? Option.some({ distTag: "latest", version }) : Option.none()
+  )
+}
+
 export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
   make: Effect.gen(function*() {
     const client = yield* HttpClient.HttpClient
+    const cooldownUntilByHost = new Map<string, number>()
 
     const fetchJsonWithRetry = Effect.fn("Npm.fetchJsonWithRetry")(function*(
       url: string,
       headers?: Readonly<Record<string, string>>,
       timeoutMs = 12_000,
-      maxRetries = 2
+      maxRetries = 2,
+      maxRetryWaitMs = 10_000
     ): Effect.fn.Return<FetchResult> {
+      const rateLimitHost = getRateLimitHost(url)
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (rateLimitHost !== null) {
+          const nowMs = yield* Clock.currentTimeMillis
+          const cooldownUntil = cooldownUntilByHost.get(rateLimitHost) ?? 0
+          if (cooldownUntil > nowMs) {
+            yield* Effect.sleep(Duration.millis(cooldownUntil - nowMs))
+          }
+        }
         let req = HttpClientRequest.get(url)
         if (headers !== undefined) {
           for (const [k, v] of Record.toEntries(headers)) {
@@ -222,12 +272,34 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         }
         const status = res.value.status
         if (status === 429 || (status >= 500 && status < 600)) {
+          const retryHeader = res.value.headers["retry-after"]
+          const retryAfterOpt = retryHeader !== undefined ? Number.parse(retryHeader) : Option.none()
+          const hasRetryAfter = Option.isSome(retryAfterOpt) && retryAfterOpt.value > 0
+          const waitCapMs = status === 429 && hasRetryAfter
+            ? Math.max(maxRetryWaitMs, 60_000)
+            : maxRetryWaitMs
+          const waitMs = hasRetryAfter
+            ? Math.min(waitCapMs, retryAfterOpt.value * 1000)
+            : status === 429 && rateLimitHost === "api.npmjs.org"
+            ? Math.min(maxRetryWaitMs, 15_000 * (attempt + 1))
+            : Math.min(maxRetryWaitMs, 1_200 * 2 ** attempt)
+
+          if (status === 429 && rateLimitHost !== null) {
+            const nowMs = yield* Clock.currentTimeMillis
+            const targetCooldown = nowMs + waitMs
+            const prevCooldown = cooldownUntilByHost.get(rateLimitHost) ?? 0
+            if (targetCooldown > prevCooldown) {
+              cooldownUntilByHost.set(rateLimitHost, targetCooldown)
+              const retryNote = hasRetryAfter ? `, Retry-After=${retryAfterOpt.value}s` : ""
+              yield* Console.warn(
+                `[npm] Rate limited on ${rateLimitHost} (HTTP 429${retryNote}); pausing requests for ${
+                  Math.ceil(waitMs / 1000)
+                }s`
+              )
+            }
+          }
+
           if (attempt < maxRetries) {
-            const retryHeader = res.value.headers["retry-after"]
-            const retryAfterOpt = retryHeader !== undefined ? Number.parse(retryHeader) : Option.none()
-            const waitMs = Option.isSome(retryAfterOpt) && retryAfterOpt.value > 0
-              ? Math.min(10_000, retryAfterOpt.value * 1000)
-              : 1_200 * (attempt + 1)
             yield* Effect.sleep(Duration.millis(waitMs))
             continue
           }
@@ -327,8 +399,16 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
      * from `data/index.json` so packages don't vanish on npm search pagination jitter.
      */
     const discoverPackageNames = Effect.fn("Npm.discoverPackageNames")(function*(
-      knownPackages: ReadonlyArray<string>
+      knownPackages: ReadonlyArray<string>,
+      options?: {
+        readonly searchPageDelayMs?: number
+        readonly minPublishedAt?: string
+      }
     ): Effect.fn.Return<ReadonlyArray<string>> {
+      const searchPageDelayMs = options?.searchPageDelayMs ?? 700
+      const minPublishedMs = options?.minPublishedAt !== undefined
+        ? parseEpochMillis(options.minPublishedAt)
+        : null
       const names = new Set<string>()
       for (const p of knownPackages) {
         const clean = String.trim(p)
@@ -340,34 +420,69 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       const queries: ReadonlyArray<{ readonly query: string; readonly max: number }> = [
         { query: "keywords:effect-ts", max: 5000 },
         { query: "keywords:effect", max: 5000 },
-        { query: "effect-ts", max: 500 },
-        { query: "effect", max: 1000 }
+        { query: "effect", max: 1500 }
       ]
 
+      let hasRequestedSearchPage = false
+      let skippedOldSearchHits = 0
       for (const { max, query } of queries) {
         for (let from = 0; from < max; from += 250) {
+          if (hasRequestedSearchPage && searchPageDelayMs > 0) {
+            yield* Effect.sleep(Duration.millis(searchPageDelayMs))
+          }
+          hasRequestedSearchPage = true
           const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250&from=${from}`
-          const dataOpt = yield* fetchDecoded(url, NpmSearchResponseSchema)
-          const objs = Option.match(dataOpt, {
-            onNone: () => [],
-            onSome: (d) => d.objects ?? []
-          })
+          const res = yield* fetchJsonWithRetry(url, undefined, 15_000, 5, 30_000)
+          if (!res.ok) {
+            yield* Console.warn(
+              `[discover] npm search "${query}" truncated at from=${from} (HTTP ${res.status})`
+            )
+            break
+          }
+          const dataOpt = yield* Schema.decodeUnknownEffect(NpmSearchResponseSchema)(res.data).pipe(
+            Effect.asSome,
+            Effect.orElseSucceed((): Option.Option<typeof NpmSearchResponseSchema.Type> => Option.none())
+          )
+          if (Option.isNone(dataOpt)) {
+            yield* Console.warn(
+              `[discover] npm search "${query}" returned unreadable payload at from=${from}`
+            )
+            break
+          }
+          const objs = dataOpt.value.objects ?? []
           if (objs.length === 0) break
           for (const o of objs) {
             const n = o.package?.name
-            if (n !== undefined && n.length > 0 && n !== "effect" && !String.startsWith("@effect/")(n)) {
-              names.add(n)
+            if (n === undefined || n.length === 0 || n === "effect" || String.startsWith("@effect/")(n)) {
+              continue
             }
+            if (minPublishedMs !== null && !names.has(n) && o.package?.date !== undefined) {
+              const pkgDateMs = parseEpochMillis(o.package.date)
+              if (pkgDateMs !== null && pkgDateMs < minPublishedMs) {
+                skippedOldSearchHits += 1
+                continue
+              }
+            }
+            names.add(n)
           }
           if (objs.length < 250) break
         }
       }
 
       for (const targetPkg of ["effect", "@effect%2Fplatform"]) {
-        for (let page = 1; page <= 5; page++) {
-          const ecoOpt = yield* fetchDecoded(
-            `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100&page=${page}`,
-            EcosysteMsDependentsSchema
+        for (let page = 1; page <= 2; page++) {
+          const ecoRes = yield* fetchJsonWithRetry(
+            `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100&page=${page}&sort=downloads&order=desc`
+          )
+          if (!ecoRes.ok) {
+            yield* Console.warn(
+              `[discover] ecosyste.ms dependents for "${targetPkg}" failed at page=${page} (HTTP ${ecoRes.status})`
+            )
+            break
+          }
+          const ecoOpt = yield* Schema.decodeUnknownEffect(EcosysteMsDependentsSchema)(ecoRes.data).pipe(
+            Effect.asSome,
+            Effect.orElseSucceed((): Option.Option<typeof EcosysteMsDependentsSchema.Type> => Option.none())
           )
           if (Option.isNone(ecoOpt) || ecoOpt.value.length === 0) break
           for (const item of ecoOpt.value) {
@@ -380,19 +495,21 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         }
       }
 
+      const skippedNote = skippedOldSearchHits > 0 ? `, skipped ${skippedOldSearchHits} pre-cutoff hits` : ""
       yield* Console.log(
-        `[discover] Found ${names.size} unique candidate packages (incl. ${knownPackages.length} previously known)`
+        `[discover] Found ${names.size} unique candidate packages (incl. ${knownPackages.length} previously known${skippedNote})`
       )
       return Array.fromIterable(names)
     })
 
     /**
-     * Fast `/latest` manifest check with a 404 fallback to the abbreviated packument
-     * for beta-only packages that lack a `latest` dist-tag.
+     * Fast `/latest` manifest check with polite pacing and a 404 fallback to the abbreviated
+     * packument for beta-only packages that lack a `latest` dist-tag.
      */
     const fetchLatestManifest = Effect.fn("Npm.fetchLatestManifest")(function*(
       name: string
     ): Effect.fn.Return<LatestManifestResult> {
+      yield* Effect.sleep(Duration.millis(60))
       const res = yield* fetchJsonWithRetry(`https://registry.npmjs.org/${name}/latest`)
       let docOpt: Option.Option<NpmVersionDoc> = Option.none()
       if (res.ok) {
@@ -432,7 +549,8 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
     const fetchPackument = Effect.fn("Npm.fetchPackument")(function*(
       name: string,
       nowMs: number,
-      nowIso: string
+      nowIso: string,
+      selectVersion?: PackumentVersionSelector
     ): Effect.fn.Return<Option.Option<NpmPackumentSummary>> {
       yield* Effect.sleep(Duration.millis(40))
       const docOpt = yield* fetchDecoded(
@@ -446,17 +564,19 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
 
       const tags = doc["dist-tags"] ?? {}
       const versions = doc.versions ?? {}
-      const latestVer = tags.latest ??
-        tags.beta ??
-        tags.next ??
-        Option.getOrUndefined(Array.last(Record.keys(versions)))
-      if (latestVer === undefined) return Option.none()
+      const times = doc.time ?? {}
+      const selectedOpt = (selectVersion ?? defaultSelectVersion)({
+        distTags: tags,
+        versions,
+        time: times
+      })
+      if (Option.isNone(selectedOpt)) return Option.none()
+      const { distTag, version: latestVer } = selectedOpt.value
       const v = versions[latestVer]
       if (v === undefined) return Option.none()
 
       const cutoff90d = nowMs - 90 * MS_PER_DAY
       const cutoff180d = nowMs - 180 * MS_PER_DAY
-      const times = doc.time ?? {}
       const allWeeks = new Set<number>()
       const weeks90 = new Set<number>()
       const allMonths = new Set<string>()
@@ -507,6 +627,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
 
       return Option.some({
         name,
+        distTag,
         latestVersion: latestVer,
         latestDoc: v,
         description: v.description ?? "",
@@ -532,21 +653,25 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
     const fetchScopedDownload = Effect.fn("Npm.fetchScopedDownload")(function*(
       pkg: string,
       fallbackDownloads: ReadonlyMap<string, number | null>
-    ): Effect.fn.Return<readonly [string, number | null]> {
-      yield* Effect.sleep(Duration.millis(90))
+    ): Effect.fn.Return<readonly [string, number | null, number]> {
+      yield* Effect.sleep(Duration.millis(250))
       const res = yield* fetchJsonWithRetry(
-        `https://api.npmjs.org/downloads/point/last-week/${pkg}`
+        `https://api.npmjs.org/downloads/point/last-week/${pkg}`,
+        undefined,
+        12_000,
+        1,
+        15_000
       )
       if (res.ok) {
         const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
           Effect.orElseSucceed(() => ({ downloads: 0 }))
         )
-        return [pkg, decoded.downloads ?? 0] as const
+        return [pkg, decoded.downloads ?? 0, 200] as const
       }
       if (res.status === 404) {
-        return [pkg, 0] as const
+        return [pkg, 0, 404] as const
       }
-      return [pkg, fallbackDownloads.get(pkg) ?? null] as const
+      return [pkg, fallbackDownloads.get(pkg) ?? null, res.status] as const
     })
 
     /**
@@ -557,10 +682,12 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       packageNames: ReadonlyArray<string>,
       fallbackDownloads: ReadonlyMap<string, number | null>
     ): Effect.fn.Return<ReadonlyMap<string, number | null>> {
-      yield* Console.log(`[stage3] Fetching weekly downloads for ${packageNames.length} packages...`)
       const downloads = new Map<string, number | null>()
       const unscoped = Array.filter(packageNames, (n) => !String.startsWith("@")(n))
       const scoped = Array.filter(packageNames, (n) => String.startsWith("@")(n))
+      yield* Console.log(
+        `[stage3] Fetching weekly downloads for ${packageNames.length} packages (${unscoped.length} unscoped bulk, ${scoped.length} scoped)...`
+      )
 
       for (const chunk of Array.chunksOf(unscoped, 100)) {
         const joined = Array.join(chunk, ",")
@@ -595,13 +722,41 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         }
       }
 
-      const scopedEntries = yield* Effect.forEach(
-        scoped,
-        (pkg) => fetchScopedDownload(pkg, fallbackDownloads),
-        { concurrency: 3 }
-      )
-      for (const [pkg, count] of scopedEntries) {
+      let scopedChecked = 0
+      let scopedRateLimited = 0
+      let consecutive429 = 0
+      let circuitTripped = false
+      for (const pkg of scoped) {
+        if (circuitTripped) {
+          downloads.set(pkg, fallbackDownloads.get(pkg) ?? null)
+          continue
+        }
+        const [, count, status] = yield* fetchScopedDownload(pkg, fallbackDownloads)
         downloads.set(pkg, count)
+        scopedChecked += 1
+        if (status === 429) {
+          scopedRateLimited += 1
+          consecutive429 += 1
+          if (consecutive429 >= 5) {
+            circuitTripped = true
+            const remaining = scoped.length - scopedChecked
+            yield* Console.warn(
+              `[stage3] Stopping remaining ${remaining} scoped download requests after ${consecutive429} consecutive HTTP 429s (using prior fallbacks)`
+            )
+          }
+        } else {
+          consecutive429 = 0
+        }
+        if (scopedChecked % 100 === 0) {
+          yield* Console.log(
+            `[stage3] Fetched ${scopedChecked}/${scoped.length} scoped downloads (${scopedRateLimited} HTTP 429)`
+          )
+        }
+      }
+      if (scopedRateLimited > 0 && !circuitTripped) {
+        yield* Console.warn(
+          `[stage3] ${scopedRateLimited}/${scoped.length} scoped download requests hit HTTP 429 (fell back to prior counts)`
+        )
       }
 
       return downloads

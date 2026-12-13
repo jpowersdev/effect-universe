@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Option } from "effect"
 import {
   buildPackageIdentities,
   classifyDepAndRole,
@@ -6,7 +7,8 @@ import {
   computeEcosystemDependents,
   detectEffectTarget,
   extractPrimaryCommitAuthors,
-  isRepoOwnershipMismatch
+  isRepoOwnershipMismatch,
+  selectPackumentVersion
 } from "../src/Analysis.ts"
 import type { EffectTimeline } from "../src/Npm.ts"
 
@@ -225,6 +227,168 @@ describe("detectEffectTarget & classifyHealth", () => {
     expect(classifyHealth(false, "v4", 10, null).health).toBe("active")
     expect(classifyHealth(true, "v4", 10, null).health).toBe("deprecated")
     expect(classifyHealth(false, "v2", 10, null).health).toBe("abandoned")
+  })
+
+  test("keeps pre-GA beta/RC ranges as v4-beta while accepting post-GA RC caret ranges", () => {
+    expect(detectEffectTarget("^4.0.0-beta.23", "2026-03-02T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4-beta",
+      satisfiesLatestV4: false,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+
+    expect(detectEffectTarget(">=4.0.0-beta.52 <4.0.1", "2026-06-22T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4-beta",
+      satisfiesLatestV4: false,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+
+    expect(detectEffectTarget("^4.0.0-rc.112", "2026-09-11T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4-beta",
+      satisfiesLatestV4: false,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+
+    // Post-GA publish with RC lower bound still satisfies v4 GA
+    expect(detectEffectTarget("^4.0.0-rc.117", "2026-12-11T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4",
+      satisfiesLatestV4: true,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+
+    // Non-prerelease ^4.0.0 published just before GA still targets v4 GA
+    expect(detectEffectTarget("^4.0.0", "2026-09-27T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4",
+      satisfiesLatestV4: true,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+
+    // Exact RC pin stays v4-beta even if published after GA
+    expect(detectEffectTarget("4.0.0-rc.115", "2026-10-09T00:00:00.000Z", SAMPLE_TIMELINE)).toEqual({
+      target: "v4-beta",
+      satisfiesLatestV4: false,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 0
+    })
+  })
+
+  test("handles v3 open-ended ranges, <4.0.0 upper bounds, and v2 prereleases", () => {
+    // Pre-GA open-ended >=3.x stays v3
+    expect(detectEffectTarget(">=3.13.0", "2026-08-14T00:00:00.000Z", SAMPLE_TIMELINE).target).toBe("v3")
+    // Post-GA dual range becomes v3+v4
+    expect(detectEffectTarget("^3.0.0 || >=4.0.0-beta", "2026-10-12T00:00:00.000Z", SAMPLE_TIMELINE).target).toBe(
+      "v3+v4"
+    )
+    // Standard v3-only range with <4.0.0 must never flip to v4-beta
+    expect(detectEffectTarget(">=3.19.15 <4.0.0", "2026-02-08T00:00:00.000Z", SAMPLE_TIMELINE).target).toBe("v3")
+    expect(detectEffectTarget(">=3.19.15 <4.0.0", "2026-11-15T00:00:00.000Z", SAMPLE_TIMELINE).target).toBe("v3")
+    // Exact v2 prereleases still classify as v2
+    expect(detectEffectTarget("2.0.0-next.48", "2023-10-16T00:00:00.000Z", SAMPLE_TIMELINE).target).toBe("v2")
+  })
+})
+
+describe("selectPackumentVersion", () => {
+  const nowMs = Date.parse("2026-12-12T00:00:00.000Z")
+
+  test("keeps latest when latest already targets v4 GA", () => {
+    const selected = selectPackumentVersion(
+      {
+        distTags: { latest: "1.0.0", next: "2.0.0-next.1" },
+        versions: {
+          "1.0.0": { name: "effect-lib", peerDependencies: { effect: "^4.0.0" } },
+          "2.0.0-next.1": { name: "effect-lib", peerDependencies: { effect: "^4.2.0" } }
+        },
+        time: {
+          "1.0.0": "2026-11-01T00:00:00.000Z",
+          "2.0.0-next.1": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      SAMPLE_TIMELINE,
+      nowMs
+    )
+    expect(selected).toEqual(Option.some({ distTag: "latest", version: "1.0.0" }))
+  })
+
+  test("promotes newer active beta/alpha tag targeting v4 GA when latest is pre-GA or v3", () => {
+    const betaPromoted = selectPackumentVersion(
+      {
+        distTags: { latest: "0.1.0-beta.1", beta: "0.1.0-beta.50" },
+        versions: {
+          "0.1.0-beta.1": { name: "@yielded/auth", peerDependencies: { effect: "^4.0.0-rc.112" } },
+          "0.1.0-beta.50": { name: "@yielded/auth", peerDependencies: { effect: "^4.1.4" } }
+        },
+        time: {
+          "0.1.0-beta.1": "2026-09-11T00:00:00.000Z",
+          "0.1.0-beta.50": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      SAMPLE_TIMELINE,
+      nowMs
+    )
+    expect(betaPromoted).toEqual(Option.some({ distTag: "beta", version: "0.1.0-beta.50" }))
+
+    const alphaPromoted = selectPackumentVersion(
+      {
+        distTags: { latest: "1.0.0", beta: "0.2.1-beta.3", alpha: "2.0.0-alpha.1" },
+        versions: {
+          "1.0.0": { name: "effect-query", peerDependencies: { effect: "^4.0.0-beta.23" } },
+          "0.2.1-beta.3": { name: "effect-query", peerDependencies: { effect: "^3.18.4" } },
+          "2.0.0-alpha.1": { name: "effect-query", peerDependencies: { effect: "^4.0.0" } }
+        },
+        time: {
+          "0.2.1-beta.3": "2025-11-01T00:00:00.000Z",
+          "1.0.0": "2026-03-02T00:00:00.000Z",
+          "2.0.0-alpha.1": "2026-11-10T00:00:00.000Z"
+        }
+      },
+      SAMPLE_TIMELINE,
+      nowMs
+    )
+    expect(alphaPromoted).toEqual(Option.some({ distTag: "alpha", version: "2.0.0-alpha.1" }))
+  })
+
+  test("ignores pre-GA, older, deprecated, and ephemeral tags", () => {
+    const stillRc = selectPackumentVersion(
+      {
+        distTags: { latest: "0.1.0-beta.100", beta: "0.1.0-beta.111", canary: "0.1.0-canary.9" },
+        versions: {
+          "0.1.0-beta.100": { name: "@effect-agent/ai", peerDependencies: { effect: "^4.0.0-rc.115" } },
+          "0.1.0-beta.111": { name: "@effect-agent/ai", peerDependencies: { effect: "^4.0.0-rc.115" } },
+          "0.1.0-canary.9": { name: "@effect-agent/ai", peerDependencies: { effect: "^4.1.0" } }
+        },
+        time: {
+          "0.1.0-beta.100": "2026-09-17T00:00:00.000Z",
+          "0.1.0-beta.111": "2026-09-25T00:00:00.000Z",
+          "0.1.0-canary.9": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      SAMPLE_TIMELINE,
+      nowMs
+    )
+    expect(stillRc).toEqual(Option.some({ distTag: "latest", version: "0.1.0-beta.100" }))
+
+    const olderOrDeprecated = selectPackumentVersion(
+      {
+        distTags: { latest: "1.2.0", beta: "2.0.0-beta.1", next: "2.0.0-next.1" },
+        versions: {
+          "1.2.0": { name: "effect-old", peerDependencies: { effect: "^3.20.0" } },
+          "2.0.0-beta.1": { name: "effect-old", peerDependencies: { effect: "^4.0.0" } },
+          "2.0.0-next.1": { name: "effect-old", deprecated: "old", peerDependencies: { effect: "^4.1.0" } }
+        },
+        time: {
+          "1.2.0": "2026-12-01T00:00:00.000Z",
+          "2.0.0-beta.1": "2026-11-01T00:00:00.000Z",
+          "2.0.0-next.1": "2026-12-05T00:00:00.000Z"
+        }
+      },
+      SAMPLE_TIMELINE,
+      nowMs
+    )
+    expect(olderOrDeprecated).toEqual(Option.some({ distTag: "latest", version: "1.2.0" }))
   })
 })
 

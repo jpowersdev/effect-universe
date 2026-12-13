@@ -18,13 +18,15 @@ import {
   type PackageRole,
   PackageRoleSchema,
   parseEpochMillis,
-  resolveFirstHumanPublisher
+  resolveFirstHumanPublisher,
+  selectPackumentVersion
 } from "./Analysis.ts"
 import { extractGitHubRepo, GitHub, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
-import { Npm, type NpmPackumentSummary } from "./Npm.ts"
+import { type EffectTimeline, Npm, type NpmPackumentSummary } from "./Npm.ts"
 
 export const IndexedPackageSchema = Schema.Struct({
   name: Schema.String,
+  distTag: Schema.optional(Schema.String),
   latestVersion: Schema.String,
   description: Schema.String,
   keywords: Schema.Array(Schema.String),
@@ -81,30 +83,44 @@ interface AnalyzedPackage {
   readonly npmMaintainers: ReadonlyArray<string>
 }
 
+interface CandidateCheckResult {
+  readonly matched: Option.Option<string>
+  readonly status: number
+  readonly ok: boolean
+}
+
 const checkCandidate = Effect.fn("Indexer.checkCandidate")(function*(
   name: string,
   prevByName: ReadonlyMap<string, IndexedPackage>
-): Effect.fn.Return<Option.Option<string>, never, Npm> {
+): Effect.fn.Return<CandidateCheckResult, never, Npm> {
   const npm = yield* Npm
   const res = yield* npm.fetchLatestManifest(name)
   if (Option.isNone(res.doc)) {
-    return !res.ok && res.status !== 404 && prevByName.has(name)
+    const matched = !res.ok && res.status !== 404 && prevByName.has(name)
       ? Option.some(name)
       : Option.none()
+    return { matched, status: res.status, ok: res.ok }
   }
   const { role } = classifyDepAndRole(res.doc.value)
-  return role === "built_for_effect" || role === "effect_tooling"
+  const matched = role === "built_for_effect" || role === "effect_tooling"
     ? Option.some(name)
     : Option.none()
+  return { matched, status: res.status, ok: res.ok }
 })
 
 const hydratePackage = Effect.fn("Indexer.hydratePackage")(function*(
   name: string,
   nowMs: number,
-  nowIso: string
+  nowIso: string,
+  timeline: EffectTimeline
 ): Effect.fn.Return<Option.Option<AnalyzedPackage>, never, Npm> {
   const npm = yield* Npm
-  const pkgOpt = yield* npm.fetchPackument(name, nowMs, nowIso)
+  const pkgOpt = yield* npm.fetchPackument(
+    name,
+    nowMs,
+    nowIso,
+    (input) => selectPackumentVersion(input, timeline, nowMs)
+  )
   if (Option.isNone(pkgOpt)) return Option.none()
   const packument = pkgOpt.value
   const { effectDepKind, effectRange, role } = classifyDepAndRole(packument.latestDoc)
@@ -125,6 +141,30 @@ const compareIndexedPackage: Order.Order<IndexedPackage> = Order.mapInput(
   Order.String,
   (pkg) => pkg.name
 )
+
+interface ScopedDownloadCandidate {
+  readonly name: string
+  readonly repoKey: string
+  readonly stars: number
+  readonly releaseWeeksLast90d: number
+  readonly versionCount: number
+}
+
+const compareScopedWithinRepo: Order.Order<ScopedDownloadCandidate> = (a, b) => {
+  const aCore = String.endsWith("/core")(a.name) ? 1 : 0
+  const bCore = String.endsWith("/core")(b.name) ? 1 : 0
+  if (aCore !== bCore) return bCore > aCore ? 1 : -1
+  if (a.releaseWeeksLast90d !== b.releaseWeeksLast90d) {
+    return b.releaseWeeksLast90d > a.releaseWeeksLast90d ? 1 : -1
+  }
+  if (a.versionCount !== b.versionCount) {
+    return b.versionCount > a.versionCount ? 1 : -1
+  }
+  return a.name.length < b.name.length ? -1 : a.name.length > b.name.length ? 1 : 0
+}
+
+const compareDownloadCandidate: Order.Order<ScopedDownloadCandidate> = (a, b) =>
+  b.stars > a.stars ? 1 : b.stars < a.stars ? -1 : compareScopedWithinRepo(a, b)
 
 /**
  * Full Effect-native collection pipeline:
@@ -148,37 +188,46 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   const prevByName = new Map<string, IndexedPackage>(
     Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p] as const)
   )
-  const candidates = yield* npm.discoverPackageNames(Array.fromIterable(prevByName.keys()))
+  const candidates = yield* npm.discoverPackageNames(Array.fromIterable(prevByName.keys()), {
+    minPublishedAt: timeline.v4BetaStartDate
+  })
 
-  // Stage 1: fast /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
+  // Stage 1: polite /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
   yield* Console.log(`[stage1] Checking /latest manifests for ${candidates.length} candidates...`)
-  const matchedOpts = yield* Effect.forEach(
+  let stage1Checked = 0
+  let stage1RateLimited = 0
+  const stage1Results = yield* Effect.forEach(
     candidates,
-    (name) => checkCandidate(name, prevByName),
-    { concurrency: 14 }
+    (name) =>
+      checkCandidate(name, prevByName).pipe(
+        Effect.tap((r) => {
+          stage1Checked += 1
+          if (r.status === 429) stage1RateLimited += 1
+          return stage1Checked % 500 === 0
+            ? Console.log(
+              `[stage1] Checked ${stage1Checked}/${candidates.length} candidates (${stage1RateLimited} HTTP 429)`
+            )
+            : Effect.void
+        })
+      ),
+    { concurrency: 6 }
   )
-  const matchedNames = Array.getSomes(matchedOpts)
+  const matchedNames = Array.getSomes(Array.map(stage1Results, (r) => r.matched))
+  if (stage1RateLimited > 0) {
+    yield* Console.warn(`[stage1] ${stage1RateLimited}/${candidates.length} candidates failed with HTTP 429`)
+  }
   yield* Console.log(`[stage1] Kept ${matchedNames.length} Effect libraries/tooling packages`)
 
   // Stage 2: polite full packument fetch (doc.time cadence + SLSA provenance + metadata)
   yield* Console.log(`[stage2] Hydrating full packuments for ${matchedNames.length} packages...`)
   const hydratedOpts = yield* Effect.forEach(
     matchedNames,
-    (name) => hydratePackage(name, nowMs, nowIso),
+    (name) => hydratePackage(name, nowMs, nowIso, timeline),
     { concurrency: 5 }
   )
   const hydrated = Array.getSomes(hydratedOpts)
 
-  // Stage 3: Weekly downloads (bulk for unscoped, polite for scoped)
-  const fallbackDownloads = new Map<string, number | null>(
-    Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p.weeklyDownloads] as const)
-  )
-  const downloads = yield* npm.fetchWeeklyDownloads(
-    Array.map(hydrated, (h) => h.npm.name),
-    fallbackDownloads
-  )
-
-  // Stage 4: Batched GitHub GraphQL (metadata, 90d commits, external human PR/issues)
+  // Stage 3: Batched GitHub GraphQL (metadata, 90d commits, external human PR/issues)
   const uniqueRepos = Array.dedupe(
     Array.filterMap(
       hydrated,
@@ -186,6 +235,59 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     )
   )
   const ghMap = yield* github.fetchRepositories(uniqueRepos, nowMs, nowIso)
+
+  // Stage 4: Weekly downloads (all unscoped via bulk endpoint; scoped capped to top
+  // representative packages per active non-archived GitHub repo, sorted by stars desc)
+  const fallbackDownloads = new Map<string, number | null>(
+    Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p.weeklyDownloads] as const)
+  )
+  const unscopedDownloadTargets = Array.filterMap(
+    hydrated,
+    (h) => !String.startsWith("@")(h.npm.name) ? Result.succeed(h.npm.name) : Result.failVoid
+  )
+  const scopedByRepo = new Map<string, Array<ScopedDownloadCandidate>>()
+  for (const h of hydrated) {
+    if (!String.startsWith("@")(h.npm.name)) continue
+    if (h.npm.npmDeprecated || h.githubRepo === null) continue
+    const repoKey = String.toLowerCase(h.githubRepo)
+    const ghEntry = ghMap.get(repoKey)
+    if (ghEntry === undefined || ghEntry.metrics.archived) continue
+    const vt = detectEffectTarget(h.effectRange, h.npm.latestPublishedAt, timeline)
+    const eligibleTarget = vt.target === "v4" ||
+      vt.target === "v3+v4" ||
+      h.role === "effect_tooling" ||
+      vt.target === "unknown"
+    if (!eligibleTarget) continue
+    const daysSincePublish = daysBetween(h.npm.latestPublishedAt, nowMs)
+    const healthInfo = classifyHealth(h.npm.npmDeprecated, vt.target, daysSincePublish, ghEntry.metrics)
+    if (healthInfo.health !== "active") continue
+    const list = scopedByRepo.get(repoKey) ?? []
+    list.push({
+      name: h.npm.name,
+      repoKey,
+      stars: ghEntry.metrics.stars,
+      releaseWeeksLast90d: h.npm.releaseWeeksLast90d,
+      versionCount: h.npm.versionCount
+    })
+    scopedByRepo.set(repoKey, list)
+  }
+  const scopedDownloadCandidates: Array<ScopedDownloadCandidate> = []
+  for (const list of scopedByRepo.values()) {
+    const sorted = Array.sort(list, compareScopedWithinRepo)
+    const first = Option.getOrUndefined(Array.head(sorted))
+    const cap = first !== undefined && first.stars > 0 ? 2 : 1
+    for (const item of Array.take(sorted, cap)) {
+      scopedDownloadCandidates.push(item)
+    }
+  }
+  const sortedScopedDownloadTargets = Array.map(
+    Array.sort(scopedDownloadCandidates, compareDownloadCandidate),
+    (c) => c.name
+  )
+  const downloads = yield* npm.fetchWeeklyDownloads(
+    [...unscopedDownloadTargets, ...sortedScopedDownloadTargets],
+    fallbackDownloads
+  )
 
   // Build IndexedPackage records + intra-ecosystem dependents
   const v4GaMs = parseEpochMillis(timeline.v4GaDate)
@@ -255,6 +357,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
 
     const pkg: IndexedPackage = {
       name: h.npm.name,
+      ...(h.npm.distTag !== "latest" ? { distTag: h.npm.distTag } : {}),
       latestVersion: h.npm.latestVersion,
       description: h.npm.description,
       keywords: h.npm.keywords,
@@ -274,7 +377,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       healthReasons: healthInfo.reasons,
       npmDeprecated: h.npm.npmDeprecated,
       hasProvenance: h.npm.hasProvenance,
-      weeklyDownloads: downloads.get(h.npm.name) ?? null,
+      weeklyDownloads: downloads.get(h.npm.name) ?? fallbackDownloads.get(h.npm.name) ?? null,
       releaseWeeksLast90d: h.npm.releaseWeeksLast90d,
       totalReleaseWeeks: h.npm.totalReleaseWeeks,
       releaseMonthsLast180d: h.npm.releaseMonthsLast180d,
