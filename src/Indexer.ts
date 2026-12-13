@@ -1,4 +1,4 @@
-import { Array, Console, DateTime, Effect, Option, Result, Schema, String } from "effect"
+import { Array, Console, DateTime, Effect, Option, Order, Result, Schema, String } from "effect"
 import {
   buildPackageIdentities,
   classifyDepAndRole,
@@ -80,6 +80,11 @@ interface AnalyzedHydratedPackage {
   readonly npmCreator: string | null
   readonly npmMaintainers: ReadonlyArray<string>
 }
+
+const compareIndexedPackage: Order.Order<IndexedPackage> = Order.mapInput(
+  Order.String,
+  (pkg) => pkg.name
+)
 
 /**
  * Full Effect-native collection pipeline:
@@ -303,6 +308,6 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       latestV3: timeline.latestV3,
       v4GaDate: timeline.v4GaDate
     },
-    packages
+    packages: Array.sort(packages, compareIndexedPackage)
   } satisfies IndexDocument
 })

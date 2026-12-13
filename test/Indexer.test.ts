@@ -181,6 +181,11 @@ describe("collectIndexDocument", () => {
 
     const program = Effect.gen(function*() {
       const doc = yield* collectIndexDocument({ previousDoc }).pipe(Effect.provide(services))
+      expect(Array.map(doc.packages, (p) => p.name)).toEqual([
+        "@other/effect-consumer",
+        "effect-lib",
+        "flaky-pkg"
+      ])
       const byName = new Map(Array.map(doc.packages, (p) => [p.name, p] as const))
 
       expect(byName.has("noise-pkg")).toBe(false)
