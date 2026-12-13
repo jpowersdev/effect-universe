@@ -1,58 +1,59 @@
 # Methodology
 
-**Effect Universe** updates weekly to index active TypeScript/npm libraries and tooling for Effect v4.
+Effect Universe is rebuilt every week by an automated pipeline. It discovers Effect packages on npm, filters for active Effect v4 libraries and tooling, scores each repository, and writes the qualifying entries to `README.md`.
 
-## 1. Automated Discovery
+This page explains how it works in plain terms. For the exact formulas and edge cases, read the code in [`src/Indexer.ts`](./src/Indexer.ts), [`src/Scoring.ts`](./src/Scoring.ts), [`src/Classifier.ts`](./src/Classifier.ts), and [`src/Guard.ts`](./src/Guard.ts).
 
-Every run builds its candidate pool automatically — zero manual allowlists and no submission PRs required:
+## 1. Discovery
 
-- npm registry keyword & search queries (`keywords:effect-ts`, `keywords:effect`, `effect-ts`, `effect`)
-- `ecosyste.ms` dependents of `effect` and `@effect/platform`
-- Previously indexed packages from `data/index.json` (carried into the evaluation pool so packages never vanish on search pagination jitter — they are still freshly evaluated and retired if stale or below cutoff)
+Each weekly run gathers candidate packages from three sources:
 
-Official `@effect/*` core packages are excluded. End-user CLI/apps that merely use `effect` internally (without exposing an Effect library API or tooling) are filtered out.
+- **npm search:** packages tagged with `effect` or `effect-ts`, plus text searches for those terms.
+- **Dependents:** packages depending on `effect` or `@effect/platform`, via [ecosyste.ms](https://ecosyste.ms).
+- **The previous index:** packages seen in earlier runs, so search pagination jitter doesn't drop a library from one week to the next. Every carried-forward package is re-evaluated from scratch.
 
-> **To make sure your library is discovered and eligible:** publish to npm with a GitHub `repository` URL, `effect` in `peerDependencies` or `dependencies`, and `"effect-ts"` or `"effect"` in `package.json` `keywords`.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for what to include in `package.json` to get picked up automatically.
 
-## 2. Deterministic Compatibility & Health Checks
+## 2. What Gets Listed
 
-Using the live `effect` npm release timeline (`v4` GA, `v4-beta`, `v3`, `v2`), each package is classified deterministically:
+A repository has to pass four checks:
 
-- **Effect version target:** `v4`, `v3+v4`, `v3`, `v4-beta`, `v2`, or `unknown` (via `semver.intersects` bounded with `<4.0.0-0` / `<3.0.0-0` and release-date guards).
-- **Health status:**
-  - `deprecated` — npm `deprecated` flag set
-  - `abandoned` — GitHub repository archived, targets EOL Effect v2, stuck on `v4-beta` >180d, or >365d since last publish/push
-  - `stale` — stuck on `v4-beta` or 180–365d since last publish/push
-  - `active` — published or pushed within the last 180 days
+- **Built for Effect developers:** Official `effect` and `@effect/*` core packages are excluded, as are end-user apps or CLIs that only use Effect internally. The package must also link to a public GitHub repository.
+- **Effect v4 compatible (or Effect tooling):** Libraries must support Effect v4 (either v4-only or dual v3+v4) based on their declared `effect` range. Packages targeting only v3, v2, or a v4 beta are excluded. Standalone Effect tooling (such as linters or code generators) doesn't need an `effect` version range.
+- **Actively maintained:** Each package is assigned a health status based on its npm publish history and GitHub push activity, and only `active` packages qualify:
 
-## 3. Repository Roll-up & Inclusion Cutoff
+| Status       | Meaning                                                               |
+| ------------ | --------------------------------------------------------------------- |
+| `active`     | Published to npm or pushed to GitHub within the last 6 months         |
+| `stale`      | No activity for 6–12 months, or still pinned to an Effect v4 beta     |
+| `abandoned`  | Over a year of inactivity, archived on GitHub, or targeting Effect v2 |
+| `deprecated` | Marked deprecated on npm                                              |
 
-Monorepos publishing multiple packages roll up into **one repository entry**, evaluated using the repository's best package score (`max(packageScore)`). Only **pure per-package signals** are used (no author allowlists or popularity priors):
+- **Clears the quality cutoff:** Described below.
 
-1. **Adoption (external pull):**
-   - GitHub stars (`log10(stars + 1) × 1.4`)
-   - Weekly npm downloads (`log10(downloads + 1) × 0.75`, reduced to `0.15` for optional peers)
-   - Community forks ≥ 2 (`min(0.80, log10(forks + 1) × 0.50)`)
-   - External human PR & issue contributors (`min(0.75, log10(extPr × 1.5 + extIssues + 1) × 0.65)`, excluding bots via `author.__typename === "User"` and maintainers via `authorAssociation`)
-   - Intra-ecosystem dependents (`min(1.00, log10(otherAuthors + 1) × 0.85)`, deduplicated by dependent `authorKey` and excluding packages sharing a GitHub owner, npm scope, npm maintainer, or primary commit author)
-2. **Commitment (`(max(Maturity, Cadence) + 0.20 × min) × healthMultiplier`):**
-   - **Maturity (`0..2.50`):** Active maintenance span (`max(lastPublish - created, lastPush - repoCreated)`, not raw untouched age) + Effect v3→v4 migration survival (`+0.70`) or multi-month v4 maintenance (`+0.35`).
-   - **Cadence (`0..2.50`):** Distinct npm release weeks (90d) + active release months (180d) from `doc.time`, 90d commit velocity (multi-week gated), and staying current with latest `effect@4.x` (`+0.25`).
-3. **Polish (author-controlled craft):**
-   - Clean `peerDependencies.effect` (`+0.30`)
-   - Dedicated non-GitHub, non-social docs/homepage (`+0.60`)
-   - npm SLSA provenance attestation (`+0.40`)
+## 3. Scoring
 
-A repository is included in `README.md` when **`health === "active"`, it is not Effect v3-only (`target !== "v3"`), and `score >= 6.0`**. Included repositories are grouped by topic and sorted A–Z.
+Packages published from the same GitHub repository are rolled up into a single entry. For monorepos, the index picks the repository's representative package by preferring active packages first, then Effect v4 compatibility, then the highest score.
 
-## 4. Topic Classification (`effect/ai`)
+Each package's score combines three areas:
 
-Only repositories that pass the inclusion cutoff are classified into topics using `effect/ai` (`LanguageModel.generateObject` with a strict `effect/Schema` taxonomy). Classifications are cached in [`data/topics.json`](./data/topics.json) keyed by a deterministic content hash of each repo's description and package metadata, so weekly runs only call the model for newly eligible or changed repositories.
+- **Adoption:** External community pull — GitHub stars, weekly npm downloads, forks, pull requests and issues from outside contributors, and other indexed packages that depend on it. Bots, repo maintainers, and cross-dependencies between packages sharing a maintainer or org don't count as external adoption, and downloads carry less weight when `effect` is an optional peer dependency.
+- **Commitment:** Ongoing maintenance — how long the project has been actively worked on, recent release and commit cadence, whether it migrated from Effect v3 to v4 (or has sustained multi-month v4 maintenance), and staying current with the latest Effect v4 release. A library can score well here through either a long track record or a steady recent pace.
+- **Polish:** Packaging craft — declaring `effect` as a peer dependency, linking a dedicated documentation site, and publishing with npm provenance.
 
-Supported providers (auto-detected from environment variables, or overridden with `AI_PROVIDER` / `AI_MODEL`):
+Signals use logarithmic scaling and caps so there are diminishing returns: going from 10 to 100 stars matters as much as going from 100 to 1,000, and no single signal is enough to clear the cutoff on its own. Every repository is scored strictly on its own package and repo signals — author reputation isn't factored in.
 
-- `ANTHROPIC_API_KEY` (`@effect/ai-anthropic`, default `claude-haiku-4-5-20251001`)
-- `OPENAI_API_KEY` (`@effect/ai-openai`, default `gpt-4o-mini`)
-- `OPENROUTER_API_KEY` (`@effect/ai-openrouter`, default `google/gemini-2.5-flash-lite`)
+## 4. Topics & Summaries
 
-If no API key is configured, a deterministic keyword fallback is used.
+After selection, each listed repository is assigned a topic from a fixed taxonomy and a one-sentence summary using `effect/ai`, based on its repository and package metadata.
+
+Results are cached in [`data/topics.json`](./data/topics.json) keyed by a content hash of that metadata, so weekly runs only re-classify new or changed repositories (with a keyword fallback if no AI provider is configured). Listed repositories are grouped by topic and sorted A–Z in `README.md`.
+
+## 5. Weekly Updates & Safety Checks
+
+A GitHub Actions workflow runs every Monday to refresh the index and regenerate `README.md`. Before publishing, a guard checks the diff against the previous `README.md`:
+
+- **Churn check:** Flags unusually large spikes in added or removed repositories, or a sudden drop in the total count.
+- **Content & poisoning check:** Scans new or modified entries for raw HTML, hidden/bidi Unicode characters, smuggled links, non-HTTPS docs URLs, or prompt-injection patterns, followed by an AI review of the diff for spam, typosquatting, or anything suspicious.
+
+Clean updates are committed and pushed straight to `main`. If any check flags the diff — or the AI review can't run — the workflow opens a pull request for human review instead.
