@@ -62,16 +62,16 @@ describe("parseReadmeRepos & analyzeReadmeDiff", () => {
 
 ## Cloud & Infrastructure
 
-- <img src="https://github.com/alchemy-run.png?size=32" width="14" height="14" alt=""> [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
+- [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
   Infrastructure as Effects for TypeScript.
 `
     const after = `# Effect Universe
 
 ## Cloud & Infrastructure
 
-- <img src="https://github.com/alchemy-run.png?size=32" width="14" height="14" alt=""> [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
+- [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · \`alchemy\`, \`@alchemy.run/cloudflare-runtime\` +40 more · [docs](https://alchemy.run)\\
   Updated Infrastructure as Effects summary.
-- <img src="https://github.com/evil.png?size=32" width="14" height="14" alt=""> [**evil/two-line**](https://github.com/evil/two-line) · \`evil-lib\` · [docs](http://insecure.example)\\
+- [**evil/two-line**](https://github.com/evil/two-line) · \`evil-lib\` · [docs](http://insecure.example)\\
   Check out [free crypto](https://evil.example) now.
 `
 

@@ -18,12 +18,12 @@ describe("formatPackageList", () => {
 
   test("accounts for docs link and +N more suffix when deciding how many packages fit", () => {
     const withoutDocs = formatPackageList({
-      repoFull: "acme/frond",
+      repoFull: "frondruntime/frond",
       packageNames: ["@frondruntime/core", "@frondruntime/react", "@frondruntime/devtools"],
       hasDocs: false
     })
     const withDocs = formatPackageList({
-      repoFull: "acme/frond",
+      repoFull: "frondruntime/frond",
       packageNames: ["@frondruntime/core", "@frondruntime/react", "@frondruntime/devtools"],
       hasDocs: true
     })

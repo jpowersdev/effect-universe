@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Option, Order, String } from "effect"
+import { Array, Console, Effect, FileSystem, Order, String } from "effect"
 import { type Topic, TOPIC_LABELS, type TopicCacheEntry } from "./Classifier.ts"
 import type { IndexDocument } from "./Indexer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, type ScoredRepository, selectCuratedRepositories } from "./Scoring.ts"
@@ -31,11 +31,10 @@ const compareSection: Order.Order<TopicSection> = (a, b) => {
 const MAX_HEADER_VISUAL_WIDTH = 90
 const MAX_DISPLAYED_PACKAGES = 3
 const CODE_PILL_VISUAL_PADDING = 2
-const OWNER_AVATAR_VISUAL_WIDTH = 3
 
 /**
  * Format a repository's npm package list so the rendered header line
- * (`<avatar> repo · pkg1, pkg2 +N more · docs`) fits comfortably on a single GitHub line.
+ * (`repo · pkg1, pkg2 +N more · docs`) fits comfortably on a single GitHub line.
  */
 export function formatPackageList(options: {
   readonly repoFull: string
@@ -47,7 +46,7 @@ export function formatPackageList(options: {
   if (packageNames.length === 0) return ""
 
   const maxWidth = options.maxWidth ?? MAX_HEADER_VISUAL_WIDTH
-  const prefixWidth = OWNER_AVATAR_VISUAL_WIDTH + repoFull.length + 3 // "<img/> " + repo + " · "
+  const prefixWidth = repoFull.length + 3 // " · "
   const docsWidth = hasDocs ? 7 : 0 // " · docs"
   const maxShown = Math.min(MAX_DISPLAYED_PACKAGES, packageNames.length)
 
@@ -89,11 +88,7 @@ function formatRepoLine(
     ? String.slice(0, 150)(cleanText(candidateDesc))
     : ""
   const docs = repo.docsUrl !== null ? ` · [docs](${repo.docsUrl})` : ""
-  const owner = Option.getOrElse(Array.head(String.split("/")(repo.repoFull)), () => "")
-  const avatar = owner.length > 0
-    ? `<img src="https://github.com/${owner}.png?size=32" width="14" height="14" alt=""> `
-    : ""
-  const header = `- ${avatar}[**${repo.repoFull}**](${repo.url}) · ${pkgList}${docs}`
+  const header = `- [**${repo.repoFull}**](${repo.url}) · ${pkgList}${docs}`
 
   return summary.length > 0 ? `${header}\\\n  ${summary}` : header
 }
