@@ -1,8 +1,10 @@
 # Effect Universe
 
-Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`), grouped by topic and sorted A–Z. See [METHODOLOGY.md](./METHODOLOGY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), or [awesome-effect](https://github.com/Marve10s/awesome-effect) for talks, articles, and learning resources.
+Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`), grouped by topic and sorted A–Z.
 
-**106 repositories** · Updated 2026-12-13
+> If you want a hand-curated list of talks, articles, and learning resources, see [awesome-effect](https://github.com/Marve10s/awesome-effect).
+
+**106 Repositories** · Updated 2026-12-13 · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)
 
 ## Contents
 

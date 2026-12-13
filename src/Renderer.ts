@@ -85,9 +85,11 @@ export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
   const readmeLines: Array<string> = [
     "# Effect Universe",
     "",
-    `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`), grouped by topic and sorted A–Z. See [METHODOLOGY.md](./METHODOLOGY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), or [awesome-effect](https://github.com/Marve10s/awesome-effect) for talks, articles, and learning resources.`,
+    `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`), grouped by topic and sorted A–Z.`,
     "",
-    `**${curated.length} repositories** · Updated ${dateStr}`,
+    "> If you want a hand-curated list of talks, articles, and learning resources, see [awesome-effect](https://github.com/Marve10s/awesome-effect).",
+    "",
+    `**${curated.length} Repositories** · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)`,
     "",
     "## Contents",
     "",
