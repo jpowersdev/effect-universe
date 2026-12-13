@@ -1415,9 +1415,11 @@
   "yielded-dev/auth": {
     "topic": "auth",
     "summary": "Composable authentication, OAuth, passkeys, JOSE, and session workflows for Effect.",
+    "details": "Core package @yielded/auth (beta dist-tag, effect ^4.1.4) pairs with @yielded/oauth, @yielded/jose, and @yielded/crypto (effect ^4.0.0). Schema contracts and Layers wire server HTTP routes, an HttpClient client, and Effect Atom bindings. Storage can be managed Drizzle tables, an existing SQL schema, or custom backends; applications supply crypto Layers.",
     "contentHash": "d643b5e4372083da",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-13T17:12:51.307Z"
   },
   "yielded-dev/sync": {
     "topic": "database-storage",
