@@ -87,7 +87,7 @@ export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
     "",
     `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`), grouped by topic and sorted A–Z.`,
     "",
-    "> If you want a hand-curated list of talks, articles, and learning resources, see [awesome-effect](https://github.com/Marve10s/awesome-effect).",
+    "> If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).",
     "",
     `**${curated.length} Repositories** · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)`,
     "",
