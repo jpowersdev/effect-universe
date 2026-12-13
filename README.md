@@ -1,12 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/header-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/header-light.svg">
-  <img alt="Effect Universe — Automated weekly index of active Effect v4 libraries and tooling on npm" src="./assets/header-dark.svg" width="560" height="72">
-</picture>
+# Effect Universe
 
-**152 Repositories** · [`effect@4.2.1`](https://effect.website) · Updated 2026-12-13 · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)
+Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`).
 
 > If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).
+
+**152 Repositories** · Updated 2026-12-13 · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)
 
 ## Contents
 

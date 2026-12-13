@@ -130,15 +130,13 @@ export function renderReadme(options: {
 
   const dateStr = String.slice(0, 10)(options.doc.generatedAt)
   const readmeLines: Array<string> = [
-    "<picture>",
-    "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"./assets/header-dark.svg\">",
-    "  <source media=\"(prefers-color-scheme: light)\" srcset=\"./assets/header-light.svg\">",
-    "  <img alt=\"Effect Universe — Automated weekly index of active Effect v4 libraries and tooling on npm\" src=\"./assets/header-dark.svg\" width=\"560\" height=\"72\">",
-    "</picture>",
+    "# Effect Universe",
     "",
-    `**${curated.length} Repositories** · [\`effect@${options.doc.effectContext.latestV4}\`](https://effect.website) · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)`,
+    `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`).`,
     "",
     "> If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).",
+    "",
+    `**${curated.length} Repositories** · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)`,
     "",
     "## Contents",
     "",
