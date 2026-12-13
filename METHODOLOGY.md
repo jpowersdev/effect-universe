@@ -2,7 +2,7 @@
 
 Effect Universe is rebuilt every week by an automated pipeline. It discovers Effect packages on npm, filters for active Effect v4 libraries and tooling, scores each repository, and writes the qualifying entries to `README.md`.
 
-This page explains how it works in plain terms. For the exact formulas and edge cases, read the code in [`src/Indexer.ts`](./src/Indexer.ts), [`src/Scoring.ts`](./src/Scoring.ts), [`src/Classifier.ts`](./src/Classifier.ts), and [`src/Guard.ts`](./src/Guard.ts).
+This page explains how it works in plain terms. For the exact formulas and edge cases, read the code in [`src/`](./src).
 
 ## 1. Discovery
 
