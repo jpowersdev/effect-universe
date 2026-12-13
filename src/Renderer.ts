@@ -28,14 +28,56 @@ const compareSection: Order.Order<TopicSection> = (a, b) => {
   return String.localeCompare(b.label)(a.label)
 }
 
+const MAX_HEADER_VISUAL_WIDTH = 90
+const MAX_DISPLAYED_PACKAGES = 3
+const CODE_PILL_VISUAL_PADDING = 2
+
+/**
+ * Format a repository's npm package list so the rendered header line
+ * (`repo · pkg1, pkg2 +N more · docs`) fits comfortably on a single GitHub line.
+ */
+export function formatPackageList(options: {
+  readonly repoFull: string
+  readonly packageNames: ReadonlyArray<string>
+  readonly hasDocs: boolean
+  readonly maxWidth?: number
+}): string {
+  const { hasDocs, packageNames, repoFull } = options
+  if (packageNames.length === 0) return ""
+
+  const maxWidth = options.maxWidth ?? MAX_HEADER_VISUAL_WIDTH
+  const prefixWidth = repoFull.length + 3 // " · "
+  const docsWidth = hasDocs ? 7 : 0 // " · docs"
+  const maxShown = Math.min(MAX_DISPLAYED_PACKAGES, packageNames.length)
+
+  for (let count = maxShown; count >= 1; count--) {
+    const shown = Array.take(packageNames, count)
+    const remaining = packageNames.length - count
+    const moreSuffix = remaining > 0 ? ` +${remaining} more` : ""
+    const visibleWidth = prefixWidth +
+      Array.join(shown, ", ").length +
+      moreSuffix.length +
+      docsWidth
+    const weightedWidth = visibleWidth + count * CODE_PILL_VISUAL_PADDING
+
+    if (weightedWidth <= maxWidth || count === 1) {
+      const formatted = Array.join(Array.map(shown, (p) => `\`${p}\``), ", ")
+      return `${formatted}${moreSuffix}`
+    }
+  }
+
+  return ""
+}
+
 function formatRepoLine(
   repo: ScoredRepository,
   classification: TopicCacheEntry | undefined
 ): string {
-  const pkgNames = Array.map(repo.packages, (p) => p.name)
-  const pkgList = pkgNames.length <= 3
-    ? Array.join(Array.map(pkgNames, (p) => `\`${p}\``), ", ")
-    : `${Array.join(Array.map(Array.take(pkgNames, 2), (p) => `\`${p}\``), ", ")} +${pkgNames.length - 2} more`
+  const pkgList = formatPackageList({
+    repoFull: repo.repoFull,
+    packageNames: Array.map(repo.packages, (p) => p.name),
+    hasDocs: repo.docsUrl !== null
+  })
 
   const candidateDesc = classification !== undefined && classification.summary.length > 0
     ? classification.summary

@@ -28,7 +28,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
 
 ## AI, Agents & MCP
 
-- [**advait/effect-durable-agent**](https://github.com/advait/effect-durable-agent) · `effect-durable-agent`, `effect-durable-agent-cloudflare`, `effect-durable-agent-celld`\
+- [**advait/effect-durable-agent**](https://github.com/advait/effect-durable-agent) · `effect-durable-agent` +2 more\
   Redux-inspired durable AI agent framework on Effect and Cloudflare Durable Objects.
 - [**anomalyco/opencode**](https://github.com/anomalyco/opencode) · `@opencode/ai`, `@opencode/codemode`, `@opencode/client` · [docs](https://opencode.ai)\
   Effect client SDK, codemode, and schema-first AI APIs for the OpenCode coding agent.
@@ -44,7 +44,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Effect AI SDK provider packages for OpenAI, Anthropic, Bedrock, and OpenRouter.
 - [**codeworksh/codework**](https://github.com/codeworksh/codework) · `@codeworksh/schema` · [docs](https://www.codework.sh)\
   Coding-agent toolkit with unified LLM APIs, schemas, and tool harnesses on Effect.
-- [**humanlayer/fold**](https://github.com/humanlayer/fold) · `@humanlayer/effect-ai-anthropic`, `@humanlayer/effect-ai-openai` +2 more\
+- [**humanlayer/fold**](https://github.com/humanlayer/fold) · `@humanlayer/effect-ai-anthropic` +3 more\
   Provider-agnostic, isomorphic Effect AI agent core and provider layers.
 - [**Kilo-Org/kilocode**](https://github.com/Kilo-Org/kilocode) · `@kilocode/client` · [docs](https://kilo.ai/)\
   Generated Effect HttpApi client SDK for the Kilo open-source coding agent platform.
@@ -58,7 +58,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Effect build pipeline compiling AI coding-agent plugins into multiple target formats.
 - [**TanStack/ai**](https://github.com/TanStack/ai) · `@tanstack/ai-effect` · [docs](https://tanstack.com/ai/latest)\
   Effect integration for TanStack AI provider-agnostic streaming chat, tools, and agents.
-- [**thomasfosterau/effect-ext**](https://github.com/thomasfosterau/effect-ext) · `@thomasfosterau/effect-ai-cohere`, `@thomasfosterau/effect-ai-voyage` +9 more · [docs](https://thomasfosterau.github.io/effect-ext/)\
+- [**thomasfosterau/effect-ext**](https://github.com/thomasfosterau/effect-ext) · `@thomasfosterau/effect-ai-cohere` +10 more · [docs](https://thomasfosterau.github.io/effect-ext/)\
   Effect standard library extensions and AI providers for Cohere, Mistral, Voyage, and ElevenLabs.
 - [**usenotra/agentside**](https://github.com/usenotra/agentside) · `@usenotra/agentside` · [docs](https://useagentside.com)\
   Serve Markdown to AI agents and A/B test agent content negotiation, built on Effect.
@@ -71,9 +71,9 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
 
 - [**alex-golubev/better-auth-effect-adapter**](https://github.com/alex-golubev/better-auth-effect-adapter) · `better-auth-effect`\
   Better Auth database adapter backed by Effect SQL (PostgreSQL, MySQL, SQLite).
-- [**thomasfosterau/effect-auth**](https://github.com/thomasfosterau/effect-auth) · `@thomasfosterau/effect-auth`, `@thomasfosterau/effect-auth-argon2` +8 more · [docs](https://thomasfosterau.github.io/effect-auth/)\
+- [**thomasfosterau/effect-auth**](https://github.com/thomasfosterau/effect-auth) · `@thomasfosterau/effect-auth` +9 more · [docs](https://thomasfosterau.github.io/effect-auth/)\
   Authentication and authorization primitives (Argon2, SQL, SAML, Cloudflare) for Effect.
-- [**yielded-dev/auth**](https://github.com/yielded-dev/auth) · `@yielded/auth`, `@yielded/oauth` +2 more · [docs](https://yielded.dev/auth/)\
+- [**yielded-dev/auth**](https://github.com/yielded-dev/auth) · `@yielded/auth`, `@yielded/oauth`, `@yielded/jose` +1 more · [docs](https://yielded.dev/auth/)\
   Composable authentication, OAuth, passkeys, JOSE, and session workflows for Effect.
 
 ## CLI & Terminal
@@ -91,7 +91,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
 
 - [**alchemy-run/alchemy**](https://github.com/alchemy-run/alchemy) · `alchemy`, `@alchemy.run/cloudflare-runtime` +40 more · [docs](https://alchemy.run)\
   Infrastructure as Effects — declarative cloud resources and deployments built on Effect.
-- [**alchemy-run/distilled**](https://github.com/alchemy-run/distilled) · `@distilled.cloud/cloudflare`, `@distilled.cloud/aws` +16 more · [docs](https://distilled.cloud)\
+- [**alchemy-run/distilled**](https://github.com/alchemy-run/distilled) · `@distilled.cloud/cloudflare` +17 more · [docs](https://distilled.cloud)\
   Effect-native cloud SDKs for Cloudflare, AWS, Neon, GitHub, and Kubernetes.
 - [**AryaLabsHQ/domainkit**](https://github.com/AryaLabsHQ/domainkit) · `domainkit`, `@domainkit/capsuledb` · [docs](https://domain-kit.dev)\
   Reviewable custom-domain DNS planning and provisioning for Cloudflare and Vercel in Effect.
@@ -126,15 +126,15 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Official Effect SDK and bindings for Neon serverless Postgres.
 - [**relsunkaev/effect-qb**](https://github.com/relsunkaev/effect-qb) · `effect-qb`, `effect-db`\
   Schema-driven, typed SQL query builder for PostgreSQL, MySQL, and SQLite with Effect.
-- [**rjdellecese/confect**](https://github.com/rjdellecese/confect) · `@confect/core`, `@confect/cli` +5 more · [docs](https://confect.dev)\
+- [**rjdellecese/confect**](https://github.com/rjdellecese/confect) · `@confect/core`, `@confect/cli`, `@confect/react` +4 more · [docs](https://confect.dev)\
   Full-stack Effect integration for Convex databases, React, and Foldkit.
-- [**robertf224/party-stack**](https://github.com/robertf224/party-stack) · `@party-stack/ontology-storage`, `@party-stack/sql-ontology-storage` +3 more · [docs](https://partystack.dev)\
+- [**robertf224/party-stack**](https://github.com/robertf224/party-stack) · `@party-stack/ontology-storage` +4 more · [docs](https://partystack.dev)\
   Effect ontology storage engine with SQL/IndexedDB drivers, secondary indexes, and keyring.
 - [**samuelho-dev/prisma-effect-kysely**](https://github.com/samuelho-dev/prisma-effect-kysely) · `prisma-effect-kysely`\
   Generate Kysely-compatible Effect schemas directly from Prisma models.
 - [**surrealdb/surrealkit**](https://github.com/surrealdb/surrealkit) · `effect-surrealkit`\
   Effect v4 schemas for SurrealDB values and an Effect emitter for SurrealKit schemas.
-- [**thomasfosterau/legation**](https://github.com/thomasfosterau/legation) · `@thomasfosterau/legation`, `@thomasfosterau/legation-jsonapi` +5 more · [docs](https://thomasfosterau.github.io/legation/)\
+- [**thomasfosterau/legation**](https://github.com/thomasfosterau/legation) · `@thomasfosterau/legation` +6 more · [docs](https://thomasfosterau.github.io/legation/)\
   Offline-first typed graph sync engine for Effect with JSON:API, SQL, Svelte, and Cloudflare adapters.
 - [**useairfoil/connector-kit**](https://github.com/useairfoil/connector-kit) · `@useairfoil/flight`, `@useairfoil/effect-vcr` +3 more · [docs](https://useairfoil.com)\
   Effect connectors for Arrow Flight, Flight SQL, Apache Iceberg, Kubernetes, and VCR.
@@ -174,7 +174,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
 
 - [**artisanstreet/svelte-effect-runtime**](https://github.com/artisanstreet/svelte-effect-runtime) · `svelte-effect-runtime` · [docs](https://barekey.dev/docs/ser)\
   Effect managed runtime integration for Svelte applications.
-- [**craft-ts/craft-ts**](https://github.com/craft-ts/craft-ts) · `@craft-ts/i18n-effect`, `@craft-ts/effect`, `@craft-ts/stream-effect` · [docs](https://craft-ts.github.io/craft/)\
+- [**craft-ts/craft-ts**](https://github.com/craft-ts/craft-ts) · `@craft-ts/i18n-effect`, `@craft-ts/effect` +1 more · [docs](https://craft-ts.github.io/craft/)\
   Angular state management library with Effect, Stream, and i18n integrations.
 - [**get-brickkit/brick**](https://github.com/get-brickkit/brick) · `@brickkit/core` · [docs](https://brickkit.dev)\
   Full-stack backend framework on Bun and Effect with validated actions, CRUD, and events.
@@ -184,12 +184,12 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Declarative full-stack web application framework built on Effect.
 - [**PatrickOgilvie/popcomputer-web**](https://github.com/PatrickOgilvie/popcomputer-web) · `@popcomputer/web` · [docs](https://web.popcomputer.com)\
   Batteries-included full-stack Effect framework for Cloudflare Workers.
-- [**thomasfosterau/effect-svelte**](https://github.com/thomasfosterau/effect-svelte) · `@thomasfosterau/effect-svelte`, `@thomasfosterau/effect-sveltekit`\
+- [**thomasfosterau/effect-svelte**](https://github.com/thomasfosterau/effect-svelte) · `@thomasfosterau/effect-svelte` +1 more\
   Svelte and SvelteKit integration bindings for Effect.
 
 ## HTTP, RPC & APIs
 
-- [**gjermundgaraba/effect-actions**](https://github.com/gjermundgaraba/effect-actions) · `@gjermundgaraba/effect-actions`, `@gjermundgaraba/effect-actions-better-auth`\
+- [**gjermundgaraba/effect-actions**](https://github.com/gjermundgaraba/effect-actions) · `@gjermundgaraba/effect-actions` +1 more\
   Define Effect actions once and expose them over HTTP, MCP, AI toolkits, and CLIs.
 - [**jambudipa/spider**](https://github.com/jambudipa/spider) · `@jambudipa/spider`\
   Resumable web scraping framework with middleware support built on Effect.
@@ -201,7 +201,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Schema-driven HTTP client helpers built on Effect v4 HttpClient.
 - [**monarcode/effetch-query**](https://github.com/monarcode/effetch-query) · `@monarcode/effetch-query` · [docs](https://effetch-query.monarcode.dev)\
   Effect v4 queries and mutations inspired by TanStack Query with caching and invalidation.
-- [**ShivaeDev/platform**](https://github.com/ShivaeDev/platform) · `@shivaedev/platform`, `@shivaedev/admin` +34 more\
+- [**ShivaeDev/platform**](https://github.com/ShivaeDev/platform) · `@shivaedev/platform`, `@shivaedev/admin`, `@shivaedev/http` +33 more\
   Shared Effect application stack packages for HTTP, identity, testing, and reconcilers.
 - [**thomasfosterau/effect-jsonapi**](https://github.com/thomasfosterau/effect-jsonapi) · `@thomasfosterau/effect-jsonapi`\
   Build specification-compliant JSON:API servers and responses in Effect.
@@ -212,7 +212,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
 
 - [**cevr/effect-encore**](https://github.com/cevr/effect-encore) · `effect-encore`\
   Declarative actors and durable workflows built for @effect/cluster.
-- [**CodeForBreakfast/eventsourcing**](https://github.com/CodeForBreakfast/eventsourcing) · `@codeforbreakfast/eslint-effect`, `@codeforbreakfast/eventsourcing-store` +17 more\
+- [**CodeForBreakfast/eventsourcing**](https://github.com/CodeForBreakfast/eventsourcing) · `@codeforbreakfast/eslint-effect` +18 more\
   Event sourcing stores (incl. Postgres) and ESLint rules built on Effect.
 - [**erikshestopal/effect-inngest**](https://github.com/erikshestopal/effect-inngest) · `effect-inngest`\
   Build durable, type-safe background workflows with Effect and Inngest.
@@ -222,9 +222,9 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Durable WASM execution runtime for Effect v4 agents with sagas, snapshots, RPC, and storage.
 - [**rivet-dev/rivet**](https://github.com/rivet-dev/rivet) · `@rivetkit/effect` · [docs](https://www.rivet.dev)\
   Effect bindings for Rivet, a high-density orchestrator for stateful and agentic workloads.
-- [**smithersai/smithers**](https://github.com/smithersai/smithers) · `@smthrs/flows`, `@smthrs/crypto` +36 more · [docs](https://smithers.sh)\
+- [**smithersai/smithers**](https://github.com/smithersai/smithers) · `@smthrs/flows`, `@smthrs/crypto`, `@smthrs/keys` +35 more · [docs](https://smithers.sh)\
   Durable TypeScript workflows with incremental build-style caching for coding agents.
-- [**spiko-tech/effect-messaging**](https://github.com/spiko-tech/effect-messaging) · `@effect-messaging/amqp`, `@effect-messaging/core`, `@effect-messaging/nats` · [docs](https://spiko-tech.github.io/effect-messaging/)\
+- [**spiko-tech/effect-messaging**](https://github.com/spiko-tech/effect-messaging) · `@effect-messaging/amqp` +2 more · [docs](https://spiko-tech.github.io/effect-messaging/)\
   Message broker toolkit for Effect supporting AMQP/RabbitMQ and NATS.
 - [**TeamSpringbird/effect-temporal**](https://github.com/TeamSpringbird/effect-temporal) · `@springbird/effect-temporal` · [docs](https://www.effect-temporal.com)\
   Run effect/workflow programs, activities, schedules, and sagas on Temporal.
@@ -267,7 +267,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Effect utilities for pretty-printing, ANSI styling, date/number parsing, and conversions.
 - [**rjdellecese/effect-units**](https://github.com/rjdellecese/effect-units) · `effect-units`\
   Type-safe physical quantities and unit conversions for Effect.
-- [**scenesystems/theoria**](https://github.com/scenesystems/theoria) · `@scenesystems/digest`, `@scenesystems/effect-search` +7 more · [docs](https://theoria.scenesystems.io)\
+- [**scenesystems/theoria**](https://github.com/scenesystems/theoria) · `@scenesystems/digest` +8 more · [docs](https://theoria.scenesystems.io)\
   Effect-native libraries for content hashing, signing, math, DSP, and search.
 - [**spencerbeggs/effected**](https://github.com/spencerbeggs/effected) · `@effected/glob`, `@effected/workspaces` +47 more\
   Practical Effect utilities for globs, workspaces, config files, and runtime plumbing.
@@ -313,7 +313,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Effect-based interface design token library for WCAG color contrast and fluid typography.
 - [**foldkit/foldkit**](https://github.com/foldkit/foldkit) · `foldkit` · [docs](https://foldkit.dev)\
   Elm-inspired TypeScript frontend framework built natively on Effect.
-- [**frondruntime/frond**](https://github.com/frondruntime/frond) · `@frondruntime/core`, `@frondruntime/react`, `@frondruntime/devtools` · [docs](https://frondruntime.dev)\
+- [**frondruntime/frond**](https://github.com/frondruntime/frond) · `@frondruntime/core`, `@frondruntime/react` +1 more · [docs](https://frondruntime.dev)\
   Effect-powered frontend runtime with MobX-facing node state, React bindings, and devtools.
 - [**GriddleGriddle/Griddle**](https://github.com/GriddleGriddle/Griddle) · `griddle-effect`\
   Headless Effect UI grid core and plugin architecture for data tables.
@@ -321,15 +321,15 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Schema-first finite state machines for Effect.
 - [**ilhajs/ilha**](https://github.com/ilhajs/ilha) · `ilha`, `@ilha/ui-sdk`, `@ilha/model` · [docs](https://ilha.build/)\
   Lightweight generator-first islands web UI library and SDK powered by Effect.
-- [**jarrednorrisdev/effect-atom-svelte**](https://github.com/jarrednorrisdev/effect-atom-svelte) · `effect-atom-svelte`, `effect-atom-svelte-devtools` · [docs](https://atom.jarrednorris.dev)\
+- [**jarrednorrisdev/effect-atom-svelte**](https://github.com/jarrednorrisdev/effect-atom-svelte) · `effect-atom-svelte` +1 more · [docs](https://atom.jarrednorris.dev)\
   Svelte 5 reactive bindings and devtools for Effect Atom with async SSR and hydration.
-- [**lucas-barake/effect-form**](https://github.com/lucas-barake/effect-form) · `@lucas-barake/effect-form`, `@lucas-barake/effect-form-react`, `@lucas-barake/effect-form-solid`\
+- [**lucas-barake/effect-form**](https://github.com/lucas-barake/effect-form) · `@lucas-barake/effect-form` +2 more\
   Type-safe forms built with Effect Schema for React and Solid.
 - [**nstudio/ns-effect-ui**](https://github.com/nstudio/ns-effect-ui) · `@nstudio/nativescript-effect-ui`\
   NativeScript hosts and platform services for @effect/ui across iOS, Android, macOS, Windows, and Linux.
 - [**octanejs/octane**](https://github.com/octanejs/octane) · `@octanejs/effect-atom` · [docs](https://octanejs.dev)\
   Effect Atom reactive state bindings for the Octane compiled UI framework.
-- [**pkishorez/monorepo**](https://github.com/pkishorez/monorepo) · `use-effect-ts`, `@kestack/effect-tracer` +6 more\
+- [**pkishorez/monorepo**](https://github.com/pkishorez/monorepo) · `use-effect-ts`, `@kestack/effect-tracer`, `@kestack/kabuki` +5 more\
   React hooks for running Effect with TanStack Query, plus tracer, RPC, and WebRTC utilities.
 - [**savkelita/tea-effect**](https://github.com/savkelita/tea-effect) · `tea-effect` · [docs](https://savkelita.github.io/tea-effect/)\
   The Elm Architecture (TEA) implementation for TypeScript powered by Effect.
@@ -341,13 +341,13 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Reactive DOM library, router, and SSR renderer where every node is an Effect.
 - [**tanvesh01/effect-swiftui**](https://github.com/tanvesh01/effect-swiftui) · `effect-swiftui` · [docs](https://tanvesh01.github.io/effect-swiftui/)\
   Render Effect UI components natively in macOS and iOS SwiftUI apps.
-- [**typeonce-dev/effect-machine**](https://github.com/typeonce-dev/effect-machine) · `@typeonce/effect-machine`, `@typeonce/effect-machine-react` +2 more · [docs](https://effect-machine.typeonce.dev)\
+- [**typeonce-dev/effect-machine**](https://github.com/typeonce-dev/effect-machine) · `@typeonce/effect-machine` +3 more · [docs](https://effect-machine.typeonce.dev)\
   Schema-first state machines, statecharts, React bindings, and devtools for Effect.
 - [**ueberBrot/effect-api-query**](https://github.com/ueberBrot/effect-api-query) · `@ueberbrot/effect-api-query` · [docs](https://ueberbrot.github.io/effect-api-query/)\
   Type-safe TanStack Query hooks derived from Effect RPC and HTTP API contracts.
 - [**voidhashcom/effect-query**](https://github.com/voidhashcom/effect-query) · `effect-query`\
   Effect adapter for TanStack Query across React, Vue, Solid, and Svelte.
-- [**wardiclabs/wardic**](https://github.com/wardiclabs/wardic) · `@wardic/core`, `@wardic/dom` +4 more · [docs](https://wardic.dev)\
+- [**wardiclabs/wardic**](https://github.com/wardiclabs/wardic) · `@wardic/core`, `@wardic/dom`, `@wardic/test` +3 more · [docs](https://wardic.dev)\
   Animation engine with a Motion-compatible API built on Effect for DOM, Foldkit, and Three.
 
 ## Testing & Browser Automation
@@ -358,7 +358,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Effect compatibility layers (Vitest pool, SQL, RPC) for Frida instrumentation.
 - [**systemfsoftware/stryker-js-effect**](https://github.com/systemfsoftware/stryker-js-effect) · `@systemfsoftware/stryker-js-plugin-interface` · [docs](https://systemfsoftware.com)\
   Effect 4 mutation testing framework and RPC plugin boundary for Vitest and V8.
-- [**systemfsoftware/systemfsoftware**](https://github.com/systemfsoftware/systemfsoftware) · `@systemfsoftware/effect-gherkin-spec`, `@systemfsoftware/effect-cell-types` +31 more\
+- [**systemfsoftware/systemfsoftware**](https://github.com/systemfsoftware/systemfsoftware) · `@systemfsoftware/effect-gherkin-spec` +32 more\
   Gherkin BDD testing, simulation kernel, and oxlint Effect Schema plugins.
 - [**tatemz/effect-bdd**](https://github.com/tatemz/effect-bdd) · `effect-bdd`\
   Effect-native BDD test runner for Gherkin feature files.
