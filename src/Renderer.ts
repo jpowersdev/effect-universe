@@ -132,7 +132,7 @@ export function renderReadme(options: {
   const readmeLines: Array<string> = [
     "# Effect Universe",
     "",
-    `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`).`,
+    `Automated weekly community index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`).`,
     "",
     "> If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).",
     "",

@@ -1,6 +1,6 @@
 # Effect Universe
 
-Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`).
+Automated weekly community index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`).
 
 > If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).
 
