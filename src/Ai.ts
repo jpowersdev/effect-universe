@@ -79,7 +79,13 @@ export class Ai extends Context.Service<Ai>()("effect-universe/Ai", {
       const client = yield* OpenRouterClient.make({ apiKey }).pipe(
         Effect.provideService(HttpClient.HttpClient, httpClient)
       )
-      const languageModel = yield* OpenRouterLanguageModel.make({ model }).pipe(
+      const languageModel = yield* OpenRouterLanguageModel.make({
+        model,
+        config: {
+          provider: { require_parameters: true },
+          plugins: [{ id: "response-healing", enabled: true }]
+        }
+      }).pipe(
         Effect.provideService(OpenRouterClient.OpenRouterClient, client)
       )
       return { provider: "openrouter", model, languageModel }
