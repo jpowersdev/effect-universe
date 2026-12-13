@@ -7,6 +7,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Layer,
   Option,
   Redacted,
   RequestResolver,
@@ -106,8 +107,6 @@ const GhRepoNodeSchema = Schema.Struct({
   issues: optNull(GhAuthorNodesConnectionSchema)
 })
 
-export class GitHubAuth extends GraphQLMiddleware.Service<GitHubAuth>()("effect-universe/GitHubAuth") {}
-
 export const RepoMetricsQuery = GraphQL.query("RepoMetrics", {
   document: {
     variables: [
@@ -138,8 +137,6 @@ export const RepoMetricsQuery = GraphQL.query("RepoMetrics", {
     repository: optNull(GhRepoNodeSchema)
   })
 })
-
-const GitHubGraphQLGroup = GraphQLGroup.make(RepoMetricsQuery).middleware(GitHubAuth)
 
 export interface GitHubRepoBatchEntry {
   readonly metrics: GitHubRepoMetrics
@@ -203,155 +200,182 @@ function extractExternalUserLogins(
   return Array.fromIterable(seen)
 }
 
-export const resolveGitHubToken = Effect.fn("resolveGitHubToken")(function*() {
-  const token1 = yield* Config.option(Config.Redacted("GITHUB_TOKEN")).pipe(
-    Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
-  )
-  if (Option.isSome(token1)) {
-    const val = token1.value.pipe(Redacted.value, String.trim)
-    if (val.length > 0) return Option.some(val)
-  }
-  const token2 = yield* Config.option(Config.Redacted("GH_TOKEN")).pipe(
-    Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
-  )
-  if (Option.isSome(token2)) {
-    const val = token2.value.pipe(Redacted.value, String.trim)
-    if (val.length > 0) return Option.some(val)
-  }
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const cliOut = yield* spawner
-    .string(ChildProcess.make("gh", ["auth", "token"]))
-    .pipe(Effect.orElseSucceed(() => ""))
-  const trimmed = String.trim(cliOut)
-  return trimmed.length > 0 ? Option.some(trimmed) : Option.none()
-})
+/**
+ * Lazy, cached GitHub token resolver (`GITHUB_TOKEN` -> `GH_TOKEN` -> `gh auth token`).
+ * Deferred until first use so CLI commands that don't hit GitHub never spawn `gh`.
+ */
+export class GitHubToken extends Context.Service<GitHubToken>()("effect-universe/GitHub/GitHubToken", {
+  make: Effect.gen(function*() {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+    const resolve = Effect.fn("GitHubToken.resolve")(function*() {
+      const token1 = yield* Config.option(Config.Redacted("GITHUB_TOKEN")).pipe(
+        Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
+      )
+      if (Option.isSome(token1)) {
+        const val = token1.value.pipe(Redacted.value, String.trim)
+        if (val.length > 0) return Option.some(val)
+      }
+      const token2 = yield* Config.option(Config.Redacted("GH_TOKEN")).pipe(
+        Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
+      )
+      if (Option.isSome(token2)) {
+        const val = token2.value.pipe(Redacted.value, String.trim)
+        if (val.length > 0) return Option.some(val)
+      }
+      const cliOut = yield* spawner
+        .string(ChildProcess.make("gh", ["auth", "token"]))
+        .pipe(Effect.orElseSucceed(() => ""))
+      const trimmed = String.trim(cliOut)
+      return trimmed.length > 0 ? Option.some(trimmed) : Option.none()
+    })
 
-export const makeGitHubAuth = (token: string): GraphQLMiddleware.Implementation =>
-  GraphQLMiddleware.mapRequest((request) =>
-    Effect.succeed({
-      ...request,
-      headers: Headers.set(
-        Headers.set(request.headers, "authorization", `Bearer ${token}`),
-        "user-agent",
-        "effect-universe-indexer"
+    const get = yield* Effect.cached(resolve())
+    return { get } as const
+  })
+}) {
+  static readonly layer = Layer.effect(this, this.make)
+}
+
+export class GitHubAuth extends GraphQLMiddleware.Service<GitHubAuth>()("effect-universe/GitHubAuth") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function*() {
+      const token = yield* GitHubToken
+      return GraphQLMiddleware.mapRequest(
+        Effect.fn("GitHubAuth.mapRequest")(function*(request) {
+          const tokenOpt = yield* token.get
+          const withUserAgent = Headers.set(request.headers, "user-agent", "effect-universe-indexer")
+          return {
+            ...request,
+            headers: Option.match(tokenOpt, {
+              onNone: () => withUserAgent,
+              onSome: (t) => Headers.set(withUserAgent, "authorization", `Bearer ${t}`)
+            })
+          }
+        })
       )
     })
   )
+}
+
+const GitHubGraphQLGroup = GraphQLGroup.make(RepoMetricsQuery).middleware(GitHubAuth)
 
 /**
- * Query GitHub repository metrics using `effect/graphql`'s aliased request
- * resolver (batched in groups of 12 with per-repo error isolation).
+ * GitHub GraphQL client backed by `effect/graphql`'s aliased request resolver
+ * (batched in groups of 12 with per-repo error isolation).
  */
-export const queryGitHubRepoMetrics = Effect.fn("queryGitHubRepoMetrics")(function*(
-  uniqueRepos: ReadonlyArray<string>,
-  nowMs: number,
-  nowIso: string
-) {
-  const ghMap = new Map<string, GitHubRepoBatchEntry>()
-  if (uniqueRepos.length === 0) return ghMap
+export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", {
+  make: Effect.gen(function*() {
+    const token = yield* GitHubToken
+    const client = yield* GraphQLClient.make(GitHubGraphQLGroup)
+    const repoResolver = GraphQLResolver.aliased(client.RepoMetrics).pipe(
+      RequestResolver.batchN(12)
+    )
+    const getRepoMetrics = GraphQLResolver.request(repoResolver)
 
-  const since90dIso = Option.match(DateTime.make(nowMs - 90 * MS_PER_DAY), {
-    onNone: () => nowIso,
-    onSome: DateTime.formatIso
-  })
-
-  const github = yield* GraphQLClient.make(GitHubGraphQLGroup)
-  const repoResolver = GraphQLResolver.aliased(github.RepoMetrics).pipe(
-    RequestResolver.batchN(12)
-  )
-  const getRepoMetrics = GraphQLResolver.request(repoResolver)
-
-  const parsedRepos = Array.filterMap(uniqueRepos, (full) => {
-    const parts = String.split("/")(full)
-    const owner = parts[0]
-    const name = parts[1]
-    if (owner === undefined || name === undefined || owner.length === 0 || name.length === 0) {
-      return Result.failVoid
-    }
-    return Result.succeed({ full, owner, name })
-  })
-
-  yield* Effect.forEach(
-    parsedRepos,
-    Effect.fn("fetchSingleRepoMetrics")(function*({ full, name, owner }) {
-      const resOpt = yield* getRepoMetrics({ owner, name, since: since90dIso }).pipe(
-        Effect.timeoutOption(Duration.seconds(15)),
-        Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
-      )
-      if (Option.isNone(resOpt)) return
-      const node = resOpt.value.repository
-      if (node === undefined || node === null) return
-
-      const history = node.defaultBranchRef?.target?.history
-      const commitDates = Array.filterMap(history?.nodes ?? [], (n) =>
-        n !== null && n.committedDate !== undefined
-          ? Result.succeed(n.committedDate)
-          : Result.failVoid)
-      const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
-        const login = n?.author?.user?.login
-        return login !== undefined ? Result.succeed(login) : Result.failVoid
-      })
-      const activeWeekSet = new Set<number>()
-      for (const iso of commitDates) {
-        const ms = parseEpochMillis(iso)
-        if (ms !== null) activeWeekSet.add(Math.floor(ms / MS_PER_WEEK))
+    const fetchRepoMetrics = Effect.fn("GitHub.fetchRepoMetrics")(function*(
+      uniqueRepos: ReadonlyArray<string>,
+      nowMs: number,
+      nowIso: string
+    ) {
+      const ghMap = new Map<string, GitHubRepoBatchEntry>()
+      const tokenOpt = yield* token.get
+      if (Option.isNone(tokenOpt) || uniqueRepos.length === 0) {
+        if (Option.isNone(tokenOpt)) {
+          yield* Console.log("[stage4] Warning: No GITHUB_TOKEN found; skipping GitHub signals.")
+        }
+        return ghMap
       }
 
-      const pushedAt = node.pushedAt ?? node.createdAt ?? nowIso
-      const createdAt = node.createdAt ?? undefined
-      const rawHp = node.homepageUrl !== undefined && node.homepageUrl !== null
-        ? String.trim(node.homepageUrl)
-        : ""
-
-      ghMap.set(full, {
-        metrics: {
-          repo: node.nameWithOwner ?? full,
-          description: node.description ?? null,
-          archived: node.isArchived === true,
-          stars: node.stargazerCount ?? 0,
-          forks: node.forkCount ?? 0,
-          homepageUrl: rawHp.length > 0 ? rawHp : null,
-          pushedAt,
-          daysSincePush: daysBetween(pushedAt, nowMs),
-          createdAt,
-          repoAgeDays: createdAt !== undefined ? daysBetween(createdAt, nowMs) : undefined,
-          commitsLast90d: history?.totalCount ?? 0,
-          activeWeeksLast90d: activeWeekSet.size
-        },
-        extPrUserLogins: extractExternalUserLogins(node.pullRequests?.nodes),
-        extIssueUserLogins: extractExternalUserLogins(node.issues?.nodes),
-        commitAuthorLogins
+      yield* Console.log(
+        `[stage4] Querying GitHub GraphQL for ${uniqueRepos.length} unique repositories...`
+      )
+      const since90dIso = Option.match(DateTime.make(nowMs - 90 * MS_PER_DAY), {
+        onNone: () => nowIso,
+        onSome: DateTime.formatIso
       })
-    }),
-    { concurrency: 48, discard: true }
+
+      const parsedRepos = Array.filterMap(uniqueRepos, (full) => {
+        const parts = String.split("/")(full)
+        const owner = parts[0]
+        const name = parts[1]
+        if (owner === undefined || name === undefined || owner.length === 0 || name.length === 0) {
+          return Result.failVoid
+        }
+        return Result.succeed({ full, owner, name })
+      })
+
+      yield* Effect.forEach(
+        parsedRepos,
+        Effect.fn("GitHub.fetchSingleRepoMetrics")(function*({ full, name, owner }) {
+          const resOpt = yield* getRepoMetrics({ owner, name, since: since90dIso }).pipe(
+            Effect.timeoutOption(Duration.seconds(15)),
+            Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
+          )
+          if (Option.isNone(resOpt)) return
+          const node = resOpt.value.repository
+          if (node === undefined || node === null) return
+
+          const history = node.defaultBranchRef?.target?.history
+          const commitDates = Array.filterMap(history?.nodes ?? [], (n) =>
+            n !== null && n.committedDate !== undefined
+              ? Result.succeed(n.committedDate)
+              : Result.failVoid)
+          const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
+            const login = n?.author?.user?.login
+            return login !== undefined ? Result.succeed(login) : Result.failVoid
+          })
+          const activeWeekSet = new Set<number>()
+          for (const iso of commitDates) {
+            const ms = parseEpochMillis(iso)
+            if (ms !== null) activeWeekSet.add(Math.floor(ms / MS_PER_WEEK))
+          }
+
+          const pushedAt = node.pushedAt ?? node.createdAt ?? nowIso
+          const createdAt = node.createdAt ?? undefined
+          const rawHp = node.homepageUrl !== undefined && node.homepageUrl !== null
+            ? String.trim(node.homepageUrl)
+            : ""
+
+          ghMap.set(full, {
+            metrics: {
+              repo: node.nameWithOwner ?? full,
+              description: node.description ?? null,
+              archived: node.isArchived === true,
+              stars: node.stargazerCount ?? 0,
+              forks: node.forkCount ?? 0,
+              homepageUrl: rawHp.length > 0 ? rawHp : null,
+              pushedAt,
+              daysSincePush: daysBetween(pushedAt, nowMs),
+              createdAt,
+              repoAgeDays: createdAt !== undefined ? daysBetween(createdAt, nowMs) : undefined,
+              commitsLast90d: history?.totalCount ?? 0,
+              activeWeeksLast90d: activeWeekSet.size
+            },
+            extPrUserLogins: extractExternalUserLogins(node.pullRequests?.nodes),
+            extIssueUserLogins: extractExternalUserLogins(node.issues?.nodes),
+            commitAuthorLogins
+          })
+        }),
+        { concurrency: 48, discard: true }
+      )
+
+      return ghMap
+    })
+
+    return { fetchRepoMetrics } as const
+  })
+}) {
+  static readonly layerFromProtocol = Layer.effect(this, this.make).pipe(
+    Layer.provide(GitHubAuth.layer)
   )
 
-  return ghMap
-})
-
-/**
- * Resolve a GitHub token and fetch batched repository metrics over GitHub's
- * GraphQL HTTP endpoint.
- */
-export const fetchGitHubRepoMetrics = Effect.fn("fetchGitHubRepoMetrics")(function*(
-  uniqueRepos: ReadonlyArray<string>,
-  nowMs: number,
-  nowIso: string
-) {
-  const ghTokenOpt = yield* resolveGitHubToken()
-  if (Option.isNone(ghTokenOpt) || uniqueRepos.length === 0) {
-    if (Option.isNone(ghTokenOpt)) {
-      yield* Console.log("[stage4] Warning: No GITHUB_TOKEN found; skipping GitHub signals.")
-    }
-    return new Map<string, GitHubRepoBatchEntry>()
-  }
-
-  yield* Console.log(
-    `[stage4] Querying GitHub GraphQL for ${uniqueRepos.length} unique repositories...`
+  static readonly layer = this.layerFromProtocol.pipe(
+    Layer.provide(
+      Layer.merge(
+        GraphQLProtocol.layerHttp({ url: GITHUB_GRAPHQL_URL }),
+        GitHubToken.layer
+      )
+    )
   )
-  const protocol = yield* GraphQLProtocol.makeHttp({ url: GITHUB_GRAPHQL_URL })
-  const services = Context.make(GraphQLProtocol.GraphQLProtocol, protocol).pipe(
-    Context.add(GitHubAuth, makeGitHubAuth(ghTokenOpt.value))
-  )
-  return yield* queryGitHubRepoMetrics(uniqueRepos, nowMs, nowIso).pipe(Effect.provide(services))
-})
+}

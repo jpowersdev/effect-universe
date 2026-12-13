@@ -1,9 +1,11 @@
 import {
   Array,
   Console,
+  Context,
   DateTime,
   Duration,
   Effect,
+  Layer,
   Number,
   Option,
   Order,
@@ -182,402 +184,417 @@ type FetchResult =
   | { readonly ok: true; readonly data: unknown }
   | { readonly ok: false; readonly status: number }
 
-const fetchJsonWithRetry = Effect.fn("fetchJsonWithRetry")(function*(
-  url: string,
-  headers?: Readonly<Record<string, string>>,
-  timeoutMs = 12_000,
-  maxRetries = 2
-): Effect.fn.Return<FetchResult, never, HttpClient.HttpClient> {
-  const client = yield* HttpClient.HttpClient
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    let req = HttpClientRequest.get(url)
-    if (headers !== undefined) {
-      for (const [k, v] of Record.toEntries(headers)) {
-        req = HttpClientRequest.setHeader(req, k, v)
-      }
-    }
-    const res = yield* client
-      .execute(req)
-      .pipe(
-        Effect.timeoutOption(Duration.millis(timeoutMs)),
-        Effect.orElseSucceed((): Option.Option<never> => Option.none())
-      )
-    if (Option.isNone(res)) {
-      if (attempt < maxRetries) {
-        yield* Effect.sleep(Duration.millis(400 * (attempt + 1)))
-        continue
-      }
-      return { ok: false, status: 0 }
-    }
-    const status = res.value.status
-    if (status === 429 || (status >= 500 && status < 600)) {
-      if (attempt < maxRetries) {
-        const retryHeader = res.value.headers["retry-after"]
-        const retryAfterOpt = retryHeader !== undefined ? Number.parse(retryHeader) : Option.none()
-        const waitMs = Option.isSome(retryAfterOpt) && retryAfterOpt.value > 0
-          ? Math.min(10_000, retryAfterOpt.value * 1000)
-          : 1_200 * (attempt + 1)
-        yield* Effect.sleep(Duration.millis(waitMs))
-        continue
-      }
-      return { ok: false, status }
-    }
-    if (status < 200 || status >= 300) {
-      return { ok: false, status }
-    }
-    const data = yield* res.value.json.pipe(Effect.orElseSucceed(() => null))
-    if (data !== null) {
-      return { ok: true, data }
-    }
-    return { ok: false, status }
-  }
-  return { ok: false, status: 0 }
-})
-
-const fetchDecoded = <A>(
-  url: string,
-  schema: Schema.Decoder<A>,
-  headers?: Readonly<Record<string, string>>,
-  timeoutMs = 12_000
-): Effect.Effect<Option.Option<A>, never, HttpClient.HttpClient> =>
-  fetchJsonWithRetry(url, headers, timeoutMs).pipe(
-    Effect.flatMap((res) =>
-      res.ok
-        ? Schema.decodeUnknownEffect(schema)(res.data).pipe(
-          Effect.asSome,
-          Effect.orElseSucceed((): Option.Option<A> => Option.none())
-        )
-        : Effect.succeedNone
-    )
-  )
-
 const compareMinorDate: Order.Order<{ readonly minor: string; readonly date: string }> = (a, b) =>
   String.localeCompare(b.date)(a.date)
 
 const compareVersionTs: Order.Order<{ readonly ver: string; readonly ts: number }> = (a, b) =>
   a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0
 
-/**
- * Fetch the live `effect` release timeline directly from the npm registry.
- */
-export const fetchEffectTimeline = Effect.fn("fetchEffectTimeline")(function*() {
-  const docOpt = yield* fetchDecoded(
-    "https://registry.npmjs.org/effect",
-    NpmTimelineDocSchema,
-    undefined,
-    20_000
-  )
-  if (Option.isNone(docOpt)) {
-    return {
-      latestV4: "4.2.1",
-      latestV3: "3.22.6",
-      v4GaDate: "2026-10-01T00:00:00.000Z",
-      v4BetaStartDate: "2026-02-18T00:00:00.000Z",
-      v3GaDate: "2024-04-16T00:00:00.000Z",
-      v4Minors: [{ minor: "4.0", date: "2026-10-01T00:00:00.000Z" }]
-    } satisfies EffectTimeline
-  }
+export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
+  make: Effect.gen(function*() {
+    const client = yield* HttpClient.HttpClient
 
-  const doc = docOpt.value
-  const distTags = doc["dist-tags"] ?? {}
-  const timeMap = doc.time ?? {}
-  const latestV4 = distTags.latest ?? "4.0.0"
-  const latestV3 = distTags.prev ?? "3.22.0"
-
-  const v4MinorDates = new Map<string, string>()
-  const v4GaDate = timeMap["4.0.0"] ?? "2026-10-01T00:00:00.000Z"
-  const v4BetaStartDate = timeMap["4.0.0-beta.0"] ?? "2026-02-18T00:00:00.000Z"
-  const v3GaDate = timeMap["3.0.0"] ?? "2024-04-16T00:00:00.000Z"
-
-  for (const [ver, iso] of Record.toEntries(timeMap)) {
-    const parsed = semver.parse(ver)
-    if (parsed === null || parsed.prerelease.length > 0) continue
-    if (parsed.major === 4) {
-      const key = `${parsed.major}.${parsed.minor}`
-      const existing = v4MinorDates.get(key)
-      if (existing === undefined || iso < existing) v4MinorDates.set(key, iso)
-    }
-  }
-
-  const v4Minors = Array.sort(
-    Array.map(Array.fromIterable(v4MinorDates.entries()), ([minor, date]) => ({ minor, date })),
-    compareMinorDate
-  )
-
-  return {
-    latestV4,
-    latestV3,
-    v4GaDate,
-    v4BetaStartDate,
-    v3GaDate,
-    v4Minors
-  } satisfies EffectTimeline
-})
-
-/**
- * Multi-channel npm + ecosyste.ms discovery, plus previously known package names
- * from `data/index.json` so packages don't vanish on npm search pagination jitter.
- */
-export const discoverPackageNames = Effect.fn("discoverPackageNames")(function*(
-  knownPackages: ReadonlyArray<string>
-) {
-  const names = new Set<string>()
-  for (const p of knownPackages) {
-    const clean = String.trim(p)
-    if (clean.length > 0 && clean !== "effect" && !String.startsWith("@effect/")(clean)) {
-      names.add(clean)
-    }
-  }
-
-  const queries: ReadonlyArray<{ readonly query: string; readonly max: number }> = [
-    { query: "keywords:effect-ts", max: 5000 },
-    { query: "keywords:effect", max: 5000 },
-    { query: "effect-ts", max: 500 },
-    { query: "effect", max: 1000 }
-  ]
-
-  for (const { max, query } of queries) {
-    for (let from = 0; from < max; from += 250) {
-      const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250&from=${from}`
-      const dataOpt = yield* fetchDecoded(url, NpmSearchResponseSchema)
-      const objs = Option.match(dataOpt, {
-        onNone: () => [],
-        onSome: (d) => d.objects ?? []
-      })
-      if (objs.length === 0) break
-      for (const o of objs) {
-        const n = o.package?.name
-        if (n !== undefined && n.length > 0 && n !== "effect" && !String.startsWith("@effect/")(n)) {
-          names.add(n)
+    const fetchJsonWithRetry = Effect.fn("Npm.fetchJsonWithRetry")(function*(
+      url: string,
+      headers?: Readonly<Record<string, string>>,
+      timeoutMs = 12_000,
+      maxRetries = 2
+    ): Effect.fn.Return<FetchResult> {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        let req = HttpClientRequest.get(url)
+        if (headers !== undefined) {
+          for (const [k, v] of Record.toEntries(headers)) {
+            req = HttpClientRequest.setHeader(req, k, v)
+          }
         }
+        const res = yield* client
+          .execute(req)
+          .pipe(
+            Effect.timeoutOption(Duration.millis(timeoutMs)),
+            Effect.orElseSucceed((): Option.Option<never> => Option.none())
+          )
+        if (Option.isNone(res)) {
+          if (attempt < maxRetries) {
+            yield* Effect.sleep(Duration.millis(400 * (attempt + 1)))
+            continue
+          }
+          return { ok: false, status: 0 }
+        }
+        const status = res.value.status
+        if (status === 429 || (status >= 500 && status < 600)) {
+          if (attempt < maxRetries) {
+            const retryHeader = res.value.headers["retry-after"]
+            const retryAfterOpt = retryHeader !== undefined ? Number.parse(retryHeader) : Option.none()
+            const waitMs = Option.isSome(retryAfterOpt) && retryAfterOpt.value > 0
+              ? Math.min(10_000, retryAfterOpt.value * 1000)
+              : 1_200 * (attempt + 1)
+            yield* Effect.sleep(Duration.millis(waitMs))
+            continue
+          }
+          return { ok: false, status }
+        }
+        if (status < 200 || status >= 300) {
+          return { ok: false, status }
+        }
+        const data = yield* res.value.json.pipe(Effect.orElseSucceed(() => null))
+        if (data !== null) {
+          return { ok: true, data }
+        }
+        return { ok: false, status }
       }
-      if (objs.length < 250) break
-    }
-  }
+      return { ok: false, status: 0 }
+    })
 
-  for (const targetPkg of ["effect", "@effect%2Fplatform"]) {
-    for (let page = 1; page <= 5; page++) {
-      const ecoOpt = yield* fetchDecoded(
-        `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100&page=${page}`,
-        EcosysteMsDependentsSchema
+    const fetchDecoded = <A>(
+      url: string,
+      schema: Schema.Decoder<A>,
+      headers?: Readonly<Record<string, string>>,
+      timeoutMs = 12_000
+    ): Effect.Effect<Option.Option<A>> =>
+      fetchJsonWithRetry(url, headers, timeoutMs).pipe(
+        Effect.flatMap((res) =>
+          res.ok
+            ? Schema.decodeUnknownEffect(schema)(res.data).pipe(
+              Effect.asSome,
+              Effect.orElseSucceed((): Option.Option<A> => Option.none())
+            )
+            : Effect.succeedNone
+        )
       )
-      if (Option.isNone(ecoOpt) || ecoOpt.value.length === 0) break
-      for (const item of ecoOpt.value) {
-        const n = item.name
-        if (n !== undefined && n.length > 0 && n !== "effect" && !String.startsWith("@effect/")(n)) {
-          names.add(n)
+
+    /**
+     * Fetch the live `effect` release timeline directly from the npm registry.
+     */
+    const fetchEffectTimeline = Effect.fn("Npm.fetchEffectTimeline")(function*(): Effect.fn.Return<EffectTimeline> {
+      const docOpt = yield* fetchDecoded(
+        "https://registry.npmjs.org/effect",
+        NpmTimelineDocSchema,
+        undefined,
+        20_000
+      )
+      if (Option.isNone(docOpt)) {
+        return {
+          latestV4: "4.2.1",
+          latestV3: "3.22.6",
+          v4GaDate: "2026-10-01T00:00:00.000Z",
+          v4BetaStartDate: "2026-02-18T00:00:00.000Z",
+          v3GaDate: "2024-04-16T00:00:00.000Z",
+          v4Minors: [{ minor: "4.0", date: "2026-10-01T00:00:00.000Z" }]
+        } satisfies EffectTimeline
+      }
+
+      const doc = docOpt.value
+      const distTags = doc["dist-tags"] ?? {}
+      const timeMap = doc.time ?? {}
+      const latestV4 = distTags.latest ?? "4.0.0"
+      const latestV3 = distTags.prev ?? "3.22.0"
+
+      const v4MinorDates = new Map<string, string>()
+      const v4GaDate = timeMap["4.0.0"] ?? "2026-10-01T00:00:00.000Z"
+      const v4BetaStartDate = timeMap["4.0.0-beta.0"] ?? "2026-02-18T00:00:00.000Z"
+      const v3GaDate = timeMap["3.0.0"] ?? "2024-04-16T00:00:00.000Z"
+
+      for (const [ver, iso] of Record.toEntries(timeMap)) {
+        const parsed = semver.parse(ver)
+        if (parsed === null || parsed.prerelease.length > 0) continue
+        if (parsed.major === 4) {
+          const key = `${parsed.major}.${parsed.minor}`
+          const existing = v4MinorDates.get(key)
+          if (existing === undefined || iso < existing) v4MinorDates.set(key, iso)
         }
       }
-      if (ecoOpt.value.length < 100) break
-    }
-  }
 
-  yield* Console.log(
-    `[discover] Found ${names.size} unique candidate packages (incl. ${knownPackages.length} previously known)`
-  )
-  return Array.fromIterable(names)
-})
+      const v4Minors = Array.sort(
+        Array.map(Array.fromIterable(v4MinorDates.entries()), ([minor, date]) => ({ minor, date })),
+        compareMinorDate
+      )
 
-/**
- * Fast `/latest` manifest check with a 404 fallback to the abbreviated packument
- * for beta-only packages that lack a `latest` dist-tag.
- */
-export const fetchLatestManifest = Effect.fn("fetchLatestManifest")(function*(
-  name: string
-): Effect.fn.Return<LatestManifestResult, never, HttpClient.HttpClient> {
-  const res = yield* fetchJsonWithRetry(`https://registry.npmjs.org/${name}/latest`)
-  let docOpt: Option.Option<NpmVersionDoc> = Option.none()
-  if (res.ok) {
-    docOpt = yield* Schema.decodeUnknownEffect(NpmVersionDocSchema)(res.data).pipe(
-      Effect.asSome,
-      Effect.orElseSucceed((): Option.Option<NpmVersionDoc> => Option.none())
-    )
-  } else if (res.status === 404) {
-    const abbrOpt = yield* fetchDecoded(
-      `https://registry.npmjs.org/${name}`,
-      NpmPackumentSchema,
-      { Accept: "application/vnd.npm.install-v1+json" }
-    )
-    if (Option.isSome(abbrOpt)) {
-      const abbr = abbrOpt.value
-      const tags = abbr["dist-tags"] ?? {}
-      const versions = abbr.versions ?? {}
-      const fallbackVer = tags.latest ??
+      return {
+        latestV4,
+        latestV3,
+        v4GaDate,
+        v4BetaStartDate,
+        v3GaDate,
+        v4Minors
+      } satisfies EffectTimeline
+    })
+
+    /**
+     * Multi-channel npm + ecosyste.ms discovery, plus previously known package names
+     * from `data/index.json` so packages don't vanish on npm search pagination jitter.
+     */
+    const discoverPackageNames = Effect.fn("Npm.discoverPackageNames")(function*(
+      knownPackages: ReadonlyArray<string>
+    ): Effect.fn.Return<ReadonlyArray<string>> {
+      const names = new Set<string>()
+      for (const p of knownPackages) {
+        const clean = String.trim(p)
+        if (clean.length > 0 && clean !== "effect" && !String.startsWith("@effect/")(clean)) {
+          names.add(clean)
+        }
+      }
+
+      const queries: ReadonlyArray<{ readonly query: string; readonly max: number }> = [
+        { query: "keywords:effect-ts", max: 5000 },
+        { query: "keywords:effect", max: 5000 },
+        { query: "effect-ts", max: 500 },
+        { query: "effect", max: 1000 }
+      ]
+
+      for (const { max, query } of queries) {
+        for (let from = 0; from < max; from += 250) {
+          const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250&from=${from}`
+          const dataOpt = yield* fetchDecoded(url, NpmSearchResponseSchema)
+          const objs = Option.match(dataOpt, {
+            onNone: () => [],
+            onSome: (d) => d.objects ?? []
+          })
+          if (objs.length === 0) break
+          for (const o of objs) {
+            const n = o.package?.name
+            if (n !== undefined && n.length > 0 && n !== "effect" && !String.startsWith("@effect/")(n)) {
+              names.add(n)
+            }
+          }
+          if (objs.length < 250) break
+        }
+      }
+
+      for (const targetPkg of ["effect", "@effect%2Fplatform"]) {
+        for (let page = 1; page <= 5; page++) {
+          const ecoOpt = yield* fetchDecoded(
+            `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100&page=${page}`,
+            EcosysteMsDependentsSchema
+          )
+          if (Option.isNone(ecoOpt) || ecoOpt.value.length === 0) break
+          for (const item of ecoOpt.value) {
+            const n = item.name
+            if (n !== undefined && n.length > 0 && n !== "effect" && !String.startsWith("@effect/")(n)) {
+              names.add(n)
+            }
+          }
+          if (ecoOpt.value.length < 100) break
+        }
+      }
+
+      yield* Console.log(
+        `[discover] Found ${names.size} unique candidate packages (incl. ${knownPackages.length} previously known)`
+      )
+      return Array.fromIterable(names)
+    })
+
+    /**
+     * Fast `/latest` manifest check with a 404 fallback to the abbreviated packument
+     * for beta-only packages that lack a `latest` dist-tag.
+     */
+    const fetchLatestManifest = Effect.fn("Npm.fetchLatestManifest")(function*(
+      name: string
+    ): Effect.fn.Return<LatestManifestResult> {
+      const res = yield* fetchJsonWithRetry(`https://registry.npmjs.org/${name}/latest`)
+      let docOpt: Option.Option<NpmVersionDoc> = Option.none()
+      if (res.ok) {
+        docOpt = yield* Schema.decodeUnknownEffect(NpmVersionDocSchema)(res.data).pipe(
+          Effect.asSome,
+          Effect.orElseSucceed((): Option.Option<NpmVersionDoc> => Option.none())
+        )
+      } else if (res.status === 404) {
+        const abbrOpt = yield* fetchDecoded(
+          `https://registry.npmjs.org/${name}`,
+          NpmPackumentSchema,
+          { Accept: "application/vnd.npm.install-v1+json" }
+        )
+        if (Option.isSome(abbrOpt)) {
+          const abbr = abbrOpt.value
+          const tags = abbr["dist-tags"] ?? {}
+          const versions = abbr.versions ?? {}
+          const fallbackVer = tags.latest ??
+            tags.beta ??
+            tags.next ??
+            Option.getOrUndefined(Array.last(Record.keys(versions)))
+          if (fallbackVer !== undefined) {
+            docOpt = Option.fromNullishOr(versions[fallbackVer])
+          }
+        }
+      }
+      return {
+        ok: res.ok,
+        status: res.ok ? 200 : res.status,
+        doc: docOpt
+      }
+    })
+
+    /**
+     * Polite full packument hydration (release cadence, provenance, metadata, publishers/maintainers).
+     */
+    const fetchHydratedPackument = Effect.fn("Npm.fetchHydratedPackument")(function*(
+      name: string,
+      nowMs: number,
+      nowIso: string
+    ): Effect.fn.Return<Option.Option<HydratedNpmPackage>> {
+      yield* Effect.sleep(Duration.millis(40))
+      const docOpt = yield* fetchDecoded(
+        `https://registry.npmjs.org/${name}`,
+        NpmPackumentSchema,
+        undefined,
+        15_000
+      )
+      if (Option.isNone(docOpt)) return Option.none()
+      const doc = docOpt.value
+
+      const tags = doc["dist-tags"] ?? {}
+      const versions = doc.versions ?? {}
+      const latestVer = tags.latest ??
         tags.beta ??
         tags.next ??
         Option.getOrUndefined(Array.last(Record.keys(versions)))
-      if (fallbackVer !== undefined) {
-        docOpt = Option.fromNullishOr(versions[fallbackVer])
+      if (latestVer === undefined) return Option.none()
+      const v = versions[latestVer]
+      if (v === undefined) return Option.none()
+
+      const cutoff90d = nowMs - 90 * MS_PER_DAY
+      const cutoff180d = nowMs - 180 * MS_PER_DAY
+      const times = doc.time ?? {}
+      const allWeeks = new Set<number>()
+      const weeks90 = new Set<number>()
+      const allMonths = new Set<string>()
+      const months180 = new Set<string>()
+      const versionTimestamps: Array<{ readonly ver: string; readonly ts: number }> = []
+
+      for (const [k, iso] of Record.toEntries(times)) {
+        if (k === "created" || k === "modified") continue
+        const ts = parseEpochMillis(iso)
+        if (ts === null) continue
+        versionTimestamps.push({ ver: k, ts })
+        const wk = Math.floor(ts / MS_PER_WEEK)
+        const mo = formatYearMonth(ts)
+        allWeeks.add(wk)
+        allMonths.add(mo)
+        if (ts >= cutoff180d) months180.add(mo)
+        if (ts >= cutoff90d) weeks90.add(wk)
       }
-    }
-  }
-  return {
-    ok: res.ok,
-    status: res.ok ? 200 : res.status,
-    doc: docOpt
-  }
-})
 
-/**
- * Polite full packument hydration (release cadence, provenance, metadata, publishers/maintainers).
- */
-export const fetchHydratedPackument = Effect.fn("fetchHydratedPackument")(function*(
-  name: string,
-  nowMs: number,
-  nowIso: string
-): Effect.fn.Return<Option.Option<HydratedNpmPackage>, never, HttpClient.HttpClient> {
-  yield* Effect.sleep(Duration.millis(40))
-  const docOpt = yield* fetchDecoded(
-    `https://registry.npmjs.org/${name}`,
-    NpmPackumentSchema,
-    undefined,
-    15_000
-  )
-  if (Option.isNone(docOpt)) return Option.none()
-  const doc = docOpt.value
-
-  const tags = doc["dist-tags"] ?? {}
-  const versions = doc.versions ?? {}
-  const latestVer = tags.latest ??
-    tags.beta ??
-    tags.next ??
-    Option.getOrUndefined(Array.last(Record.keys(versions)))
-  if (latestVer === undefined) return Option.none()
-  const v = versions[latestVer]
-  if (v === undefined) return Option.none()
-
-  const cutoff90d = nowMs - 90 * MS_PER_DAY
-  const cutoff180d = nowMs - 180 * MS_PER_DAY
-  const times = doc.time ?? {}
-  const allWeeks = new Set<number>()
-  const weeks90 = new Set<number>()
-  const allMonths = new Set<string>()
-  const months180 = new Set<string>()
-  const versionTimestamps: Array<{ readonly ver: string; readonly ts: number }> = []
-
-  for (const [k, iso] of Record.toEntries(times)) {
-    if (k === "created" || k === "modified") continue
-    const ts = parseEpochMillis(iso)
-    if (ts === null) continue
-    versionTimestamps.push({ ver: k, ts })
-    const wk = Math.floor(ts / MS_PER_WEEK)
-    const mo = formatYearMonth(ts)
-    allWeeks.add(wk)
-    allMonths.add(mo)
-    if (ts >= cutoff180d) months180.add(mo)
-    if (ts >= cutoff90d) weeks90.add(wk)
-  }
-
-  const sortedVersions = Array.sort(versionTimestamps, compareVersionTs)
-  const earlyPublishers: Array<string> = []
-  for (const { ver } of Array.take(sortedVersions, 5)) {
-    const verDoc = versions[ver]
-    if (verDoc === undefined) continue
-    const pubName = verDoc.npmUser?.name !== undefined ? String.trim(verDoc.npmUser.name) : ""
-    if (pubName.length > 0) {
-      earlyPublishers.push(pubName)
-    }
-  }
-
-  const rawMaintainers = Array.filterMap(doc.maintainers ?? [], (m) => {
-    const raw = typeof m === "string" ? m : m.name ?? ""
-    const clean = String.trim(raw)
-    return clean.length > 0 ? Result.succeed(clean) : Result.failVoid
-  })
-
-  const homepage = v.homepage ?? null
-  const repositoryUrl = getRepoUrl(v.repository)
-  const hasProvenance = v.dist?.attestations?.provenance !== undefined
-  const allDepNames = [
-    ...Record.keys(v.dependencies ?? {}),
-    ...Record.keys(v.peerDependencies ?? {}),
-    ...Record.keys(v.optionalDependencies ?? {})
-  ]
-  const npmDeprecated = typeof v.deprecated === "string"
-    ? v.deprecated.length > 0
-    : v.deprecated === true
-
-  return Option.some({
-    name,
-    latestVersion: latestVer,
-    latestDoc: v,
-    description: v.description ?? "",
-    keywords: Array.map(v.keywords ?? [], (k) => globalThis.String(k)),
-    latestPublishedAt: times[latestVer] ?? times.modified ?? times.created ?? nowIso,
-    createdAt: times.created ?? times[latestVer] ?? nowIso,
-    versionCount: sortedVersions.length > 0 ? sortedVersions.length : Record.keys(versions).length,
-    npmDeprecated,
-    hasProvenance,
-    releaseWeeksLast90d: Math.min(13, weeks90.size),
-    totalReleaseWeeks: allWeeks.size,
-    releaseMonthsLast180d: Math.min(6, months180.size),
-    totalReleaseMonths: allMonths.size,
-    homepage,
-    repositoryUrl,
-    license: getLicenseString(v.license),
-    earlyPublishers,
-    rawMaintainers,
-    allDepNames
-  })
-})
-
-/**
- * Fetch last-week download counts (bulk endpoint for unscoped packages, polite
- * per-package requests with prior fallback for scoped packages).
- */
-export const fetchWeeklyDownloads = Effect.fn("fetchWeeklyDownloads")(function*(
-  packageNames: ReadonlyArray<string>,
-  fallbackDownloads: ReadonlyMap<string, number | null>
-) {
-  yield* Console.log(`[stage3] Fetching weekly downloads for ${packageNames.length} packages...`)
-  const downloads = new Map<string, number | null>()
-  const unscoped = Array.filter(packageNames, (n) => !String.startsWith("@")(n))
-  const scoped = Array.filter(packageNames, (n) => String.startsWith("@")(n))
-
-  for (const chunk of Array.chunksOf(unscoped, 100)) {
-    const joined = Array.join(chunk, ",")
-    if (chunk.length === 1) {
-      const singleOpt = yield* fetchDecoded(
-        `https://api.npmjs.org/downloads/point/last-week/${joined}`,
-        NpmSingleDownloadSchema
-      )
-      const pkgName = Option.getOrUndefined(Array.head(chunk))
-      if (pkgName !== undefined && Option.isSome(singleOpt)) {
-        downloads.set(pkgName, singleOpt.value.downloads ?? 0)
-      }
-    } else {
-      const bulkOpt = yield* fetchDecoded(
-        `https://api.npmjs.org/downloads/point/last-week/${joined}`,
-        NpmBulkDownloadSchema
-      )
-      if (Option.isSome(bulkOpt)) {
-        for (const pkg of chunk) {
-          downloads.set(pkg, bulkOpt.value[pkg]?.downloads ?? 0)
+      const sortedVersions = Array.sort(versionTimestamps, compareVersionTs)
+      const earlyPublishers: Array<string> = []
+      for (const { ver } of Array.take(sortedVersions, 5)) {
+        const verDoc = versions[ver]
+        if (verDoc === undefined) continue
+        const pubName = verDoc.npmUser?.name !== undefined ? String.trim(verDoc.npmUser.name) : ""
+        if (pubName.length > 0) {
+          earlyPublishers.push(pubName)
         }
       }
-    }
-  }
 
-  yield* Effect.forEach(
-    scoped,
-    Effect.fn("fetchScopedDownload")(function*(pkg: string) {
-      yield* Effect.sleep(Duration.millis(90))
-      const res = yield* fetchJsonWithRetry(
-        `https://api.npmjs.org/downloads/point/last-week/${pkg}`
-      )
-      if (res.ok) {
-        const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
-          Effect.orElseSucceed(() => ({ downloads: 0 }))
-        )
-        downloads.set(pkg, decoded.downloads ?? 0)
-      } else if (res.status === 404) {
-        downloads.set(pkg, 0)
-      } else {
-        downloads.set(pkg, fallbackDownloads.get(pkg) ?? null)
+      const rawMaintainers = Array.filterMap(doc.maintainers ?? [], (m) => {
+        const raw = typeof m === "string" ? m : m.name ?? ""
+        const clean = String.trim(raw)
+        return clean.length > 0 ? Result.succeed(clean) : Result.failVoid
+      })
+
+      const homepage = v.homepage ?? null
+      const repositoryUrl = getRepoUrl(v.repository)
+      const hasProvenance = v.dist?.attestations?.provenance !== undefined
+      const allDepNames = [
+        ...Record.keys(v.dependencies ?? {}),
+        ...Record.keys(v.peerDependencies ?? {}),
+        ...Record.keys(v.optionalDependencies ?? {})
+      ]
+      const npmDeprecated = typeof v.deprecated === "string"
+        ? v.deprecated.length > 0
+        : v.deprecated === true
+
+      return Option.some({
+        name,
+        latestVersion: latestVer,
+        latestDoc: v,
+        description: v.description ?? "",
+        keywords: Array.map(v.keywords ?? [], (k) => globalThis.String(k)),
+        latestPublishedAt: times[latestVer] ?? times.modified ?? times.created ?? nowIso,
+        createdAt: times.created ?? times[latestVer] ?? nowIso,
+        versionCount: sortedVersions.length > 0 ? sortedVersions.length : Record.keys(versions).length,
+        npmDeprecated,
+        hasProvenance,
+        releaseWeeksLast90d: Math.min(13, weeks90.size),
+        totalReleaseWeeks: allWeeks.size,
+        releaseMonthsLast180d: Math.min(6, months180.size),
+        totalReleaseMonths: allMonths.size,
+        homepage,
+        repositoryUrl,
+        license: getLicenseString(v.license),
+        earlyPublishers,
+        rawMaintainers,
+        allDepNames
+      })
+    })
+
+    /**
+     * Fetch last-week download counts (bulk endpoint for unscoped packages, polite
+     * per-package requests with prior fallback for scoped packages).
+     */
+    const fetchWeeklyDownloads = Effect.fn("Npm.fetchWeeklyDownloads")(function*(
+      packageNames: ReadonlyArray<string>,
+      fallbackDownloads: ReadonlyMap<string, number | null>
+    ): Effect.fn.Return<ReadonlyMap<string, number | null>> {
+      yield* Console.log(`[stage3] Fetching weekly downloads for ${packageNames.length} packages...`)
+      const downloads = new Map<string, number | null>()
+      const unscoped = Array.filter(packageNames, (n) => !String.startsWith("@")(n))
+      const scoped = Array.filter(packageNames, (n) => String.startsWith("@")(n))
+
+      for (const chunk of Array.chunksOf(unscoped, 100)) {
+        const joined = Array.join(chunk, ",")
+        if (chunk.length === 1) {
+          const singleOpt = yield* fetchDecoded(
+            `https://api.npmjs.org/downloads/point/last-week/${joined}`,
+            NpmSingleDownloadSchema
+          )
+          const pkgName = Option.getOrUndefined(Array.head(chunk))
+          if (pkgName !== undefined && Option.isSome(singleOpt)) {
+            downloads.set(pkgName, singleOpt.value.downloads ?? 0)
+          }
+        } else {
+          const bulkOpt = yield* fetchDecoded(
+            `https://api.npmjs.org/downloads/point/last-week/${joined}`,
+            NpmBulkDownloadSchema
+          )
+          if (Option.isSome(bulkOpt)) {
+            for (const pkg of chunk) {
+              downloads.set(pkg, bulkOpt.value[pkg]?.downloads ?? 0)
+            }
+          }
+        }
       }
-    }),
-    { concurrency: 3, discard: true }
-  )
 
-  return downloads
-})
+      yield* Effect.forEach(
+        scoped,
+        Effect.fn("Npm.fetchScopedDownload")(function*(pkg: string) {
+          yield* Effect.sleep(Duration.millis(90))
+          const res = yield* fetchJsonWithRetry(
+            `https://api.npmjs.org/downloads/point/last-week/${pkg}`
+          )
+          if (res.ok) {
+            const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
+              Effect.orElseSucceed(() => ({ downloads: 0 }))
+            )
+            downloads.set(pkg, decoded.downloads ?? 0)
+          } else if (res.status === 404) {
+            downloads.set(pkg, 0)
+          } else {
+            downloads.set(pkg, fallbackDownloads.get(pkg) ?? null)
+          }
+        }),
+        { concurrency: 3, discard: true }
+      )
+
+      return downloads
+    })
+
+    return {
+      fetchEffectTimeline,
+      discoverPackageNames,
+      fetchLatestManifest,
+      fetchHydratedPackument,
+      fetchWeeklyDownloads
+    } as const
+  })
+}) {
+  static readonly layer = Layer.effect(this, this.make)
+}

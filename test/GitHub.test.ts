@@ -1,8 +1,8 @@
 /* oxlint-disable effecttsgo/experimental-api-usage */
 import { describe, expect, test } from "bun:test"
-import { Context, Effect, Option, Record, Schema, Stream, String } from "effect"
+import { Effect, Layer, Option, Record, Schema, Stream, String } from "effect"
 import { GraphQLProtocol } from "effect/graphql"
-import { extractGithubRepo, GitHubAuth, makeGitHubAuth, queryGitHubRepoMetrics } from "../src/GitHub.ts"
+import { extractGithubRepo, GitHub, GitHubToken } from "../src/GitHub.ts"
 
 const StringVarsSchema = Schema.Record(Schema.String, Schema.String)
 
@@ -13,11 +13,11 @@ describe("extractGithubRepo", () => {
   })
 })
 
-describe("queryGitHubRepoMetrics", () => {
+describe("GitHub service", () => {
   test("batches concurrent repo queries via aliased GraphQL, sets auth headers, and isolates per-repo errors", () => {
     const requests: Array<GraphQLProtocol.GraphQLRequest> = []
 
-    const scriptedProtocol = GraphQLProtocol.GraphQLProtocol.of({
+    const ScriptedProtocol = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
       execute: Effect.fn("scriptedExecute")(function*(request) {
         requests.push(request)
         const vars = yield* Schema.decodeUnknownEffect(StringVarsSchema)(request.variables).pipe(
@@ -81,18 +81,24 @@ describe("queryGitHubRepoMetrics", () => {
       subscribe: () => Stream.empty
     })
 
-    const nowIso = "2026-12-12T00:00:00.000Z"
-    const nowMs = Date.parse(nowIso)
-    const services = Context.make(GraphQLProtocol.GraphQLProtocol, scriptedProtocol).pipe(
-      Context.add(GitHubAuth, makeGitHubAuth("test-token"))
+    const StubToken = Layer.succeed(GitHubToken, {
+      get: Effect.succeedSome("test-token")
+    })
+
+    const TestGitHubLayer = GitHub.layerFromProtocol.pipe(
+      Layer.provide(Layer.merge(ScriptedProtocol, StubToken))
     )
 
+    const nowIso = "2026-12-12T00:00:00.000Z"
+    const nowMs = Date.parse(nowIso)
+
     const program = Effect.gen(function*() {
-      const result = yield* queryGitHubRepoMetrics(
+      const github = yield* GitHub
+      const result = yield* github.fetchRepoMetrics(
         ["acme/effect-a", "acme/missing", "acme/effect-b"],
         nowMs,
         nowIso
-      ).pipe(Effect.provide(services))
+      )
 
       // All 3 repos batched into a single aliased GraphQL call
       expect(requests.length).toBe(1)
@@ -112,6 +118,36 @@ describe("queryGitHubRepoMetrics", () => {
       expect(result.get("acme/effect-b")?.metrics.repo).toBe("acme/effect-b")
     })
 
-    return Effect.runPromise(program)
+    return Effect.runPromise(program.pipe(Effect.provide(TestGitHubLayer)))
+  })
+
+  test("skips GraphQL calls cleanly when no GitHub token is available", () => {
+    let executed = 0
+    const ScriptedProtocol = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
+      execute: () => {
+        executed += 1
+        return Effect.succeed({ body: { data: {} } })
+      },
+      subscribe: () => Stream.empty
+    })
+    const EmptyToken = Layer.succeed(GitHubToken, {
+      get: Effect.succeedNone
+    })
+    const TestGitHubLayer = GitHub.layerFromProtocol.pipe(
+      Layer.provide(Layer.merge(ScriptedProtocol, EmptyToken))
+    )
+
+    const program = Effect.gen(function*() {
+      const github = yield* GitHub
+      const result = yield* github.fetchRepoMetrics(
+        ["acme/effect-a"],
+        Date.parse("2026-12-12T00:00:00.000Z"),
+        "2026-12-12T00:00:00.000Z"
+      )
+      expect(result.size).toBe(0)
+      expect(executed).toBe(0)
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(TestGitHubLayer)))
   })
 })

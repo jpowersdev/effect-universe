@@ -2,8 +2,10 @@ import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Array, Console, Effect, FileSystem, Layer, Number, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { classifyRepositories, loadTopicsCache } from "./Classifier.ts"
+import { GitHub } from "./GitHub.ts"
 import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGithubOutputs } from "./Guard.ts"
 import { collectIndexDocument, type IndexDocument, IndexDocumentSchema } from "./Indexer.ts"
+import { Npm } from "./Npm.ts"
 import { renderArtifacts } from "./Renderer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
 
@@ -233,7 +235,10 @@ const rootCmd = Command.make("effect-universe").pipe(
   Command.withSubcommands([updateCmd, classifyCmd, renderCmd, guardCmd])
 )
 
-const MainLayer = Layer.mergeAll(BunServices.layer, BunHttpClient.layer)
+const BaseLayer = Layer.mergeAll(BunServices.layer, BunHttpClient.layer)
+const MainLayer = Layer.mergeAll(Npm.layer, GitHub.layer).pipe(
+  Layer.provideMerge(BaseLayer)
+)
 
 Command.run(rootCmd, { version: "0.1.0" }).pipe(
   Effect.provide(MainLayer),

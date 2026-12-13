@@ -20,15 +20,8 @@ import {
   parseEpochMillis,
   resolveFirstHumanPublisher
 } from "./Analysis.ts"
-import { extractGithubRepo, fetchGitHubRepoMetrics, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
-import {
-  discoverPackageNames,
-  fetchEffectTimeline,
-  fetchHydratedPackument,
-  fetchLatestManifest,
-  fetchWeeklyDownloads,
-  type HydratedNpmPackage
-} from "./Npm.ts"
+import { extractGithubRepo, GitHub, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
+import { type HydratedNpmPackage, Npm } from "./Npm.ts"
 
 export const IndexedPackageSchema = Schema.Struct({
   name: Schema.String,
@@ -97,10 +90,12 @@ interface AnalyzedHydratedPackage {
 export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(options: {
   readonly previousDoc?: IndexDocument | null
 }) {
+  const npm = yield* Npm
+  const github = yield* GitHub
   const nowDt = yield* DateTime.now
   const nowMs = DateTime.toEpochMillis(nowDt)
   const nowIso = DateTime.formatIso(nowDt)
-  const timeline = yield* fetchEffectTimeline()
+  const timeline = yield* npm.fetchEffectTimeline()
   yield* Console.log(
     `[timeline] effect latest v4=${timeline.latestV4}, v3=${timeline.latestV3}`
   )
@@ -108,7 +103,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   const prevByName = new Map<string, IndexedPackage>(
     Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p] as const)
   )
-  const candidates = yield* discoverPackageNames(Array.fromIterable(prevByName.keys()))
+  const candidates = yield* npm.discoverPackageNames(Array.fromIterable(prevByName.keys()))
 
   // Stage 1: fast /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
   yield* Console.log(`[stage1] Checking /latest manifests for ${candidates.length} candidates...`)
@@ -116,7 +111,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   yield* Effect.forEach(
     candidates,
     Effect.fn("stage1Check")(function*(name: string) {
-      const res = yield* fetchLatestManifest(name)
+      const res = yield* npm.fetchLatestManifest(name)
       if (Option.isNone(res.doc)) {
         if (!res.ok && res.status !== 404 && prevByName.has(name)) {
           matchedNames.push(name)
@@ -138,20 +133,20 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   yield* Effect.forEach(
     matchedNames,
     Effect.fn("stage2Hydrate")(function*(name: string) {
-      const pkgOpt = yield* fetchHydratedPackument(name, nowMs, nowIso)
+      const pkgOpt = yield* npm.fetchHydratedPackument(name, nowMs, nowIso)
       if (Option.isNone(pkgOpt)) return
-      const npm = pkgOpt.value
-      const { effectDepKind, effectRange, role } = classifyDepAndRole(npm.latestDoc)
+      const hydratedNpm = pkgOpt.value
+      const { effectDepKind, effectRange, role } = classifyDepAndRole(hydratedNpm.latestDoc)
       if (role !== "built_for_effect" && role !== "effect_tooling") return
 
       hydrated.push({
-        npm,
+        npm: hydratedNpm,
         role,
         effectDepKind,
         effectRange,
-        githubRepo: extractGithubRepo(npm.repositoryUrl, npm.homepage),
-        npmCreator: resolveFirstHumanPublisher(npm.earlyPublishers),
-        npmMaintainers: filterHumanLogins(npm.rawMaintainers)
+        githubRepo: extractGithubRepo(hydratedNpm.repositoryUrl, hydratedNpm.homepage),
+        npmCreator: resolveFirstHumanPublisher(hydratedNpm.earlyPublishers),
+        npmMaintainers: filterHumanLogins(hydratedNpm.rawMaintainers)
       })
     }),
     { concurrency: 5, discard: true }
@@ -161,7 +156,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   const fallbackDownloads = new Map<string, number | null>(
     Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p.weeklyDownloads] as const)
   )
-  const downloads = yield* fetchWeeklyDownloads(
+  const downloads = yield* npm.fetchWeeklyDownloads(
     Array.map(hydrated, (h) => h.npm.name),
     fallbackDownloads
   )
@@ -173,7 +168,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       (h) => h.githubRepo !== null ? Result.succeed(String.toLowerCase(h.githubRepo)) : Result.failVoid
     )
   )
-  const ghMap = yield* fetchGitHubRepoMetrics(uniqueRepos, nowMs, nowIso)
+  const ghMap = yield* github.fetchRepoMetrics(uniqueRepos, nowMs, nowIso)
 
   // Build IndexedPackage records + intra-ecosystem dependents
   const v4GaMs = parseEpochMillis(timeline.v4GaDate)
@@ -203,7 +198,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       npmMaintainers: h.npmMaintainers
     })
 
-    let github: GitHubRepoMetrics | null = null
+    let githubMetrics: GitHubRepoMetrics | null = null
     if (ghEntry !== undefined && !repoOwnershipMismatch) {
       const excluded = new Set<string>(
         Array.filter(
@@ -216,7 +211,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
           (s) => s.length > 0
         )
       )
-      github = {
+      githubMetrics = {
         ...ghEntry.metrics,
         externalPrContributors: countExternalHumanContributors(ghEntry.extPrUserLogins, excluded),
         externalIssueAuthors: countExternalHumanContributors(ghEntry.extIssueUserLogins, excluded)
@@ -234,7 +229,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     const vt = detectEffectTarget(h.effectRange, h.npm.latestPublishedAt, timeline)
     const ageDays = daysBetween(h.npm.createdAt, nowMs)
     const daysSincePublish = daysBetween(h.npm.latestPublishedAt, nowMs)
-    const healthInfo = classifyHealth(h.npm.npmDeprecated, vt.target, daysSincePublish, github)
+    const healthInfo = classifyHealth(h.npm.npmDeprecated, vt.target, daysSincePublish, githubMetrics)
     const createdMs = parseEpochMillis(h.npm.createdAt)
     const survivedV4Migration = createdMs !== null &&
       v4GaMs !== null &&
@@ -274,7 +269,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       repositoryUrl: h.npm.repositoryUrl,
       license: h.npm.license,
       authorKey,
-      github
+      github: githubMetrics
     }
     return { pkg, allDepNames: h.npm.allDepNames, identities }
   })
