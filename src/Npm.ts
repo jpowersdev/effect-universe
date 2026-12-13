@@ -1,13 +1,12 @@
+/* oxlint-disable effecttsgo/experimental-api-usage */
 import {
   Array,
-  Clock,
   Console,
   Context,
   DateTime,
   Duration,
   Effect,
   Layer,
-  Number,
   Option,
   Order,
   Record,
@@ -16,6 +15,7 @@ import {
   String
 } from "effect"
 import { HttpClient, HttpClientRequest } from "effect/http"
+import { RateLimiter } from "effect/persistence"
 import semver from "semver"
 
 const MS_PER_DAY = 86_400_000
@@ -208,10 +208,12 @@ const compareMinorDate: Order.Order<{ readonly minor: string; readonly date: str
 const compareVersionTs: Order.Order<{ readonly ver: string; readonly ts: number }> = (a, b) =>
   a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0
 
-const getRateLimitHost = (url: string): string | null => {
-  if (String.includes("registry.npmjs.org")(url)) return "registry.npmjs.org"
-  if (String.includes("api.npmjs.org")(url)) return "api.npmjs.org"
-  return null
+const resolveHostKey = (req: HttpClientRequest.HttpClientRequest): string => {
+  try {
+    return new URL(req.url).host
+  } catch {
+    return "npm"
+  }
 }
 
 const defaultSelectVersion: PackumentVersionSelector = ({ distTags, versions }) => {
@@ -232,38 +234,38 @@ const defaultSelectVersion: PackumentVersionSelector = ({ distTags, versions }) 
 
 export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
   make: Effect.gen(function*() {
-    const client = yield* HttpClient.HttpClient
-    const cooldownUntilByHost = new Map<string, number>()
-    const nextSlotByHost = new Map<string, number>()
-    const minIntervalByHost = new Map<string, number>([
-      ["registry.npmjs.org", 200],
-      ["api.npmjs.org", 300]
-    ])
-
-    const waitForHostSlot = Effect.fn("Npm.waitForHostSlot")(function*(host: string) {
-      const nowMs = yield* Clock.currentTimeMillis
-      const cooldownUntil = cooldownUntilByHost.get(host) ?? 0
-      const nextSlot = nextSlotByHost.get(host) ?? 0
-      const interval = minIntervalByHost.get(host) ?? 0
-      const scheduled = Math.max(nowMs, cooldownUntil, nextSlot)
-      nextSlotByHost.set(host, scheduled + interval)
-      if (scheduled > nowMs) {
-        yield* Effect.sleep(Duration.millis(scheduled - nowMs))
-      }
-    })
+    const baseClient = yield* HttpClient.HttpClient
+    const limiter = yield* RateLimiter.RateLimiter
+    const client = baseClient.pipe(
+      HttpClient.transform((effect) =>
+        effect.pipe(
+          Effect.timeoutOption(Duration.seconds(15)),
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.fail("timeout" as const),
+              onSome: Effect.succeed
+            })
+          )
+        )
+      ),
+      HttpClient.withRateLimiter({
+        limiter,
+        key: resolveHostKey,
+        algorithm: "token-bucket",
+        limit: 3,
+        window: "1 second",
+        times: 3,
+        failsWith: "HttpClientError"
+      })
+    )
 
     const fetchJsonWithRetry = Effect.fn("Npm.fetchJsonWithRetry")(function*(
       url: string,
       headers?: Readonly<Record<string, string>>,
       timeoutMs = 12_000,
-      maxRetries = 2,
-      maxRetryWaitMs = 10_000
+      maxRetries = 2
     ): Effect.fn.Return<FetchResult> {
-      const rateLimitHost = getRateLimitHost(url)
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        if (rateLimitHost !== null) {
-          yield* waitForHostSlot(rateLimitHost)
-        }
         let req = HttpClientRequest.get(url)
         if (headers !== undefined) {
           for (const [k, v] of Record.toEntries(headers)) {
@@ -273,8 +275,8 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         const res = yield* client
           .execute(req)
           .pipe(
-            Effect.timeoutOption(Duration.millis(timeoutMs)),
-            Effect.orElseSucceed((): Option.Option<never> => Option.none())
+            Effect.orElseSucceed((): Option.Option<never> => Option.none()),
+            Effect.map((v) => Option.isOption(v) ? v : Option.some(v))
           )
         if (Option.isNone(res)) {
           if (attempt < maxRetries) {
@@ -284,39 +286,9 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
           return { ok: false, status: 0 }
         }
         const status = res.value.status
-        if (status === 429 || (status >= 500 && status < 600)) {
-          const retryHeader = res.value.headers["retry-after"]
-          const retryAfterOpt = retryHeader !== undefined ? Number.parse(retryHeader) : Option.none()
-          const hasRetryAfter = Option.isSome(retryAfterOpt) && retryAfterOpt.value > 0
-          const waitCapMs = status === 429 && hasRetryAfter
-            ? Math.max(maxRetryWaitMs, 60_000)
-            : maxRetryWaitMs
-          const waitMs = hasRetryAfter
-            ? Math.min(waitCapMs, retryAfterOpt.value * 1000)
-            : status === 429 && rateLimitHost === "api.npmjs.org"
-            ? Math.min(maxRetryWaitMs, 15_000 * (attempt + 1))
-            : Math.min(maxRetryWaitMs, 1_200 * 2 ** attempt)
-
-          if (status === 429 && rateLimitHost !== null) {
-            const nowMs = yield* Clock.currentTimeMillis
-            const targetCooldown = nowMs + waitMs
-            const prevCooldown = cooldownUntilByHost.get(rateLimitHost) ?? 0
-            if (targetCooldown > prevCooldown + 1_000) {
-              cooldownUntilByHost.set(rateLimitHost, targetCooldown)
-              const prevInterval = minIntervalByHost.get(rateLimitHost) ?? 200
-              const nextInterval = Math.min(1_000, Math.round(prevInterval * 1.5))
-              minIntervalByHost.set(rateLimitHost, nextInterval)
-              const retryNote = hasRetryAfter ? `, Retry-After=${retryAfterOpt.value}s` : ""
-              yield* Console.warn(
-                `[npm] Rate limited on ${rateLimitHost} (HTTP 429${retryNote}); pausing requests for ${
-                  Math.ceil(waitMs / 1000)
-                }s (pacing now ${nextInterval}ms)`
-              )
-            }
-          }
-
+        if (status >= 500 && status < 600) {
           if (attempt < maxRetries) {
-            yield* Effect.sleep(Duration.millis(waitMs))
+            yield* Effect.sleep(Duration.millis(1_000 * (attempt + 1)))
             continue
           }
           return { ok: false, status }
@@ -448,7 +420,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
           }
           hasRequestedSearchPage = true
           const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250&from=${from}`
-          const res = yield* fetchJsonWithRetry(url, undefined, 15_000, 5, 30_000)
+          const res = yield* fetchJsonWithRetry(url, undefined, 15_000, 3)
           if (!res.ok) {
             yield* Console.warn(
               `[discover] npm search "${query}" truncated at from=${from} (HTTP ${res.status})`
@@ -672,8 +644,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         `https://api.npmjs.org/downloads/point/last-week/${pkg}`,
         undefined,
         12_000,
-        1,
-        15_000
+        1
       )
       if (res.ok) {
         const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
@@ -784,5 +755,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
     } as const
   })
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = Layer.effect(this, this.make).pipe(
+    Layer.provide(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))
+  )
 }

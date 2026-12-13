@@ -304,12 +304,15 @@ const classifyEntryWithAi = Effect.fn("classifyEntryWithAi")(function*(
   nowIso: string,
   readmeExcerpt: string | undefined,
   existing: TopicCacheEntry | undefined,
-  preserveExistingTopicAndSummary: boolean
-): Effect.fn.Return<readonly [string, TopicCacheEntry]> {
+  preserveExistingTopicAndSummary: boolean,
+  onError: (repoFull: string, err: unknown) => Effect.Effect<void>
+): Effect.fn.Return<readonly [string, TopicCacheEntry, boolean]> {
   const resOpt = yield* classifyRepositoryWithAi(resolvedModel.languageModel, repo, readmeExcerpt).pipe(
+    Effect.tapError((err) => onError(repo.repoFull, err)),
     Effect.timeoutOption(Duration.seconds(30)),
     Effect.orElseSucceed((): Option.Option<RepoClassificationResult> => Option.none())
   )
+  const succeeded = Option.isSome(resOpt)
   const entry: TopicCacheEntry = Option.match(resOpt, {
     onNone: () => existing ?? makeHeuristicCacheEntry(repo, contentHash, nowIso),
     onSome: (res) => {
@@ -333,7 +336,7 @@ const classifyEntryWithAi = Effect.fn("classifyEntryWithAi")(function*(
       }
     }
   })
-  return [repo.repoKey, entry] as const
+  return [repo.repoKey, entry, succeeded] as const
 })
 
 /**
@@ -393,7 +396,14 @@ export const classifyRepositories = Effect.fn("classifyRepositories")(function*(
     yield* Console.log(
       `[classify] Enriching ${toClassify.length}/${options.repos.length} repositories (${readmes.size} READMEs fetched) via effect/ai (${resolvedModel.provider} / ${resolvedModel.model})...`
     )
-    updatedEntries = yield* Effect.forEach(
+    let loggedErrors = 0
+    const logAiError = (repoFull: string, err: unknown) => {
+      loggedErrors += 1
+      return loggedErrors <= 5
+        ? Console.warn(`[classify] AI error for ${repoFull}: ${globalThis.String(err)}`)
+        : Effect.void
+    }
+    const results = yield* Effect.forEach(
       toClassify,
       ({ existing, hash, preserveExisting, repo }) =>
         classifyEntryWithAi(
@@ -403,10 +413,17 @@ export const classifyRepositories = Effect.fn("classifyRepositories")(function*(
           nowIso,
           readmes.get(repo.repoFull),
           existing,
-          preserveExisting
+          preserveExisting,
+          logAiError
         ),
-      { concurrency: 6 }
+      { concurrency: 3 }
     )
+    const succeededCount = Array.filter(results, ([, , ok]) => ok).length
+    const failedCount = results.length - succeededCount
+    yield* Console.log(
+      `[classify] Finished AI enrichment: ${succeededCount}/${results.length} succeeded (${failedCount} failed)`
+    )
+    updatedEntries = Array.map(results, ([k, entry]) => [k, entry] as const)
   } else {
     const missingOnly = Array.filter(toClassify, ({ existing }) => existing === undefined)
     if (missingOnly.length === 0) {

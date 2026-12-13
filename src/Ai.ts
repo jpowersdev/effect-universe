@@ -1,11 +1,21 @@
+/* oxlint-disable effecttsgo/experimental-api-usage */
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic"
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai"
 import { OpenRouterClient, OpenRouterLanguageModel } from "@effect/ai-openrouter"
 import { Config, Context, Effect, Layer, Option, Redacted, String } from "effect"
 import type { LanguageModel } from "effect/ai"
-import { HttpClient } from "effect/http"
+import { HttpClient, type HttpClientRequest } from "effect/http"
+import { RateLimiter } from "effect/persistence"
 
 export type AiProviderName = "anthropic" | "openai" | "openrouter"
+
+const resolveAiHostKey = (req: HttpClientRequest.HttpClientRequest): string => {
+  try {
+    return new URL(req.url).host
+  } catch {
+    return "ai"
+  }
+}
 
 export interface ResolvedAiModel {
   readonly provider: AiProviderName
@@ -22,7 +32,19 @@ export interface ResolvedAiModel {
  */
 export class Ai extends Context.Service<Ai>()("effect-universe/Ai", {
   make: Effect.gen(function*() {
-    const httpClient = yield* HttpClient.HttpClient
+    const baseHttpClient = yield* HttpClient.HttpClient
+    const limiter = yield* RateLimiter.RateLimiter
+    const httpClient = baseHttpClient.pipe(
+      HttpClient.withRateLimiter({
+        limiter,
+        key: resolveAiHostKey,
+        algorithm: "token-bucket",
+        limit: 2,
+        window: "1 second",
+        times: 3,
+        failsWith: "HttpClientError"
+      })
+    )
 
     const makeAnthropic = Effect.fn("Ai.makeAnthropic")(function*(
       apiKey: Redacted.Redacted,
@@ -129,5 +151,7 @@ export class Ai extends Context.Service<Ai>()("effect-universe/Ai", {
     return { resolveModel } as const
   })
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = Layer.effect(this, this.make).pipe(
+    Layer.provide(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))
+  )
 }
