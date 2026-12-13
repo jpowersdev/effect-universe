@@ -12,7 +12,7 @@ Every run builds its candidate pool automatically — zero manual allowlists and
 
 Official `@effect/*` core packages are excluded. End-user CLI/apps that merely use `effect` internally (without exposing an Effect library API or tooling) are filtered out.
 
-> **To make sure your library is discovered and eligible:** publish to npm with a GitHub `repository` URL, `effect` in `peerDependencies` (preferred; `dependencies` also works for libraries naming Effect, and Effect tooling doesn't need a direct dep), and `"effect-ts"` or `"effect"` in `package.json` `keywords` for reliable discovery.
+> **To make sure your library is discovered and eligible:** publish to npm with a GitHub `repository` URL, `effect` in `peerDependencies` or `dependencies`, and `"effect-ts"` or `"effect"` in `package.json` `keywords`.
 
 ## 2. Deterministic Compatibility & Health Checks
 

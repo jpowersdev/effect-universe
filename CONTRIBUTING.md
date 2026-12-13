@@ -7,7 +7,7 @@ The discovery, scoring, and classification rules behind Effect Universe are admi
 You don't need to open a PR to add a library — the weekly run discovers packages automatically. To be eligible, publish to npm with:
 
 - A GitHub `repository` URL in `package.json`
-- `effect` (or `@effect/*`) in `peerDependencies` or `dependencies` (not required for standalone Effect tooling like linters, plugins, analyzers, or codegen)
+- `effect` (or `@effect/*`) in `peerDependencies` or `dependencies`
 - `"effect-ts"` or `"effect"` in `package.json` `keywords` (recommended for reliable discovery)
 
 ## Running Locally
