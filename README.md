@@ -1,15 +1,8 @@
 # Effect Universe
 
-> Automated, live-updated index of active TypeScript/npm community repositories in the [Effect](https://effect.website) ecosystem (evaluated against `effect@4.2.1`).
->
-> An open, deterministic health & quality check decides inclusion (active Effect v4 / tooling maintenance + `score >= 6.0`, monorepos rolled up into a single repository entry). Included repositories are grouped by topic and sorted **A–Z** — no public rankings or scores. See [METHODOLOGY.md](./METHODOLOGY.md) for details.
->
-> **Looking for a hand-curated list** covering talks, articles, learning resources, apps, and Effect implementations in other languages? Check out [**Marve10s/awesome-effect**](https://github.com/Marve10s/awesome-effect).
->
-> **Want your library indexed?** Publish to npm with `effect` in `peerDependencies`, a GitHub `repository` URL, and `"effect-ts"` in `package.json` `keywords` — no PR needed. The index refreshes automatically every week.
+Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`), grouped by topic and sorted A–Z. See [METHODOLOGY.md](./METHODOLOGY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), or [awesome-effect](https://github.com/Marve10s/awesome-effect) for talks, articles, and learning resources.
 
-- **Active Effect v4 / tooling repositories:** 106
-- **Last updated:** 2026-12-13
+**106 repositories** · Updated 2026-12-13
 
 ## Contents
 
@@ -183,14 +176,3 @@
 
 - [**evmts/tevm-effect**](https://github.com/evmts/tevm-effect) — Effect-native dependency-injected Ethereum virtual machine (TEVM). (`@tevm/effect`)
 - [**PaulRBerg/prb-effect**](https://github.com/PaulRBerg/prb-effect) — Effect monorepo providing EVM, Safe smart account, and Next.js utilities. (`@prb/effect-evm`, `@prb/effect-evm-safe` +3 more)
-
----
-
-## Regenerating Locally
-
-```bash
-bun install
-bun run update            # refresh npm + GitHub data, classify new/changed repos, render README.md
-bun run classify -- --all # re-run effect/ai topic classification across all curated repos
-bun run render            # re-render README.md from cached data
-```

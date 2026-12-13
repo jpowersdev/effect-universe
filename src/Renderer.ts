@@ -85,18 +85,9 @@ export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
   const readmeLines: Array<string> = [
     "# Effect Universe",
     "",
-    `> Automated, live-updated index of active TypeScript/npm community repositories in the [Effect](https://effect.website) ecosystem (evaluated against \`effect@${options.doc.effectContext.latestV4}\`).`,
-    ">",
-    `> An open, deterministic health & quality check decides inclusion (active Effect v4 / tooling maintenance + \`score >= ${
-      cutoff.toFixed(1)
-    }\`, monorepos rolled up into a single repository entry). Included repositories are grouped by topic and sorted **A–Z** — no public rankings or scores. See [METHODOLOGY.md](./METHODOLOGY.md) for details.`,
-    ">",
-    "> **Looking for a hand-curated list** covering talks, articles, learning resources, apps, and Effect implementations in other languages? Check out [**Marve10s/awesome-effect**](https://github.com/Marve10s/awesome-effect).",
-    ">",
-    "> **Want your library indexed?** Publish to npm with `effect` in `peerDependencies`, a GitHub `repository` URL, and `\"effect-ts\"` in `package.json` `keywords` — no PR needed. The index refreshes automatically every week.",
+    `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`), grouped by topic and sorted A–Z. See [METHODOLOGY.md](./METHODOLOGY.md), [CONTRIBUTING.md](./CONTRIBUTING.md), or [awesome-effect](https://github.com/Marve10s/awesome-effect) for talks, articles, and learning resources.`,
     "",
-    `- **Active Effect v4 / tooling repositories:** ${curated.length}`,
-    `- **Last updated:** ${dateStr}`,
+    `**${curated.length} repositories** · Updated ${dateStr}`,
     "",
     "## Contents",
     "",
@@ -115,20 +106,6 @@ export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
       ""
     )
   }
-
-  readmeLines.push(
-    "---",
-    "",
-    "## Regenerating Locally",
-    "",
-    "```bash",
-    "bun install",
-    "bun run update            # refresh npm + GitHub data, classify new/changed repos, render README.md",
-    "bun run classify -- --all # re-run effect/ai topic classification across all curated repos",
-    "bun run render            # re-render README.md from cached data",
-    "```",
-    ""
-  )
 
   yield* fs.writeFileString(options.readmePath, Array.join(readmeLines, "\n"))
   yield* Console.log(

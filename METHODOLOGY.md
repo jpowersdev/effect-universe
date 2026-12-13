@@ -1,6 +1,6 @@
 # Methodology
 
-**Effect Universe** is automatically updated on a weekly schedule to provide a zero-rot index of active TypeScript/npm Effect libraries without turning the directory into a competitive leaderboard. (For a hand-curated list of talks, articles, apps, and non-TypeScript Effect projects, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).)
+**Effect Universe** updates weekly to index active TypeScript/npm libraries and tooling for Effect v4. For a hand-curated list of talks, articles, apps, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).
 
 ## 1. Automated Discovery
 
@@ -43,11 +43,11 @@ Monorepos publishing multiple packages roll up into **one repository entry**, ev
    - Dedicated non-GitHub, non-social docs/homepage (`+0.60`)
    - npm SLSA provenance attestation (`+0.40`)
 
-A repository is included in `README.md` when **`health === "active"`, it is not Effect v3-only (`target !== "v3"`), and `score >= 6.0`**. Included repositories are grouped by topic and sorted **A–Z** — scores are used solely to filter out the unmaintained/experimental long tail, not to publicly rank projects.
+A repository is included in `README.md` when **`health === "active"`, it is not Effect v3-only (`target !== "v3"`), and `score >= 6.0`**. Included repositories are grouped by topic and sorted A–Z.
 
 ## 4. Topic Classification (`effect/ai`)
 
-Only repositories that pass the inclusion cutoff are classified into topics using `effect/ai` (`LanguageModel.generateObject` with a strict `effect/Schema` taxonomy). Classifications are cached in [`data/topics.json`](./data/topics.json) keyed by a SHA-256 hash of each repo's description and package metadata, so weekly runs only call the model for newly eligible or changed repositories.
+Only repositories that pass the inclusion cutoff are classified into topics using `effect/ai` (`LanguageModel.generateObject` with a strict `effect/Schema` taxonomy). Classifications are cached in [`data/topics.json`](./data/topics.json) keyed by a deterministic content hash of each repo's description and package metadata, so weekly runs only call the model for newly eligible or changed repositories.
 
 Supported providers (auto-detected from environment variables, or overridden with `AI_PROVIDER` / `AI_MODEL`):
 
