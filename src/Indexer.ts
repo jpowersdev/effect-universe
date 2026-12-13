@@ -168,7 +168,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       (h) => h.githubRepo !== null ? Result.succeed(String.toLowerCase(h.githubRepo)) : Result.failVoid
     )
   )
-  const ghMap = yield* github.fetchRepoMetrics(uniqueRepos, nowMs, nowIso)
+  const ghMap = yield* github.fetchRepositories(uniqueRepos, nowMs, nowIso)
 
   // Build IndexedPackage records + intra-ecosystem dependents
   const v4GaMs = parseEpochMillis(timeline.v4GaDate)

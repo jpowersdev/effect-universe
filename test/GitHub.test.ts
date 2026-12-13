@@ -94,7 +94,7 @@ describe("GitHub service", () => {
 
     const program = Effect.gen(function*() {
       const github = yield* GitHub
-      const result = yield* github.fetchRepoMetrics(
+      const result = yield* github.fetchRepositories(
         ["acme/effect-a", "acme/missing", "acme/effect-b"],
         nowMs,
         nowIso
@@ -139,7 +139,7 @@ describe("GitHub service", () => {
 
     const program = Effect.gen(function*() {
       const github = yield* GitHub
-      const result = yield* github.fetchRepoMetrics(
+      const result = yield* github.fetchRepositories(
         ["acme/effect-a"],
         Date.parse("2026-12-12T00:00:00.000Z"),
         "2026-12-12T00:00:00.000Z"

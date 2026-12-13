@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Array, Context, Effect, Option } from "effect"
-import { GitHub, type GitHubRepoBatchEntry } from "../src/GitHub.ts"
+import { GitHub, type GitHubRepositorySnapshot } from "../src/GitHub.ts"
 import { collectIndexDocument, type IndexDocument } from "../src/Indexer.ts"
 import { type EffectTimeline, type HydratedNpmPackage, Npm, type NpmVersionDoc } from "../src/Npm.ts"
 
@@ -148,9 +148,9 @@ describe("collectIndexDocument", () => {
     })
 
     const stubGitHub = GitHub.of({
-      fetchRepoMetrics: () =>
+      fetchRepositories: () =>
         Effect.succeed(
-          new Map<string, GitHubRepoBatchEntry>([
+          new Map<string, GitHubRepositorySnapshot>([
             [
               "acme/effect-lib",
               {

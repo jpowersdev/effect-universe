@@ -107,7 +107,7 @@ const GhRepoNodeSchema = Schema.Struct({
   issues: optNull(GhAuthorNodesConnectionSchema)
 })
 
-export const RepoMetricsQuery = GraphQL.query("RepoMetrics", {
+export const RepositoryQuery = GraphQL.query("Repository", {
   document: {
     variables: [
       { name: "owner", body: "String!" },
@@ -138,7 +138,7 @@ export const RepoMetricsQuery = GraphQL.query("RepoMetrics", {
   })
 })
 
-export interface GitHubRepoBatchEntry {
+export interface GitHubRepositorySnapshot {
   readonly metrics: GitHubRepoMetrics
   readonly extPrUserLogins: ReadonlyArray<string>
   readonly extIssueUserLogins: ReadonlyArray<string>
@@ -258,7 +258,7 @@ export class GitHubAuth extends GraphQLMiddleware.Service<GitHubAuth>()("effect-
   )
 }
 
-const GitHubGraphQLGroup = GraphQLGroup.make(RepoMetricsQuery).middleware(GitHubAuth)
+const GitHubGraphQLGroup = GraphQLGroup.make(RepositoryQuery).middleware(GitHubAuth)
 
 /**
  * GitHub GraphQL client backed by `effect/graphql`'s aliased request resolver
@@ -268,26 +268,26 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
   make: Effect.gen(function*() {
     const token = yield* GitHubToken
     const client = yield* GraphQLClient.make(GitHubGraphQLGroup)
-    const repoResolver = GraphQLResolver.aliased(client.RepoMetrics).pipe(
+    const repositoryResolver = GraphQLResolver.aliased(client.Repository).pipe(
       RequestResolver.batchN(12)
     )
-    const getRepoMetrics = GraphQLResolver.request(repoResolver)
+    const queryRepository = GraphQLResolver.request(repositoryResolver)
 
-    const fetchSingleRepoMetrics = Effect.fn("GitHub.fetchSingleRepoMetrics")(function*(options: {
+    const fetchRepository = Effect.fn("GitHub.fetchRepository")(function*(options: {
       readonly full: string
       readonly owner: string
       readonly name: string
       readonly since90dIso: string
       readonly nowMs: number
       readonly nowIso: string
-    }): Effect.fn.Return<Option.Option<GitHubRepoBatchEntry>> {
-      const resOpt = yield* getRepoMetrics({
+    }): Effect.fn.Return<Option.Option<GitHubRepositorySnapshot>> {
+      const resOpt = yield* queryRepository({
         owner: options.owner,
         name: options.name,
         since: options.since90dIso
       }).pipe(
         Effect.timeoutOption(Duration.seconds(15)),
-        Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
+        Effect.orElseSucceed((): Option.Option<typeof RepositoryQuery.result.Type> => Option.none())
       )
       if (Option.isNone(resOpt)) return Option.none()
       const node = resOpt.value.repository
@@ -335,17 +335,17 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
       })
     })
 
-    const fetchRepoMetrics = Effect.fn("GitHub.fetchRepoMetrics")(function*(
+    const fetchRepositories = Effect.fn("GitHub.fetchRepositories")(function*(
       uniqueRepos: ReadonlyArray<string>,
       nowMs: number,
       nowIso: string
-    ): Effect.fn.Return<ReadonlyMap<string, GitHubRepoBatchEntry>> {
+    ): Effect.fn.Return<ReadonlyMap<string, GitHubRepositorySnapshot>> {
       const tokenOpt = yield* token.get
       if (Option.isNone(tokenOpt) || uniqueRepos.length === 0) {
         if (Option.isNone(tokenOpt)) {
           yield* Console.log("[stage4] Warning: No GITHUB_TOKEN found; skipping GitHub signals.")
         }
-        return new Map<string, GitHubRepoBatchEntry>()
+        return new Map<string, GitHubRepositorySnapshot>()
       }
 
       yield* Console.log(
@@ -369,8 +369,8 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
       const entries = yield* Effect.forEach(
         parsedRepos,
         ({ full, name, owner }) =>
-          fetchSingleRepoMetrics({ full, owner, name, since90dIso, nowMs, nowIso }).pipe(
-            Effect.map((entryOpt) => Option.map(entryOpt, (entry) => [full, entry] as const))
+          fetchRepository({ full, owner, name, since90dIso, nowMs, nowIso }).pipe(
+            Effect.map((snapshotOpt) => Option.map(snapshotOpt, (snapshot) => [full, snapshot] as const))
           ),
         { concurrency: 48 }
       )
@@ -378,7 +378,7 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
       return new Map(Array.getSomes(entries))
     })
 
-    return { fetchRepoMetrics } as const
+    return { fetchRepositories } as const
   })
 }) {
   static readonly layerFromProtocol = Layer.effect(this, this.make).pipe(
