@@ -194,8 +194,8 @@ export const discoverPackageNames = (knownPackages: ReadonlyArray<string>) =>
     }
 
     const queries: ReadonlyArray<{ readonly query: string; readonly max: number }> = [
-      { query: "keywords:effect-ts", max: 500 },
-      { query: "keywords:effect", max: 2500 },
+      { query: "keywords:effect-ts", max: 5000 },
+      { query: "keywords:effect", max: 5000 },
       { query: "effect-ts", max: 500 },
       { query: "effect", max: 1000 },
     ];
@@ -218,17 +218,19 @@ export const discoverPackageNames = (knownPackages: ReadonlyArray<string>) =>
       }
     }
 
-    // Ecosyste.ms dependents of `effect` and `@effect/platform`
+    // Ecosyste.ms dependents of `effect` and `@effect/platform` (paginated)
     for (const targetPkg of ["effect", "@effect%2Fplatform"]) {
-      const eco = (yield* fetchJsonOrNull(
-        `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100`
-      )) as Array<{ name?: string }> | null;
-      if (Array.isArray(eco)) {
+      for (let page = 1; page <= 5; page++) {
+        const eco = (yield* fetchJsonOrNull(
+          `https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${targetPkg}/dependent_packages?per_page=100&page=${page}`
+        )) as Array<{ name?: string }> | null;
+        if (!Array.isArray(eco) || eco.length === 0) break;
         for (const item of eco) {
           if (item.name && item.name !== "effect" && !item.name.startsWith("@effect/")) {
             names.add(item.name);
           }
         }
+        if (eco.length < 100) break;
       }
     }
 
