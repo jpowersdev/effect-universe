@@ -37,9 +37,11 @@
   "anomalyco/psychoscript": {
     "topic": "ai-agents-mcp",
     "summary": "Confined, resumable JavaScript sandbox interpreter for executing schema-described tools.",
+    "details": "Programs are sandboxed with no ambient access, relying solely on host-provided functions. Supports resumable execution by suspending runs to bytes and resuming them later. Integrates with Effect via a `psychoscript/effect` package, and requires modern Node.js, Bun, or browser runtimes.",
     "contentHash": "eef575a6c75833d8",
     "source": "curated-seed",
-    "classifiedAt": "2026-12-13T06:11:28.740Z"
+    "model": "openrouter/google/gemini-2.5-flash-lite",
+    "classifiedAt": "2026-12-13T16:31:00.921Z"
   },
   "artisanstreet/svelte-effect-runtime": {
     "topic": "framework-integration",

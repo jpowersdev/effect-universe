@@ -72,6 +72,7 @@
       "topic": "ai-agents-mcp",
       "topicLabel": "AI, Agents & MCP",
       "summary": "Confined, resumable JavaScript sandbox interpreter for executing schema-described tools.",
+      "details": "Programs are sandboxed with no ambient access, relying solely on host-provided functions. Supports resumable execution by suspending runs to bytes and resuming them later. Integrates with Effect via a `psychoscript/effect` package, and requires modern Node.js, Bun, or browser runtimes.",
       "packages": [
         {
           "name": "psychoscript",
