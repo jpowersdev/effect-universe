@@ -1,5 +1,27 @@
 import { describe, expect, test } from "bun:test"
-import { buildPackageIdentities, computeEcosystemDependents, extractPrimaryCommitAuthors } from "../src/Indexer.ts"
+import {
+  buildPackageIdentities,
+  classifyDepAndRole,
+  classifyHealth,
+  computeEcosystemDependents,
+  detectEffectTarget,
+  extractPrimaryCommitAuthors,
+  isRepoOwnershipMismatch
+} from "../src/Analysis.ts"
+import type { EffectTimeline } from "../src/Npm.ts"
+
+const SAMPLE_TIMELINE: EffectTimeline = {
+  latestV4: "4.2.1",
+  latestV3: "3.22.6",
+  v4GaDate: "2026-10-01T00:00:00.000Z",
+  v4BetaStartDate: "2026-02-18T00:00:00.000Z",
+  v3GaDate: "2024-04-16T00:00:00.000Z",
+  v4Minors: [
+    { minor: "4.0", date: "2026-10-01T00:00:00.000Z" },
+    { minor: "4.1", date: "2026-11-01T00:00:00.000Z" },
+    { minor: "4.2", date: "2026-12-01T00:00:00.000Z" }
+  ]
+}
 
 describe("extractPrimaryCommitAuthors", () => {
   test("keeps primary human authors and ignores bots and drive-by contributors", () => {
@@ -160,5 +182,64 @@ describe("computeEcosystemDependents", () => {
     expect(ids.has("handle:vercel")).toBe(true)
     expect(ids.has("scope:@vercel")).toBe(true)
     expect(ids.has("handle:vercel-release-bot")).toBe(false)
+  })
+})
+
+describe("classifyDepAndRole", () => {
+  test("classifies peer effect libraries and standalone tooling", () => {
+    expect(
+      classifyDepAndRole({
+        name: "effect-pg",
+        peerDependencies: { effect: "^4.0.0" }
+      })
+    ).toEqual({
+      role: "built_for_effect",
+      effectDepKind: "peer",
+      effectRange: "^4.0.0"
+    })
+
+    expect(
+      classifyDepAndRole({
+        name: "oxlint-plugin-effect",
+        description: "Oxlint plugin for Effect",
+        keywords: ["effect"]
+      })
+    ).toEqual({
+      role: "effect_tooling",
+      effectDepKind: "none",
+      effectRange: null
+    })
+  })
+})
+
+describe("detectEffectTarget & classifyHealth", () => {
+  test("detects v4, minors behind, and health transitions", () => {
+    const v4OldMinor = detectEffectTarget("~4.0.0", "2026-10-15T00:00:00.000Z", SAMPLE_TIMELINE)
+    expect(v4OldMinor).toEqual({
+      target: "v4",
+      satisfiesLatestV4: false,
+      satisfiesLatestV3: false,
+      minorsBehindV4: 2
+    })
+
+    expect(classifyHealth(false, "v4", 10, null).health).toBe("active")
+    expect(classifyHealth(true, "v4", 10, null).health).toBe("deprecated")
+    expect(classifyHealth(false, "v2", 10, null).health).toBe("abandoned")
+  })
+})
+
+describe("isRepoOwnershipMismatch", () => {
+  test("flags unverified scoped packages pointing at unrelated popular repos", () => {
+    expect(
+      isRepoOwnershipMismatch({
+        hasGitHubMetrics: true,
+        stars: 1000,
+        scope: "myfork",
+        owner: "popular-org",
+        repoName: "popular-repo",
+        hasProvenance: false,
+        npmMaintainers: ["someone-else"]
+      })
+    ).toBe(true)
   })
 })

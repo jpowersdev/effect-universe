@@ -1,5 +1,6 @@
 import { Array, Number, Option, Order, String } from "effect"
-import type { EffectTarget, HealthStatus, IndexedPackage } from "./Indexer.ts"
+import type { EffectTarget, HealthStatus } from "./Analysis.ts"
+import type { IndexedPackage } from "./Indexer.ts"
 
 export interface ScoredRepository {
   readonly repoKey: string

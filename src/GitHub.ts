@@ -1,0 +1,357 @@
+/* oxlint-disable effecttsgo/experimental-api-usage */
+import {
+  Array,
+  Config,
+  Console,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Redacted,
+  RequestResolver,
+  Result,
+  Schema,
+  String
+} from "effect"
+import {
+  GraphQL,
+  GraphQLClient,
+  GraphQLGroup,
+  GraphQLMiddleware,
+  GraphQLProtocol,
+  GraphQLResolver
+} from "effect/graphql"
+import { Headers } from "effect/http"
+import { ChildProcess, ChildProcessSpawner } from "effect/process"
+
+const MS_PER_DAY = 86_400_000
+const MS_PER_WEEK = 7 * MS_PER_DAY
+const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
+
+const INTERNAL_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"])
+
+const optNull = <S extends Schema.Top>(s: S) => s.pipe(Schema.NullOr, Schema.optional)
+
+export const GitHubRepoMetricsSchema = Schema.Struct({
+  repo: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  archived: Schema.Boolean,
+  stars: Schema.Finite,
+  forks: Schema.Finite,
+  homepageUrl: Schema.NullOr(Schema.String),
+  pushedAt: Schema.String,
+  daysSincePush: Schema.Finite,
+  createdAt: Schema.optional(Schema.String),
+  repoAgeDays: Schema.optional(Schema.Finite),
+  commitsLast90d: Schema.optional(Schema.Finite),
+  activeWeeksLast90d: Schema.optional(Schema.Finite),
+  externalPrContributors: Schema.optional(Schema.Finite),
+  externalIssueAuthors: Schema.optional(Schema.Finite)
+})
+export type GitHubRepoMetrics = typeof GitHubRepoMetricsSchema.Type
+
+const GhAuthorInnerSchema = Schema.Struct({
+  typeName: Schema.optional(Schema.String),
+  login: Schema.optional(Schema.String)
+}).pipe(Schema.encodeKeys({ typeName: "__typename" }))
+
+const GhAuthorNodeSchema = Schema.Struct({
+  authorAssociation: optNull(Schema.String),
+  author: optNull(GhAuthorInnerSchema)
+})
+type GhAuthorNode = typeof GhAuthorNodeSchema.Type
+
+const GhCommitAuthorSchema = Schema.Struct({
+  user: optNull(
+    Schema.Struct({
+      login: Schema.optional(Schema.String)
+    })
+  )
+})
+
+const GhCommitNodeSchema = Schema.Struct({
+  committedDate: Schema.optional(Schema.String),
+  author: optNull(GhCommitAuthorSchema)
+})
+
+const GhHistorySchema = Schema.Struct({
+  totalCount: Schema.optional(Schema.Finite),
+  nodes: GhCommitNodeSchema.pipe(Schema.NullOr, Schema.Array, Schema.optional)
+})
+
+const GhBranchTargetSchema = Schema.Struct({
+  history: optNull(GhHistorySchema)
+})
+
+const GhBranchRefSchema = Schema.Struct({
+  target: optNull(GhBranchTargetSchema)
+})
+
+const GhAuthorNodesConnectionSchema = Schema.Struct({
+  nodes: GhAuthorNodeSchema.pipe(Schema.NullOr, Schema.Array, Schema.optional)
+})
+
+const GhRepoNodeSchema = Schema.Struct({
+  nameWithOwner: Schema.optional(Schema.String),
+  description: optNull(Schema.String),
+  isArchived: Schema.optional(Schema.Boolean),
+  stargazerCount: Schema.optional(Schema.Finite),
+  forkCount: Schema.optional(Schema.Finite),
+  homepageUrl: optNull(Schema.String),
+  createdAt: optNull(Schema.String),
+  pushedAt: optNull(Schema.String),
+  defaultBranchRef: optNull(GhBranchRefSchema),
+  pullRequests: optNull(GhAuthorNodesConnectionSchema),
+  issues: optNull(GhAuthorNodesConnectionSchema)
+})
+
+export class GitHubAuth extends GraphQLMiddleware.Service<GitHubAuth>()("effect-universe/GitHubAuth") {}
+
+export const RepoMetricsQuery = GraphQL.query("RepoMetrics", {
+  document: {
+    variables: [
+      { name: "owner", body: "String!" },
+      { name: "name", body: "String!" },
+      { name: "since", body: "GitTimestamp!" }
+    ],
+    selections: [{
+      name: "repository",
+      body: [
+        "(owner:$",
+        "owner",
+        ",name:$",
+        "name",
+        "){nameWithOwner description isArchived stargazerCount forkCount homepageUrl createdAt pushedAt defaultBranchRef{target{... on Commit{history(since:$",
+        "since",
+        ",first:50){totalCount nodes{committedDate author{user{login}}}}}}} pullRequests(states:MERGED,first:40,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{authorAssociation author{__typename login}}} issues(first:40,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{authorAssociation author{__typename login}}}}"
+      ]
+    }],
+    fragments: []
+  },
+  variables: {
+    owner: Schema.String,
+    name: Schema.String,
+    since: Schema.String
+  },
+  result: Schema.Struct({
+    repository: optNull(GhRepoNodeSchema)
+  })
+})
+
+const GitHubGraphQLGroup = GraphQLGroup.make(RepoMetricsQuery).middleware(GitHubAuth)
+
+export interface GitHubRepoBatchEntry {
+  readonly metrics: GitHubRepoMetrics
+  readonly extPrUserLogins: ReadonlyArray<string>
+  readonly extIssueUserLogins: ReadonlyArray<string>
+  readonly commitAuthorLogins: ReadonlyArray<string>
+}
+
+function parseEpochMillis(isoDate: string): number | null {
+  return Option.match(DateTime.make(isoDate), {
+    onNone: () => null,
+    onSome: (dt) => DateTime.toEpochMillis(dt)
+  })
+}
+
+function daysBetween(isoDate: string, nowMs: number): number {
+  const t = parseEpochMillis(isoDate)
+  if (t === null) return 9999
+  return Math.max(0, Math.floor((nowMs - t) / MS_PER_DAY))
+}
+
+export function extractGithubRepo(
+  repositoryUrl: string | null,
+  homepage: string | null
+): string | null {
+  const candidates: Array<string> = []
+  if (repositoryUrl !== null) candidates.push(repositoryUrl)
+  if (homepage !== null) candidates.push(homepage)
+
+  for (const raw of candidates) {
+    const mOpt = String.match(
+      /github\.com[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:[/?#]|$)/i
+    )(raw)
+    if (Option.isNone(mOpt)) continue
+    const owner = mOpt.value[1]
+    const repoRaw = mOpt.value[2]
+    if (owner !== undefined && repoRaw !== undefined) {
+      const repo = String.replace(/\.git$/i, "")(repoRaw)
+      if (String.toLowerCase(owner) === "effect-ts") continue
+      return `${owner}/${repo}`
+    }
+  }
+  return null
+}
+
+function extractExternalUserLogins(
+  nodes: ReadonlyArray<GhAuthorNode | null> | undefined
+): Array<string> {
+  if (nodes === undefined) return []
+  const seen = new Set<string>()
+  for (const item of nodes) {
+    if (item === null) continue
+    const author = item.author
+    if (author === undefined || author === null) continue
+    if (author.typeName !== "User") continue
+    if (INTERNAL_ASSOCIATIONS.has(item.authorAssociation ?? "")) continue
+    const login = String.toLowerCase(String.trim(author.login ?? ""))
+    if (login.length === 0) continue
+    seen.add(login)
+  }
+  return Array.fromIterable(seen)
+}
+
+export const resolveGitHubToken = Effect.fn("resolveGitHubToken")(function*() {
+  const token1 = yield* Config.option(Config.Redacted("GITHUB_TOKEN")).pipe(
+    Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
+  )
+  if (Option.isSome(token1)) {
+    const val = token1.value.pipe(Redacted.value, String.trim)
+    if (val.length > 0) return Option.some(val)
+  }
+  const token2 = yield* Config.option(Config.Redacted("GH_TOKEN")).pipe(
+    Effect.orElseSucceed((): Option.Option<Redacted.Redacted> => Option.none())
+  )
+  if (Option.isSome(token2)) {
+    const val = token2.value.pipe(Redacted.value, String.trim)
+    if (val.length > 0) return Option.some(val)
+  }
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const cliOut = yield* spawner
+    .string(ChildProcess.make("gh", ["auth", "token"]))
+    .pipe(Effect.orElseSucceed(() => ""))
+  const trimmed = String.trim(cliOut)
+  return trimmed.length > 0 ? Option.some(trimmed) : Option.none()
+})
+
+export const makeGitHubAuth = (token: string): GraphQLMiddleware.Implementation =>
+  GraphQLMiddleware.mapRequest((request) =>
+    Effect.succeed({
+      ...request,
+      headers: Headers.set(
+        Headers.set(request.headers, "authorization", `Bearer ${token}`),
+        "user-agent",
+        "effect-universe-indexer"
+      )
+    })
+  )
+
+/**
+ * Query GitHub repository metrics using `effect/graphql`'s aliased request
+ * resolver (batched in groups of 12 with per-repo error isolation).
+ */
+export const queryGitHubRepoMetrics = Effect.fn("queryGitHubRepoMetrics")(function*(
+  uniqueRepos: ReadonlyArray<string>,
+  nowMs: number,
+  nowIso: string
+) {
+  const ghMap = new Map<string, GitHubRepoBatchEntry>()
+  if (uniqueRepos.length === 0) return ghMap
+
+  const since90dIso = Option.match(DateTime.make(nowMs - 90 * MS_PER_DAY), {
+    onNone: () => nowIso,
+    onSome: DateTime.formatIso
+  })
+
+  const github = yield* GraphQLClient.make(GitHubGraphQLGroup)
+  const repoResolver = GraphQLResolver.aliased(github.RepoMetrics).pipe(
+    RequestResolver.batchN(12)
+  )
+  const getRepoMetrics = GraphQLResolver.request(repoResolver)
+
+  const parsedRepos = Array.filterMap(uniqueRepos, (full) => {
+    const parts = String.split("/")(full)
+    const owner = parts[0]
+    const name = parts[1]
+    if (owner === undefined || name === undefined || owner.length === 0 || name.length === 0) {
+      return Result.failVoid
+    }
+    return Result.succeed({ full, owner, name })
+  })
+
+  yield* Effect.forEach(
+    parsedRepos,
+    Effect.fn("fetchSingleRepoMetrics")(function*({ full, name, owner }) {
+      const resOpt = yield* getRepoMetrics({ owner, name, since: since90dIso }).pipe(
+        Effect.timeoutOption(Duration.seconds(15)),
+        Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
+      )
+      if (Option.isNone(resOpt)) return
+      const node = resOpt.value.repository
+      if (node === undefined || node === null) return
+
+      const history = node.defaultBranchRef?.target?.history
+      const commitDates = Array.filterMap(history?.nodes ?? [], (n) =>
+        n !== null && n.committedDate !== undefined
+          ? Result.succeed(n.committedDate)
+          : Result.failVoid)
+      const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
+        const login = n?.author?.user?.login
+        return login !== undefined ? Result.succeed(login) : Result.failVoid
+      })
+      const activeWeekSet = new Set<number>()
+      for (const iso of commitDates) {
+        const ms = parseEpochMillis(iso)
+        if (ms !== null) activeWeekSet.add(Math.floor(ms / MS_PER_WEEK))
+      }
+
+      const pushedAt = node.pushedAt ?? node.createdAt ?? nowIso
+      const createdAt = node.createdAt ?? undefined
+      const rawHp = node.homepageUrl !== undefined && node.homepageUrl !== null
+        ? String.trim(node.homepageUrl)
+        : ""
+
+      ghMap.set(full, {
+        metrics: {
+          repo: node.nameWithOwner ?? full,
+          description: node.description ?? null,
+          archived: node.isArchived === true,
+          stars: node.stargazerCount ?? 0,
+          forks: node.forkCount ?? 0,
+          homepageUrl: rawHp.length > 0 ? rawHp : null,
+          pushedAt,
+          daysSincePush: daysBetween(pushedAt, nowMs),
+          createdAt,
+          repoAgeDays: createdAt !== undefined ? daysBetween(createdAt, nowMs) : undefined,
+          commitsLast90d: history?.totalCount ?? 0,
+          activeWeeksLast90d: activeWeekSet.size
+        },
+        extPrUserLogins: extractExternalUserLogins(node.pullRequests?.nodes),
+        extIssueUserLogins: extractExternalUserLogins(node.issues?.nodes),
+        commitAuthorLogins
+      })
+    }),
+    { concurrency: 48, discard: true }
+  )
+
+  return ghMap
+})
+
+/**
+ * Resolve a GitHub token and fetch batched repository metrics over GitHub's
+ * GraphQL HTTP endpoint.
+ */
+export const fetchGitHubRepoMetrics = Effect.fn("fetchGitHubRepoMetrics")(function*(
+  uniqueRepos: ReadonlyArray<string>,
+  nowMs: number,
+  nowIso: string
+) {
+  const ghTokenOpt = yield* resolveGitHubToken()
+  if (Option.isNone(ghTokenOpt) || uniqueRepos.length === 0) {
+    if (Option.isNone(ghTokenOpt)) {
+      yield* Console.log("[stage4] Warning: No GITHUB_TOKEN found; skipping GitHub signals.")
+    }
+    return new Map<string, GitHubRepoBatchEntry>()
+  }
+
+  yield* Console.log(
+    `[stage4] Querying GitHub GraphQL for ${uniqueRepos.length} unique repositories...`
+  )
+  const protocol = yield* GraphQLProtocol.makeHttp({ url: GITHUB_GRAPHQL_URL })
+  const services = Context.make(GraphQLProtocol.GraphQLProtocol, protocol).pipe(
+    Context.add(GitHubAuth, makeGitHubAuth(ghTokenOpt.value))
+  )
+  return yield* queryGitHubRepoMetrics(uniqueRepos, nowMs, nowIso).pipe(Effect.provide(services))
+})
