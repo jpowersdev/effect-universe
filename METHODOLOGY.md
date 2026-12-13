@@ -1,6 +1,6 @@
 # Methodology
 
-**Effect Universe** updates weekly to index active TypeScript/npm libraries and tooling for Effect v4. For a hand-curated list of talks, articles, apps, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).
+**Effect Universe** updates weekly to index active TypeScript/npm libraries and tooling for Effect v4.
 
 ## 1. Automated Discovery
 
