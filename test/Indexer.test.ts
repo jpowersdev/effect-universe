@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildPackageIdentities, computeEcosystemDependents, extractPrimaryCommitAuthors } from "./Indexer.ts"
+import { buildPackageIdentities, computeEcosystemDependents, extractPrimaryCommitAuthors } from "../src/Indexer.ts"
 
 describe("extractPrimaryCommitAuthors", () => {
   test("keeps primary human authors and ignores bots and drive-by contributors", () => {

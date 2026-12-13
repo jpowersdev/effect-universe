@@ -7,7 +7,7 @@ import {
   formatGithubOutputs,
   parseReadmeRepos,
   runDeterministicGuard
-} from "./Guard.ts"
+} from "../src/Guard.ts"
 
 const SAMPLE_BEFORE = `# Effect Universe
 
