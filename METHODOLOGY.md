@@ -43,11 +43,11 @@ Each package's score combines three areas:
 
 Signals use logarithmic scaling and caps so there are diminishing returns: going from 10 to 100 stars matters as much as going from 100 to 1,000, and no single signal is enough to clear the cutoff on its own. Every repository is scored strictly on its own package and repo signals — author reputation isn't factored in.
 
-## 4. Topics & Summaries
+## 4. Topics, Summaries & Agent Catalog
 
-After selection, each listed repository is assigned a topic from a fixed taxonomy and a one-sentence summary using `effect/ai`, based on its repository and package metadata.
+After selection, each listed repository is assigned a topic from a fixed taxonomy, a one-sentence summary for `README.md`, and a 2–3 sentence technical `details` overview grounded in its GitHub `README.md` using `effect/ai`.
 
-Results are cached in [`data/topics.json`](./data/topics.json) keyed by a content hash of that metadata, so weekly runs only re-classify new or changed repositories (with a keyword fallback if no AI provider is configured). Listed repositories are grouped by topic and sorted A–Z in `README.md`.
+Results are cached in [`data/topics.json`](./data/topics.json) keyed by a content hash of repository metadata, so weekly runs only re-classify new or changed repositories (with a keyword fallback if no AI provider is configured). Listed repositories are grouped by topic and sorted A–Z in `README.md`, and the same curated list (including `details`, package versions, and Effect version ranges) is written to [`data/catalog.json`](./data/catalog.json) for agents and tools.
 
 ## 5. Weekly Updates
 

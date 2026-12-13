@@ -2,6 +2,7 @@ import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Array, Console, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { Ai } from "./Ai.ts"
+import { writeCatalog } from "./Catalog.ts"
 import { classifyRepositories, readTopicsCache } from "./Classifier.ts"
 import { GitHub } from "./GitHub.ts"
 import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGitHubOutputs } from "./Guard.ts"
@@ -20,6 +21,7 @@ const resolveRepoPaths = Effect.gen(function*() {
     dataDir: path.join(root, "data"),
     indexPath: path.join(root, "data", "index.json"),
     topicsPath: path.join(root, "data", "topics.json"),
+    catalogPath: path.join(root, "data", "catalog.json"),
     readmePath: path.join(root, "README.md")
   }
 })
@@ -122,10 +124,18 @@ const updateCmd = Command.make(
       readmePath: paths.readmePath,
       cutoff
     })
+
+    yield* writeCatalog({
+      doc,
+      allRepos,
+      topics,
+      catalogPath: paths.catalogPath,
+      cutoff
+    })
   })
 ).pipe(
   Command.withDescription(
-    "Refresh npm + GitHub data, classify new/changed curated repos with effect/ai, and regenerate README.md"
+    "Refresh npm + GitHub data, classify new/changed curated repos with effect/ai, and regenerate README.md + data/catalog.json"
   )
 )
 
@@ -152,6 +162,14 @@ const classifyCmd = Command.make(
       readmePath: paths.readmePath,
       cutoff
     })
+
+    yield* writeCatalog({
+      doc,
+      allRepos,
+      topics,
+      catalogPath: paths.catalogPath,
+      cutoff
+    })
   })
 ).pipe(
   Command.withDescription(
@@ -175,10 +193,18 @@ const renderCmd = Command.make(
       readmePath: paths.readmePath,
       cutoff
     })
+
+    yield* writeCatalog({
+      doc,
+      allRepos,
+      topics,
+      catalogPath: paths.catalogPath,
+      cutoff
+    })
   })
 ).pipe(
   Command.withDescription(
-    "Render README.md from data/index.json and data/topics.json without network calls"
+    "Render README.md and data/catalog.json from data/index.json and data/topics.json without network calls"
   )
 )
 

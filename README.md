@@ -4,7 +4,7 @@ Automated weekly community index of active [Effect](https://effect.website) v4 l
 
 > If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).
 
-**152 Repositories** · Updated 2026-12-13 · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)
+**152 Repositories** · Updated 2026-12-13 · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md) · [Catalog JSON](./data/catalog.json) · [llms.txt](./llms.txt)
 
 ## Contents
 

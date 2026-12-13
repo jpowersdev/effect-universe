@@ -150,6 +150,7 @@ describe("collectIndexDocument", () => {
     })
 
     const stubGitHub = GitHub.of({
+      fetchReadmes: () => Effect.succeed(new Map<string, string>()),
       fetchRepositories: () =>
         Effect.succeed(
           new Map<string, GitHubRepositorySnapshot>([

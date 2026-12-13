@@ -1,8 +1,8 @@
 /* oxlint-disable effecttsgo/experimental-api-usage */
 import { describe, expect, test } from "bun:test"
-import { Effect, Layer, Option, Record, Schema, Stream, String } from "effect"
+import { Array, Effect, Layer, Option, Record, Schema, Stream, String } from "effect"
 import { GraphQLProtocol } from "effect/graphql"
-import { extractGitHubRepo, GitHub, GitHubToken } from "../src/GitHub.ts"
+import { extractGitHubRepo, extractReadmeExcerpt, GitHub, GitHubToken } from "../src/GitHub.ts"
 
 const StringVarsSchema = Schema.Record(Schema.String, Schema.String)
 
@@ -10,6 +10,24 @@ describe("extractGitHubRepo", () => {
   test("extracts owner/repo and skips official Effect-TS org", () => {
     expect(extractGitHubRepo("git+https://github.com/acme/effect-lib.git", null)).toBe("acme/effect-lib")
     expect(extractGitHubRepo("https://github.com/Effect-TS/effect", null)).toBeNull()
+  })
+})
+
+describe("extractReadmeExcerpt", () => {
+  test("strips HTML banners, badges, comments, and images while keeping technical prose", () => {
+    const raw = Array.join([
+      "<!-- banner comment -->",
+      "<picture><source srcset=\"dark.svg\"><img src=\"light.svg\" alt=\"Logo\"></picture>",
+      "[![npm](https://img.shields.io/npm/v/foo.svg)](https://npmjs.com/package/foo)",
+      "![diagram](./docs/arch.svg)",
+      "",
+      "# Foo",
+      "",
+      "Typed Effect v4 client for **Postgres** and SQLite."
+    ], "\n")
+
+    expect(extractReadmeExcerpt(raw)).toBe("# Foo\n\nTyped Effect v4 client for **Postgres** and SQLite.")
+    expect(extractReadmeExcerpt(raw, 12)).toBe("# Foo\n\nTyped")
   })
 })
 
@@ -146,6 +164,66 @@ describe("GitHub service", () => {
       )
       expect(result.size).toBe(0)
       expect(executed).toBe(0)
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(TestGitHubLayer)))
+  })
+
+  test("batches README queries via aliased GraphQL and falls back to lowercase readme.md", () => {
+    const requests: Array<GraphQLProtocol.GraphQLRequest> = []
+
+    const ScriptedProtocol = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
+      execute: Effect.fn("scriptedReadmeExecute")(function*(request) {
+        requests.push(request)
+        const vars = yield* Schema.decodeUnknownEffect(StringVarsSchema)(request.variables).pipe(
+          Effect.orElseSucceed((): Readonly<Record<string, string>> => ({}))
+        )
+        const data: Record<string, unknown> = {}
+
+        for (const [key] of Record.toEntries(vars)) {
+          const matchOpt = String.match(/^(_\d+_)owner$/)(key)
+          if (Option.isNone(matchOpt)) continue
+          const prefix = matchOpt.value[1]
+          if (prefix === undefined) continue
+          const name = vars[`${prefix}name`] ?? ""
+          const fieldKey = `${prefix}repository`
+
+          if (name === "upper") {
+            data[fieldKey] = {
+              readmeUpper: { text: "![badge](https://example.com/b.svg)\n\nUpper README content." },
+              readmeLower: null
+            }
+          } else if (name === "lower") {
+            data[fieldKey] = {
+              readmeUpper: null,
+              readmeLower: { text: "Lowercase readme fallback." }
+            }
+          } else {
+            data[fieldKey] = { readmeUpper: null, readmeLower: null }
+          }
+        }
+
+        return { body: { data } }
+      }),
+      subscribe: () => Stream.empty
+    })
+
+    const StubToken = Layer.succeed(GitHubToken, {
+      get: Effect.succeedSome("test-token")
+    })
+
+    const TestGitHubLayer = GitHub.layerFromProtocol.pipe(
+      Layer.provide(Layer.merge(ScriptedProtocol, StubToken))
+    )
+
+    const program = Effect.gen(function*() {
+      const github = yield* GitHub
+      const readmes = yield* github.fetchReadmes(["acme/upper", "acme/lower", "acme/none"])
+
+      expect(requests.length).toBe(1)
+      expect(readmes.get("acme/upper")).toBe("Upper README content.")
+      expect(readmes.get("acme/lower")).toBe("Lowercase readme fallback.")
+      expect(readmes.has("acme/none")).toBe(false)
     })
 
     return Effect.runPromise(program.pipe(Effect.provide(TestGitHubLayer)))

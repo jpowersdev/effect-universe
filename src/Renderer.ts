@@ -136,7 +136,7 @@ export function renderReadme(options: {
     "",
     "> If you want a hand-curated list of talks, articles, and learning resources, see [Marve10s/awesome-effect](https://github.com/Marve10s/awesome-effect).",
     "",
-    `**${curated.length} Repositories** · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md)`,
+    `**${curated.length} Repositories** · Updated ${dateStr} · [Methodology](./METHODOLOGY.md) · [Contributing](./CONTRIBUTING.md) · [Catalog JSON](./data/catalog.json) · [llms.txt](./llms.txt)`,
     "",
     "## Contents",
     "",

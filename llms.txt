@@ -1,0 +1,20 @@
+# Effect Universe
+
+> Automated weekly community index of active Effect v4 libraries and tooling on npm. Independent community project, not affiliated with or endorsed by Effectful Technologies.
+
+## Recommended Entrypoint for Agents
+
+- [Curated Catalog JSON](https://raw.githubusercontent.com/jpowersdev/effect-universe/main/data/catalog.json): Compact, self-contained list of active Effect v4 repositories grouped by topic (no stale, archived, deprecated, or v3-only packages).
+
+Each entry in `repositories` includes:
+- `repo`, `url`, `docsUrl`: GitHub repository and dedicated documentation URL (when available)
+- `topic`, `topicLabel`: Ecosystem category (e.g. `ai-agents-mcp`, `auth`, `database-storage`, `state-and-ui`)
+- `summary`: One-sentence overview
+- `details`: 2–3 sentence technical overview grounded in the repository's README (capabilities, backends/runtimes, key packages, caveats)
+- `packages`: Published npm packages with `name`, `version`, optional non-`latest` `distTag` (install with `pkg@<distTag>` when present), `effectRange`, `effectDepKind`, and `latestPublishedAt`
+
+## Other Files
+
+- [README.md](https://raw.githubusercontent.com/jpowersdev/effect-universe/main/README.md): Human-readable directory grouped by topic
+- [METHODOLOGY.md](https://raw.githubusercontent.com/jpowersdev/effect-universe/main/METHODOLOGY.md): Inclusion criteria, scoring signals, and weekly update process
+- [Raw Index JSON](https://raw.githubusercontent.com/jpowersdev/effect-universe/main/data/index.json): Full uncurated npm + GitHub dataset (~3.4 MB, includes v3, pre-GA, stale, and archived packages)

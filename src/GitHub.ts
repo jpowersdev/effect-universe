@@ -107,6 +107,42 @@ const GhRepoNodeSchema = Schema.Struct({
   issues: optNull(GhAuthorNodesConnectionSchema)
 })
 
+const GhBlobSchema = Schema.Struct({
+  text: optNull(Schema.String)
+})
+
+const GhReadmeRepoNodeSchema = Schema.Struct({
+  readmeUpper: optNull(GhBlobSchema),
+  readmeLower: optNull(GhBlobSchema)
+})
+
+export const RepositoryReadmeQuery = GraphQL.query("RepositoryReadme", {
+  document: {
+    variables: [
+      { name: "owner", body: "String!" },
+      { name: "name", body: "String!" }
+    ],
+    selections: [{
+      name: "repository",
+      body: [
+        "(owner:$",
+        "owner",
+        ",name:$",
+        "name",
+        "){readmeUpper:object(expression:\"HEAD:README.md\"){... on Blob{text}} readmeLower:object(expression:\"HEAD:readme.md\"){... on Blob{text}}}"
+      ]
+    }],
+    fragments: []
+  },
+  variables: {
+    owner: Schema.String,
+    name: Schema.String
+  },
+  result: Schema.Struct({
+    repository: optNull(GhReadmeRepoNodeSchema)
+  })
+})
+
 export const RepositoryQuery = GraphQL.query("Repository", {
   document: {
     variables: [
@@ -156,6 +192,29 @@ function daysBetween(isoDate: string, nowMs: number): number {
   const t = parseEpochMillis(isoDate)
   if (t === null) return 9999
   return Math.max(0, Math.floor((nowMs - t) / MS_PER_DAY))
+}
+
+const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g
+const HTML_PICTURE_RE = /<picture[\s\S]*?<\/picture>/gi
+const HTML_TAG_STRIP_RE = /<[^>]+>/g
+const BADGE_LINK_RE = /\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)/g
+const MD_IMAGE_RE = /!\[[^\]]*\]\([^)]+\)/g
+const MULTI_BLANK_RE = /\n{3,}/g
+
+/**
+ * Strip HTML banners, badge rows, and image noise from a README so the LLM receives
+ * dense technical prose and code examples within a compact character budget.
+ */
+export function extractReadmeExcerpt(rawMarkdown: string, maxChars = 4500): string {
+  const withoutComments = String.replace(HTML_COMMENT_RE, "")(rawMarkdown)
+  const withoutPictures = String.replace(HTML_PICTURE_RE, "")(withoutComments)
+  const withoutBadges = String.replace(BADGE_LINK_RE, "")(withoutPictures)
+  const withoutImages = String.replace(MD_IMAGE_RE, "")(withoutBadges)
+  const withoutHtml = String.replace(HTML_TAG_STRIP_RE, "")(withoutImages)
+  const normalized = String.trim(
+    String.replace(MULTI_BLANK_RE, "\n\n")(String.replace(/\r\n/g, "\n")(withoutHtml))
+  )
+  return String.slice(0, maxChars)(normalized)
 }
 
 export function extractGitHubRepo(
@@ -258,7 +317,7 @@ export class GitHubAuth extends GraphQLMiddleware.Service<GitHubAuth>()("effect-
   )
 }
 
-const GitHubGraphQLGroup = GraphQLGroup.make(RepositoryQuery).middleware(GitHubAuth)
+const GitHubGraphQLGroup = GraphQLGroup.make(RepositoryQuery, RepositoryReadmeQuery).middleware(GitHubAuth)
 
 /**
  * GitHub GraphQL client backed by `effect/graphql`'s aliased request resolver
@@ -272,6 +331,10 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
       RequestResolver.batchN(12)
     )
     const queryRepository = GraphQLResolver.request(repositoryResolver)
+    const readmeResolver = GraphQLResolver.aliased(client.RepositoryReadme).pipe(
+      RequestResolver.batchN(15)
+    )
+    const queryRepositoryReadme = GraphQLResolver.request(readmeResolver)
 
     const fetchRepository = Effect.fn("GitHub.fetchRepository")(function*(options: {
       readonly full: string
@@ -378,7 +441,58 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
       return new Map(Array.getSomes(entries))
     })
 
-    return { fetchRepositories } as const
+    const fetchReadme = Effect.fn("GitHub.fetchReadme")(function*(options: {
+      readonly full: string
+      readonly owner: string
+      readonly name: string
+    }): Effect.fn.Return<Option.Option<string>> {
+      const resOpt = yield* queryRepositoryReadme({
+        owner: options.owner,
+        name: options.name
+      }).pipe(
+        Effect.timeoutOption(Duration.seconds(15)),
+        Effect.orElseSucceed((): Option.Option<typeof RepositoryReadmeQuery.result.Type> => Option.none())
+      )
+      if (Option.isNone(resOpt)) return Option.none()
+      const node = resOpt.value.repository
+      if (node === undefined || node === null) return Option.none()
+      const rawText = node.readmeUpper?.text ?? node.readmeLower?.text ?? null
+      if (rawText === null || rawText.length === 0) return Option.none()
+      const excerpt = extractReadmeExcerpt(rawText)
+      return excerpt.length > 0 ? Option.some(excerpt) : Option.none()
+    })
+
+    const fetchReadmes = Effect.fn("GitHub.fetchReadmes")(function*(
+      uniqueRepos: ReadonlyArray<string>
+    ): Effect.fn.Return<ReadonlyMap<string, string>> {
+      const tokenOpt = yield* token.get
+      if (Option.isNone(tokenOpt) || uniqueRepos.length === 0) {
+        return new Map<string, string>()
+      }
+
+      const parsedRepos = Array.filterMap(uniqueRepos, (full) => {
+        const parts = String.split("/")(full)
+        const owner = parts[0]
+        const name = parts[1]
+        if (owner === undefined || name === undefined || owner.length === 0 || name.length === 0) {
+          return Result.failVoid
+        }
+        return Result.succeed({ full, owner, name })
+      })
+
+      const entries = yield* Effect.forEach(
+        parsedRepos,
+        ({ full, name, owner }) =>
+          fetchReadme({ full, owner, name }).pipe(
+            Effect.map((readmeOpt) => Option.map(readmeOpt, (excerpt) => [full, excerpt] as const))
+          ),
+        { concurrency: 30 }
+      )
+
+      return new Map(Array.getSomes(entries))
+    })
+
+    return { fetchRepositories, fetchReadmes } as const
   })
 }) {
   static readonly layerFromProtocol = Layer.effect(this, this.make).pipe(
