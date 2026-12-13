@@ -7,7 +7,10 @@
     "update": "bun run src/cli.ts update",
     "classify": "bun run src/cli.ts classify",
     "render": "bun run src/cli.ts render",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs -p tsconfig.json --noEmit",
+    "lint": "effect-tsgo oxlint --deny-warnings src && dprint check",
+    "lint:fix": "effect-tsgo oxlint --fix src && dprint fmt",
+    "format": "dprint fmt"
   },
   "dependencies": {
     "@effect/ai-anthropic": "^4.2.1",
@@ -18,8 +21,13 @@
     "semver": "^7.8.6"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.76.2",
     "@types/bun": "latest",
     "@types/semver": "^7.7.0",
+    "dprint": "0.66.3",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "^7.0.2"
   }
 }

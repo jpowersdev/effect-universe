@@ -5,6 +5,7 @@
 ## 1. Automated Discovery
 
 Every run builds its candidate pool automatically — zero manual allowlists and no submission PRs required:
+
 - npm registry keyword & search queries (`keywords:effect-ts`, `keywords:effect`, `effect-ts`, `effect`)
 - `ecosyste.ms` dependents of `effect` and `@effect/platform`
 - Previously indexed packages from `data/index.json` (carried into the evaluation pool so packages never vanish on search pagination jitter — they are still freshly evaluated and retired if stale or below cutoff)
@@ -16,6 +17,7 @@ Official `@effect/*` core packages are excluded. End-user CLI/apps that merely u
 ## 2. Deterministic Compatibility & Health Checks
 
 Using the live `effect` npm release timeline (`v4` GA, `v4-beta`, `v3`, `v2`), each package is classified deterministically:
+
 - **Effect version target:** `v4`, `v3+v4`, `v3`, `v4-beta`, `v2`, or `unknown` (via `semver.intersects` bounded with `<4.0.0-0` / `<3.0.0-0` and release-date guards).
 - **Health status:**
   - `deprecated` — npm `deprecated` flag set
@@ -48,6 +50,7 @@ A repository is included in `README.md` when **`health === "active"` and `score 
 Only repositories that pass the inclusion cutoff are classified into topics using `effect/ai` (`LanguageModel.generateObject` with a strict `effect/Schema` taxonomy). Classifications are cached in [`data/topics.json`](./data/topics.json) keyed by a SHA-256 hash of each repo's description and package metadata, so weekly runs only call the model for newly eligible or changed repositories.
 
 Supported providers (auto-detected from environment variables, or overridden with `AI_PROVIDER` / `AI_MODEL`):
+
 - `ANTHROPIC_API_KEY` (`@effect/ai-anthropic`, default `claude-haiku-4-5-20251001`)
 - `OPENAI_API_KEY` (`@effect/ai-openai`, default `gpt-4o-mini`)
 - `OPENROUTER_API_KEY` (`@effect/ai-openrouter`, default `google/gemini-2.5-flash-lite`)

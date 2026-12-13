@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema } from "effect"
 
 export const TopicSchema = Schema.Literals([
   "ai-agents-mcp",
@@ -17,9 +17,9 @@ export const TopicSchema = Schema.Literals([
   "sdk-api-client",
   "state-and-ui",
   "testing",
-  "other",
-]);
-export type Topic = typeof TopicSchema.Type;
+  "other"
+])
+export type Topic = typeof TopicSchema.Type
 
 export const TOPIC_LABELS: Readonly<Record<Topic, string>> = {
   "ai-agents-mcp": "AI, Agents & MCP",
@@ -38,8 +38,8 @@ export const TOPIC_LABELS: Readonly<Record<Topic, string>> = {
   "sdk-api-client": "SDKs & API Clients",
   "state-and-ui": "State & UI",
   testing: "Testing & Browser Automation",
-  other: "Other",
-};
+  other: "Other"
+}
 
 export const EffectTargetSchema = Schema.Literals([
   "v4",
@@ -47,17 +47,17 @@ export const EffectTargetSchema = Schema.Literals([
   "v3+v4",
   "v3",
   "v2",
-  "unknown",
-]);
-export type EffectTarget = typeof EffectTargetSchema.Type;
+  "unknown"
+])
+export type EffectTarget = typeof EffectTargetSchema.Type
 
 export const HealthStatusSchema = Schema.Literals([
   "active",
   "stale",
   "abandoned",
-  "deprecated",
-]);
-export type HealthStatus = typeof HealthStatusSchema.Type;
+  "deprecated"
+])
+export type HealthStatus = typeof HealthStatusSchema.Type
 
 export const EffectDepKindSchema = Schema.Literals([
   "peer",
@@ -65,30 +65,29 @@ export const EffectDepKindSchema = Schema.Literals([
   "dependency",
   "scoped_effect_peer_only",
   "scoped_effect_dep_only",
-  "none",
-]);
-export type EffectDepKind = typeof EffectDepKindSchema.Type;
+  "none"
+])
+export type EffectDepKind = typeof EffectDepKindSchema.Type
 
 export const PackageRoleSchema = Schema.Literals([
   "built_for_effect",
   "effect_tooling",
   "built_with_effect",
   "official_core",
-  "noise",
-]);
-export type PackageRole = typeof PackageRoleSchema.Type;
+  "noise"
+])
+export type PackageRole = typeof PackageRoleSchema.Type
 
 export const RepoClassificationResultSchema = Schema.Struct({
   topic: TopicSchema.annotate({
-    description:
-      "The single best topic bucket for this repository from the fixed Effect ecosystem taxonomy.",
+    description: "The single best topic bucket for this repository from the fixed Effect ecosystem taxonomy."
   }),
   summary: Schema.String.annotate({
     description:
-      "One crisp, factual sentence (max 130 characters) describing what this repository provides for Effect users. No marketing fluff, no leading repo name.",
-  }),
-});
-export type RepoClassificationResult = typeof RepoClassificationResultSchema.Type;
+      "One crisp, factual sentence (max 130 characters) describing what this repository provides for Effect users. No marketing fluff, no leading repo name."
+  })
+})
+export type RepoClassificationResult = typeof RepoClassificationResultSchema.Type
 
 export const TopicCacheEntrySchema = Schema.Struct({
   topic: TopicSchema,
@@ -96,30 +95,30 @@ export const TopicCacheEntrySchema = Schema.Struct({
   contentHash: Schema.String,
   source: Schema.Literals(["effect-ai", "manual-override", "heuristic", "curated-seed"]),
   model: Schema.optional(Schema.String),
-  classifiedAt: Schema.String,
-});
-export type TopicCacheEntry = typeof TopicCacheEntrySchema.Type;
+  classifiedAt: Schema.String
+})
+export type TopicCacheEntry = typeof TopicCacheEntrySchema.Type
 
-export const TopicsCacheSchema = Schema.Record(Schema.String, TopicCacheEntrySchema);
-export type TopicsCache = typeof TopicsCacheSchema.Type;
+export const TopicsCacheSchema = Schema.Record(Schema.String, TopicCacheEntrySchema)
+export type TopicsCache = typeof TopicsCacheSchema.Type
 
 export const GitHubRepoMetricsSchema = Schema.Struct({
   repo: Schema.String,
   description: Schema.NullOr(Schema.String),
   archived: Schema.Boolean,
-  stars: Schema.Number,
-  forks: Schema.Number,
+  stars: Schema.Finite,
+  forks: Schema.Finite,
   homepageUrl: Schema.NullOr(Schema.String),
   pushedAt: Schema.String,
-  daysSincePush: Schema.Number,
+  daysSincePush: Schema.Finite,
   createdAt: Schema.optional(Schema.String),
-  repoAgeDays: Schema.optional(Schema.Number),
-  commitsLast90d: Schema.optional(Schema.Number),
-  activeWeeksLast90d: Schema.optional(Schema.Number),
-  externalPrContributors: Schema.optional(Schema.Number),
-  externalIssueAuthors: Schema.optional(Schema.Number),
-});
-export type GitHubRepoMetrics = typeof GitHubRepoMetricsSchema.Type;
+  repoAgeDays: Schema.optional(Schema.Finite),
+  commitsLast90d: Schema.optional(Schema.Finite),
+  activeWeeksLast90d: Schema.optional(Schema.Finite),
+  externalPrContributors: Schema.optional(Schema.Finite),
+  externalIssueAuthors: Schema.optional(Schema.Finite)
+})
+export type GitHubRepoMetrics = typeof GitHubRepoMetricsSchema.Type
 
 export const IndexedPackageSchema = Schema.Struct({
   name: Schema.String,
@@ -128,58 +127,58 @@ export const IndexedPackageSchema = Schema.Struct({
   keywords: Schema.Array(Schema.String),
   latestPublishedAt: Schema.String,
   createdAt: Schema.String,
-  ageDays: Schema.Number,
-  daysSincePublish: Schema.Number,
-  versionCount: Schema.Number,
+  ageDays: Schema.Finite,
+  daysSincePublish: Schema.Finite,
+  versionCount: Schema.Finite,
   role: PackageRoleSchema,
   effectDepKind: EffectDepKindSchema,
   effectRange: Schema.NullOr(Schema.String),
   effectTarget: EffectTargetSchema,
   satisfiesLatestV4: Schema.Boolean,
   satisfiesLatestV3: Schema.Boolean,
-  effectMinorsBehindV4: Schema.Number,
+  effectMinorsBehindV4: Schema.Finite,
   health: HealthStatusSchema,
   healthReasons: Schema.Array(Schema.String),
   npmDeprecated: Schema.Boolean,
   hasProvenance: Schema.NullOr(Schema.Boolean),
-  weeklyDownloads: Schema.NullOr(Schema.Number),
-  releaseWeeksLast90d: Schema.NullOr(Schema.Number),
-  totalReleaseWeeks: Schema.NullOr(Schema.Number),
-  releaseMonthsLast180d: Schema.NullOr(Schema.Number),
-  totalReleaseMonths: Schema.NullOr(Schema.Number),
+  weeklyDownloads: Schema.NullOr(Schema.Finite),
+  releaseWeeksLast90d: Schema.NullOr(Schema.Finite),
+  totalReleaseWeeks: Schema.NullOr(Schema.Finite),
+  releaseMonthsLast180d: Schema.NullOr(Schema.Finite),
+  totalReleaseMonths: Schema.NullOr(Schema.Finite),
   survivedV4Migration: Schema.Boolean,
-  ecosystemDependents: Schema.Number,
+  ecosystemDependents: Schema.Finite,
   repoOwnershipMismatch: Schema.Boolean,
   homepage: Schema.NullOr(Schema.String),
   repositoryUrl: Schema.NullOr(Schema.String),
   license: Schema.NullOr(Schema.String),
   authorKey: Schema.String,
-  github: Schema.NullOr(GitHubRepoMetricsSchema),
-});
-export type IndexedPackage = typeof IndexedPackageSchema.Type;
+  github: Schema.NullOr(GitHubRepoMetricsSchema)
+})
+export type IndexedPackage = typeof IndexedPackageSchema.Type
 
 export const IndexDocumentSchema = Schema.Struct({
   generatedAt: Schema.String,
   effectContext: Schema.Struct({
     latestV4: Schema.String,
     latestV3: Schema.String,
-    v4GaDate: Schema.String,
+    v4GaDate: Schema.String
   }),
-  packages: Schema.Array(IndexedPackageSchema),
-});
-export type IndexDocument = typeof IndexDocumentSchema.Type;
+  packages: Schema.Array(IndexedPackageSchema)
+})
+export type IndexDocument = typeof IndexDocumentSchema.Type
 
 export interface ScoredRepository {
-  readonly repoKey: string;
-  readonly repoFull: string;
-  readonly url: string;
-  readonly docsUrl: string | null;
-  readonly githubDescription: string;
-  readonly flagship: IndexedPackage;
-  readonly packages: ReadonlyArray<IndexedPackage>;
-  readonly score: number;
-  readonly target: EffectTarget;
-  readonly health: HealthStatus;
-  readonly stars: number;
-  readonly downloads: number | null;
+  readonly repoKey: string
+  readonly repoFull: string
+  readonly url: string
+  readonly docsUrl: string | null
+  readonly githubDescription: string
+  readonly flagship: IndexedPackage
+  readonly packages: ReadonlyArray<IndexedPackage>
+  readonly score: number
+  readonly target: EffectTarget
+  readonly health: HealthStatus
+  readonly stars: number
+  readonly downloads: number | null
 }

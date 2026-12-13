@@ -52,8 +52,10 @@ jobs:
             bun run update
           fi
 
-      - name: Typecheck
-        run: bun run typecheck
+      - name: Typecheck & lint
+        run: |
+          bun run typecheck
+          bun run lint
 
       # Opens/updates a single standing weekly PR so you can review diffs before merging.
       # To commit directly to main instead, replace this step with git add/commit/push.
