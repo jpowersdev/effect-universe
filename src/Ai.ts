@@ -27,7 +27,7 @@ export interface ResolvedAiModel {
  * Auto-detect an `effect/ai` LanguageModel via Effect `Config`:
  *   1. ANTHROPIC_API_KEY  (default model: claude-haiku-4-5-20251001)
  *   2. OPENAI_API_KEY     (default model: gpt-4o-mini)
- *   3. OPENROUTER_API_KEY (default model: google/gemini-2.5-flash-lite)
+ *   3. OPENROUTER_API_KEY (default model: anthropic/claude-haiku-5.5)
  * Override with `AI_PROVIDER` and/or `AI_MODEL`.
  */
 export class Ai extends Context.Service<Ai>()("effect-universe/Ai", {
@@ -134,7 +134,7 @@ export class Ai extends Context.Service<Ai>()("effect-universe/Ai", {
 
       const tryOpenRouter = () =>
         Option.isSome(openRouterKeyOpt)
-          ? makeOpenRouter(openRouterKeyOpt.value, explicitModel ?? "google/gemini-2.5-flash-lite").pipe(Effect.asSome)
+          ? makeOpenRouter(openRouterKeyOpt.value, explicitModel ?? "anthropic/claude-haiku-5.5").pipe(Effect.asSome)
           : Effect.succeedNone
 
       if (preferred === "anthropic") return yield* tryAnthropic()

@@ -236,7 +236,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
   make: Effect.gen(function*() {
     const baseClient = yield* HttpClient.HttpClient
     const limiter = yield* RateLimiter.RateLimiter
-    const client = baseClient.pipe(
+    const timedClient = baseClient.pipe(
       HttpClient.transform((effect) =>
         effect.pipe(
           Effect.timeoutOption(Duration.seconds(15)),
@@ -247,7 +247,9 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
             })
           )
         )
-      ),
+      )
+    )
+    const registryClient = timedClient.pipe(
       HttpClient.withRateLimiter({
         limiter,
         key: resolveHostKey,
@@ -258,6 +260,17 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         failsWith: "HttpClientError"
       })
     )
+    const downloadsClient = timedClient.pipe(
+      HttpClient.withRateLimiter({
+        limiter,
+        key: "api.npmjs.org",
+        algorithm: "token-bucket",
+        limit: 1,
+        window: "1500 millis",
+        times: 2,
+        failsWith: "HttpClientError"
+      })
+    )
 
     const fetchJsonWithRetry = Effect.fn("Npm.fetchJsonWithRetry")(function*(
       url: string,
@@ -265,6 +278,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       timeoutMs = 12_000,
       maxRetries = 2
     ): Effect.fn.Return<FetchResult> {
+      const activeClient = String.includes("api.npmjs.org")(url) ? downloadsClient : registryClient
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         let req = HttpClientRequest.get(url)
         if (headers !== undefined) {
@@ -272,7 +286,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
             req = HttpClientRequest.setHeader(req, k, v)
           }
         }
-        const res = yield* client
+        const res = yield* activeClient
           .execute(req)
           .pipe(
             Effect.orElseSucceed((): Option.Option<never> => Option.none()),

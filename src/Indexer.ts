@@ -375,6 +375,11 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
         externalPrContributors: countExternalHumanContributors(ghEntry.extPrUserLogins, excluded),
         externalIssueAuthors: countExternalHumanContributors(ghEntry.extIssueUserLogins, excluded)
       }
+    } else if (ghEntry === undefined && h.githubRepo !== null && !repoOwnershipMismatch) {
+      const prevGh = prevByName.get(h.npm.name)?.github ?? null
+      if (prevGh !== null && String.toLowerCase(prevGh.repo) === String.toLowerCase(h.githubRepo)) {
+        githubMetrics = prevGh
+      }
     }
 
     const identities = buildPackageIdentities({

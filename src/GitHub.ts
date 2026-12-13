@@ -23,7 +23,8 @@ import {
   GraphQLProtocol,
   GraphQLResolver
 } from "effect/graphql"
-import { Headers } from "effect/http"
+import { Headers, HttpClient } from "effect/http"
+import { RateLimiter } from "effect/persistence"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 
 const MS_PER_DAY = 86_400_000
@@ -328,11 +329,11 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
     const token = yield* GitHubToken
     const client = yield* GraphQLClient.make(GitHubGraphQLGroup)
     const repositoryResolver = GraphQLResolver.aliased(client.Repository).pipe(
-      RequestResolver.batchN(12)
+      RequestResolver.batchN(10)
     )
     const queryRepository = GraphQLResolver.request(repositoryResolver)
     const readmeResolver = GraphQLResolver.aliased(client.RepositoryReadme).pipe(
-      RequestResolver.batchN(15)
+      RequestResolver.batchN(12)
     )
     const queryRepositoryReadme = GraphQLResolver.request(readmeResolver)
 
@@ -349,7 +350,7 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
         name: options.name,
         since: options.since90dIso
       }).pipe(
-        Effect.timeoutOption(Duration.seconds(15)),
+        Effect.timeoutOption(Duration.seconds(30)),
         Effect.orElseSucceed((): Option.Option<typeof RepositoryQuery.result.Type> => Option.none())
       )
       if (Option.isNone(resOpt)) return Option.none()
@@ -435,10 +436,14 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
           fetchRepository({ full, owner, name, since90dIso, nowMs, nowIso }).pipe(
             Effect.map((snapshotOpt) => Option.map(snapshotOpt, (snapshot) => [full, snapshot] as const))
           ),
-        { concurrency: 48 }
+        { concurrency: 10 }
       )
 
-      return new Map(Array.getSomes(entries))
+      const resolved = new Map(Array.getSomes(entries))
+      yield* Console.log(
+        `[stage4] Resolved ${resolved.size}/${parsedRepos.length} GitHub repositories`
+      )
+      return resolved
     })
 
     const fetchReadme = Effect.fn("GitHub.fetchReadme")(function*(options: {
@@ -450,7 +455,7 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
         owner: options.owner,
         name: options.name
       }).pipe(
-        Effect.timeoutOption(Duration.seconds(15)),
+        Effect.timeoutOption(Duration.seconds(30)),
         Effect.orElseSucceed((): Option.Option<typeof RepositoryReadmeQuery.result.Type> => Option.none())
       )
       if (Option.isNone(resOpt)) return Option.none()
@@ -486,7 +491,7 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
           fetchReadme({ full, owner, name }).pipe(
             Effect.map((readmeOpt) => Option.map(readmeOpt, (excerpt) => [full, excerpt] as const))
           ),
-        { concurrency: 30 }
+        { concurrency: 12 }
       )
 
       return new Map(Array.getSomes(entries))
@@ -499,10 +504,31 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
     Layer.provide(GitHubAuth.layer)
   )
 
+  private static readonly rateLimitedHttpLayer = Layer.effect(
+    HttpClient.HttpClient,
+    Effect.gen(function*() {
+      const baseClient = yield* HttpClient.HttpClient
+      const limiter = yield* RateLimiter.RateLimiter
+      return baseClient.pipe(
+        HttpClient.withRateLimiter({
+          limiter,
+          key: "api.github.com",
+          algorithm: "token-bucket",
+          limit: 1,
+          window: "1 second",
+          times: 3,
+          failsWith: "HttpClientError"
+        })
+      )
+    })
+  ).pipe(Layer.provide(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory))))
+
   static readonly layer = this.layerFromProtocol.pipe(
     Layer.provide(
       Layer.merge(
-        GraphQLProtocol.layerHttp({ url: GITHUB_GRAPHQL_URL }),
+        GraphQLProtocol.layerHttp({ url: GITHUB_GRAPHQL_URL }).pipe(
+          Layer.provide(this.rateLimitedHttpLayer)
+        ),
         GitHubToken.layer
       )
     )

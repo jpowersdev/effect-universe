@@ -156,9 +156,13 @@ export function classifyDepAndRole(doc: NpmVersionDoc): {
     /(?:eslint|oxlint|biome|ts-plugin|language-service|codemod|prisma-generator|openapi|vite-plugin).*effect|effect.*(?:eslint|oxlint|biome|linter|analyzer|codemod|generator|plugin)/i
       .test(`${name} ${desc}`)
 
+  const isReactUseEffectTooling = !Array.contains(keywords, "effect-ts") &&
+    /\buseeffect\b|\breact\b.*\b(?:you-might-not-need-an-effect|no-effect|effects?)\b/i.test(`${name} ${desc}`)
+
   if (effectDepKind === "none") {
     if (
       isTooling &&
+      !isReactUseEffectTooling &&
       (Array.contains(keywords, "effect") || Array.contains(keywords, "effect-ts") || /\beffect\b/i.test(name))
     ) {
       return { role: "effect_tooling", effectDepKind, effectRange }

@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Order, String } from "effect"
+import { Array, Console, Effect, FileSystem, Number, Option, Order, String } from "effect"
 import { type Topic, TOPIC_LABELS, type TopicCacheEntry } from "./Classifier.ts"
 import type { IndexDocument } from "./Indexer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, type ScoredRepository, selectCuratedRepositories } from "./Scoring.ts"
@@ -9,8 +9,27 @@ function slugifyHeading(label: string): string {
   )
 }
 
+const RAW_SUMMARY_URL_RE = /\bhttps?:\/\/\S+/gi
+
 function cleanText(raw: string): string {
-  return String.trim(String.replace(/\|/g, "/")(String.replace(/\s+/g, " ")(raw)))
+  const withoutUrls = String.replace(RAW_SUMMARY_URL_RE, "")(raw)
+  const chars: Array<string> = []
+  for (let i = 0; i < withoutUrls.length; i++) {
+    const codeOpt = String.charCodeAt(i)(withoutUrls)
+    if (Option.isNone(codeOpt)) continue
+    const code = codeOpt.value
+    const isHidden = Number.between({ minimum: 0x200b, maximum: 0x200f })(code) ||
+      Number.between({ minimum: 0x202a, maximum: 0x202e })(code) ||
+      Number.between({ minimum: 0x2066, maximum: 0x2069 })(code) ||
+      code === 0xfeff ||
+      Number.between({ minimum: 0x00, maximum: 0x08 })(code) ||
+      Number.between({ minimum: 0x0b, maximum: 0x1f })(code) ||
+      code === 0x7f
+    if (!isHidden) {
+      chars.push(withoutUrls[i] ?? "")
+    }
+  }
+  return String.trim(String.replace(/\|/g, "/")(String.replace(/\s+/g, " ")(Array.join(chars, ""))))
 }
 
 const compareRepoName: Order.Order<ScoredRepository> = (a, b) =>

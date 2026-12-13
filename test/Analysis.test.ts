@@ -211,6 +211,18 @@ describe("classifyDepAndRole", () => {
       effectDepKind: "none",
       effectRange: null
     })
+
+    expect(
+      classifyDepAndRole({
+        name: "eslint-plugin-react-you-might-not-need-an-effect",
+        description: "Catch unnecessary React useEffect hooks",
+        keywords: ["react", "effect", "eslint"]
+      })
+    ).toEqual({
+      role: "noise",
+      effectDepKind: "none",
+      effectRange: null
+    })
   })
 })
 
