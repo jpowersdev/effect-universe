@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      classify_only:
+        description: "Skip npm/GitHub index refresh and only classify + render from data/index.json"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,7 +28,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,7 +51,13 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
         run: |
-          if [ "${{ inputs.reclassify_all }}" = "true" ]; then
+          if [ "${{ inputs.classify_only }}" = "true" ]; then
+            if [ "${{ inputs.reclassify_all }}" = "true" ]; then
+              bun run classify -- --all
+            else
+              bun run classify
+            fi
+          elif [ "${{ inputs.reclassify_all }}" = "true" ]; then
             bun run update -- --all
           else
             bun run update

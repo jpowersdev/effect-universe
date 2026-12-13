@@ -234,6 +234,23 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
   make: Effect.gen(function*() {
     const client = yield* HttpClient.HttpClient
     const cooldownUntilByHost = new Map<string, number>()
+    const nextSlotByHost = new Map<string, number>()
+    const minIntervalByHost = new Map<string, number>([
+      ["registry.npmjs.org", 200],
+      ["api.npmjs.org", 300]
+    ])
+
+    const waitForHostSlot = Effect.fn("Npm.waitForHostSlot")(function*(host: string) {
+      const nowMs = yield* Clock.currentTimeMillis
+      const cooldownUntil = cooldownUntilByHost.get(host) ?? 0
+      const nextSlot = nextSlotByHost.get(host) ?? 0
+      const interval = minIntervalByHost.get(host) ?? 0
+      const scheduled = Math.max(nowMs, cooldownUntil, nextSlot)
+      nextSlotByHost.set(host, scheduled + interval)
+      if (scheduled > nowMs) {
+        yield* Effect.sleep(Duration.millis(scheduled - nowMs))
+      }
+    })
 
     const fetchJsonWithRetry = Effect.fn("Npm.fetchJsonWithRetry")(function*(
       url: string,
@@ -245,11 +262,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       const rateLimitHost = getRateLimitHost(url)
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         if (rateLimitHost !== null) {
-          const nowMs = yield* Clock.currentTimeMillis
-          const cooldownUntil = cooldownUntilByHost.get(rateLimitHost) ?? 0
-          if (cooldownUntil > nowMs) {
-            yield* Effect.sleep(Duration.millis(cooldownUntil - nowMs))
-          }
+          yield* waitForHostSlot(rateLimitHost)
         }
         let req = HttpClientRequest.get(url)
         if (headers !== undefined) {
@@ -288,13 +301,16 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
             const nowMs = yield* Clock.currentTimeMillis
             const targetCooldown = nowMs + waitMs
             const prevCooldown = cooldownUntilByHost.get(rateLimitHost) ?? 0
-            if (targetCooldown > prevCooldown) {
+            if (targetCooldown > prevCooldown + 1_000) {
               cooldownUntilByHost.set(rateLimitHost, targetCooldown)
+              const prevInterval = minIntervalByHost.get(rateLimitHost) ?? 200
+              const nextInterval = Math.min(1_000, Math.round(prevInterval * 1.5))
+              minIntervalByHost.set(rateLimitHost, nextInterval)
               const retryNote = hasRetryAfter ? `, Retry-After=${retryAfterOpt.value}s` : ""
               yield* Console.warn(
                 `[npm] Rate limited on ${rateLimitHost} (HTTP 429${retryNote}); pausing requests for ${
                   Math.ceil(waitMs / 1000)
-                }s`
+                }s (pacing now ${nextInterval}ms)`
               )
             }
           }
@@ -405,7 +421,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         readonly minPublishedAt?: string
       }
     ): Effect.fn.Return<ReadonlyArray<string>> {
-      const searchPageDelayMs = options?.searchPageDelayMs ?? 700
+      const searchPageDelayMs = options?.searchPageDelayMs ?? 1_000
       const minPublishedMs = options?.minPublishedAt !== undefined
         ? parseEpochMillis(options.minPublishedAt)
         : null
@@ -509,7 +525,6 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
     const fetchLatestManifest = Effect.fn("Npm.fetchLatestManifest")(function*(
       name: string
     ): Effect.fn.Return<LatestManifestResult> {
-      yield* Effect.sleep(Duration.millis(60))
       const res = yield* fetchJsonWithRetry(`https://registry.npmjs.org/${name}/latest`)
       let docOpt: Option.Option<NpmVersionDoc> = Option.none()
       if (res.ok) {
@@ -552,7 +567,6 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       nowIso: string,
       selectVersion?: PackumentVersionSelector
     ): Effect.fn.Return<Option.Option<NpmPackumentSummary>> {
-      yield* Effect.sleep(Duration.millis(40))
       const docOpt = yield* fetchDecoded(
         `https://registry.npmjs.org/${name}`,
         NpmPackumentSchema,
@@ -654,7 +668,6 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       pkg: string,
       fallbackDownloads: ReadonlyMap<string, number | null>
     ): Effect.fn.Return<readonly [string, number | null, number]> {
-      yield* Effect.sleep(Duration.millis(250))
       const res = yield* fetchJsonWithRetry(
         `https://api.npmjs.org/downloads/point/last-week/${pkg}`,
         undefined,

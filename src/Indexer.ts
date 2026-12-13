@@ -108,12 +108,17 @@ const checkCandidate = Effect.fn("Indexer.checkCandidate")(function*(
   return { matched, status: res.status, ok: res.ok }
 })
 
+type HydrateOutcome =
+  | { readonly kind: "ok"; readonly pkg: AnalyzedPackage }
+  | { readonly kind: "not_effect"; readonly name: string }
+  | { readonly kind: "failed"; readonly name: string }
+
 const hydratePackage = Effect.fn("Indexer.hydratePackage")(function*(
   name: string,
   nowMs: number,
   nowIso: string,
   timeline: EffectTimeline
-): Effect.fn.Return<Option.Option<AnalyzedPackage>, never, Npm> {
+): Effect.fn.Return<HydrateOutcome, never, Npm> {
   const npm = yield* Npm
   const pkgOpt = yield* npm.fetchPackument(
     name,
@@ -121,20 +126,25 @@ const hydratePackage = Effect.fn("Indexer.hydratePackage")(function*(
     nowIso,
     (input) => selectPackumentVersion(input, timeline, nowMs)
   )
-  if (Option.isNone(pkgOpt)) return Option.none()
+  if (Option.isNone(pkgOpt)) return { kind: "failed", name }
   const packument = pkgOpt.value
   const { effectDepKind, effectRange, role } = classifyDepAndRole(packument.latestDoc)
-  if (role !== "built_for_effect" && role !== "effect_tooling") return Option.none()
+  if (role !== "built_for_effect" && role !== "effect_tooling") {
+    return { kind: "not_effect", name }
+  }
 
-  return Option.some({
-    npm: packument,
-    role,
-    effectDepKind,
-    effectRange,
-    githubRepo: extractGitHubRepo(packument.repositoryUrl, packument.homepage),
-    npmCreator: resolveFirstHumanPublisher(packument.earlyPublishers),
-    npmMaintainers: filterHumanLogins(packument.rawMaintainers)
-  })
+  return {
+    kind: "ok",
+    pkg: {
+      npm: packument,
+      role,
+      effectDepKind,
+      effectRange,
+      githubRepo: extractGitHubRepo(packument.repositoryUrl, packument.homepage),
+      npmCreator: resolveFirstHumanPublisher(packument.earlyPublishers),
+      npmMaintainers: filterHumanLogins(packument.rawMaintainers)
+    }
+  }
 })
 
 const compareIndexedPackage: Order.Order<IndexedPackage> = Order.mapInput(
@@ -192,12 +202,17 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     minPublishedAt: timeline.v4BetaStartDate
   })
 
-  // Stage 1: polite /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
-  yield* Console.log(`[stage1] Checking /latest manifests for ${candidates.length} candidates...`)
+  // Stage 1: polite /latest filter ONLY for newly discovered candidates (skip known packages
+  // already in data/index.json since Stage 2 re-validates their full packument directly).
+  const knownCandidates = Array.filter(candidates, (name) => prevByName.has(name))
+  const newCandidates = Array.filter(candidates, (name) => !prevByName.has(name))
+  yield* Console.log(
+    `[stage1] Checking /latest manifests for ${newCandidates.length} new candidates (skipping ${knownCandidates.length} known packages -> Stage 2)...`
+  )
   let stage1Checked = 0
   let stage1RateLimited = 0
   const stage1Results = yield* Effect.forEach(
-    candidates,
+    newCandidates,
     (name) =>
       checkCandidate(name, prevByName).pipe(
         Effect.tap((r) => {
@@ -205,27 +220,52 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
           if (r.status === 429) stage1RateLimited += 1
           return stage1Checked % 500 === 0
             ? Console.log(
-              `[stage1] Checked ${stage1Checked}/${candidates.length} candidates (${stage1RateLimited} HTTP 429)`
+              `[stage1] Checked ${stage1Checked}/${newCandidates.length} new candidates (${stage1RateLimited} HTTP 429)`
             )
             : Effect.void
         })
       ),
-    { concurrency: 6 }
+    { concurrency: 4 }
   )
-  const matchedNames = Array.getSomes(Array.map(stage1Results, (r) => r.matched))
+  const matchedNewNames = Array.getSomes(Array.map(stage1Results, (r) => r.matched))
   if (stage1RateLimited > 0) {
-    yield* Console.warn(`[stage1] ${stage1RateLimited}/${candidates.length} candidates failed with HTTP 429`)
+    yield* Console.warn(`[stage1] ${stage1RateLimited}/${newCandidates.length} new candidates failed with HTTP 429`)
   }
-  yield* Console.log(`[stage1] Kept ${matchedNames.length} Effect libraries/tooling packages`)
+  const matchedNames = [...knownCandidates, ...matchedNewNames]
+  yield* Console.log(
+    `[stage1] Kept ${matchedNewNames.length} new + ${knownCandidates.length} known = ${matchedNames.length} Effect packages`
+  )
 
   // Stage 2: polite full packument fetch (doc.time cadence + SLSA provenance + metadata)
   yield* Console.log(`[stage2] Hydrating full packuments for ${matchedNames.length} packages...`)
-  const hydratedOpts = yield* Effect.forEach(
+  let stage2Checked = 0
+  let stage2Failed = 0
+  const hydrateOutcomes = yield* Effect.forEach(
     matchedNames,
-    (name) => hydratePackage(name, nowMs, nowIso, timeline),
-    { concurrency: 5 }
+    (name) =>
+      hydratePackage(name, nowMs, nowIso, timeline).pipe(
+        Effect.tap((outcome) => {
+          stage2Checked += 1
+          if (outcome.kind === "failed") stage2Failed += 1
+          return stage2Checked % 500 === 0
+            ? Console.log(
+              `[stage2] Hydrated ${stage2Checked}/${matchedNames.length} packages (${stage2Failed} failed)`
+            )
+            : Effect.void
+        })
+      ),
+    { concurrency: 4 }
   )
-  const hydrated = Array.getSomes(hydratedOpts)
+  const hydrated = Array.filterMap(
+    hydrateOutcomes,
+    (outcome) => outcome.kind === "ok" ? Result.succeed(outcome.pkg) : Result.failVoid
+  )
+  const excludedNames = new Set(
+    Array.filterMap(
+      hydrateOutcomes,
+      (outcome) => outcome.kind === "not_effect" ? Result.succeed(outcome.name) : Result.failVoid
+    )
+  )
 
   // Stage 3: Batched GitHub GraphQL (metadata, 90d commits, external human PR/issues)
   const uniqueRepos = Array.dedupe(
@@ -411,7 +451,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
   const freshNames = new Set(Array.map(packages, (p) => p.name))
   const matchedSet = new Set(matchedNames)
   for (const [name, prevPkg] of prevByName) {
-    if (!freshNames.has(name) && matchedSet.has(name)) {
+    if (!freshNames.has(name) && !excludedNames.has(name) && matchedSet.has(name)) {
       packages.push(prevPkg)
     }
   }
