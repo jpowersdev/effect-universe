@@ -49,11 +49,6 @@ After selection, each listed repository is assigned a topic from a fixed taxonom
 
 Results are cached in [`data/topics.json`](./data/topics.json) keyed by a content hash of that metadata, so weekly runs only re-classify new or changed repositories (with a keyword fallback if no AI provider is configured). Listed repositories are grouped by topic and sorted A–Z in `README.md`.
 
-## 5. Weekly Updates & Safety Checks
+## 5. Weekly Updates
 
-A GitHub Actions workflow runs every Monday to refresh the index and regenerate `README.md`. Before publishing, a guard checks the diff against the previous `README.md`:
-
-- **Churn check:** Flags unusually large spikes in added or removed repositories, or a sudden drop in the total count.
-- **Content & poisoning check:** Scans new or modified entries for raw HTML, hidden/bidi Unicode characters, smuggled links, non-HTTPS docs URLs, or prompt-injection patterns, followed by an AI review of the diff for spam, typosquatting, or anything suspicious.
-
-Clean updates are committed and pushed straight to `main`. If any check flags the diff — or the AI review can't run — the workflow opens a pull request for human review instead.
+A GitHub Actions workflow runs every Monday to refresh the index and regenerate `README.md`. Before publishing, automated checks look for unusual churn or suspicious changes in the diff. Clean updates are committed and pushed straight to `main`; anything flagged — or if automated review can't run — opens a pull request for human review instead.
