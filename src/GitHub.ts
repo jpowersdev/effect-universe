@@ -273,18 +273,79 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
     )
     const getRepoMetrics = GraphQLResolver.request(repoResolver)
 
+    const fetchSingleRepoMetrics = Effect.fn("GitHub.fetchSingleRepoMetrics")(function*(options: {
+      readonly full: string
+      readonly owner: string
+      readonly name: string
+      readonly since90dIso: string
+      readonly nowMs: number
+      readonly nowIso: string
+    }): Effect.fn.Return<Option.Option<GitHubRepoBatchEntry>> {
+      const resOpt = yield* getRepoMetrics({
+        owner: options.owner,
+        name: options.name,
+        since: options.since90dIso
+      }).pipe(
+        Effect.timeoutOption(Duration.seconds(15)),
+        Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
+      )
+      if (Option.isNone(resOpt)) return Option.none()
+      const node = resOpt.value.repository
+      if (node === undefined || node === null) return Option.none()
+
+      const history = node.defaultBranchRef?.target?.history
+      const commitDates = Array.filterMap(history?.nodes ?? [], (n) =>
+        n !== null && n.committedDate !== undefined
+          ? Result.succeed(n.committedDate)
+          : Result.failVoid)
+      const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
+        const login = n?.author?.user?.login
+        return login !== undefined ? Result.succeed(login) : Result.failVoid
+      })
+      const activeWeekSet = new Set<number>()
+      for (const iso of commitDates) {
+        const ms = parseEpochMillis(iso)
+        if (ms !== null) activeWeekSet.add(Math.floor(ms / MS_PER_WEEK))
+      }
+
+      const pushedAt = node.pushedAt ?? node.createdAt ?? options.nowIso
+      const createdAt = node.createdAt ?? undefined
+      const rawHp = node.homepageUrl !== undefined && node.homepageUrl !== null
+        ? String.trim(node.homepageUrl)
+        : ""
+
+      return Option.some({
+        metrics: {
+          repo: node.nameWithOwner ?? options.full,
+          description: node.description ?? null,
+          archived: node.isArchived === true,
+          stars: node.stargazerCount ?? 0,
+          forks: node.forkCount ?? 0,
+          homepageUrl: rawHp.length > 0 ? rawHp : null,
+          pushedAt,
+          daysSincePush: daysBetween(pushedAt, options.nowMs),
+          createdAt,
+          repoAgeDays: createdAt !== undefined ? daysBetween(createdAt, options.nowMs) : undefined,
+          commitsLast90d: history?.totalCount ?? 0,
+          activeWeeksLast90d: activeWeekSet.size
+        },
+        extPrUserLogins: extractExternalUserLogins(node.pullRequests?.nodes),
+        extIssueUserLogins: extractExternalUserLogins(node.issues?.nodes),
+        commitAuthorLogins
+      })
+    })
+
     const fetchRepoMetrics = Effect.fn("GitHub.fetchRepoMetrics")(function*(
       uniqueRepos: ReadonlyArray<string>,
       nowMs: number,
       nowIso: string
-    ) {
-      const ghMap = new Map<string, GitHubRepoBatchEntry>()
+    ): Effect.fn.Return<ReadonlyMap<string, GitHubRepoBatchEntry>> {
       const tokenOpt = yield* token.get
       if (Option.isNone(tokenOpt) || uniqueRepos.length === 0) {
         if (Option.isNone(tokenOpt)) {
           yield* Console.log("[stage4] Warning: No GITHUB_TOKEN found; skipping GitHub signals.")
         }
-        return ghMap
+        return new Map<string, GitHubRepoBatchEntry>()
       }
 
       yield* Console.log(
@@ -305,62 +366,16 @@ export class GitHub extends Context.Service<GitHub>()("effect-universe/GitHub", 
         return Result.succeed({ full, owner, name })
       })
 
-      yield* Effect.forEach(
+      const entries = yield* Effect.forEach(
         parsedRepos,
-        Effect.fn("GitHub.fetchSingleRepoMetrics")(function*({ full, name, owner }) {
-          const resOpt = yield* getRepoMetrics({ owner, name, since: since90dIso }).pipe(
-            Effect.timeoutOption(Duration.seconds(15)),
-            Effect.orElseSucceed((): Option.Option<typeof RepoMetricsQuery.result.Type> => Option.none())
-          )
-          if (Option.isNone(resOpt)) return
-          const node = resOpt.value.repository
-          if (node === undefined || node === null) return
-
-          const history = node.defaultBranchRef?.target?.history
-          const commitDates = Array.filterMap(history?.nodes ?? [], (n) =>
-            n !== null && n.committedDate !== undefined
-              ? Result.succeed(n.committedDate)
-              : Result.failVoid)
-          const commitAuthorLogins = Array.filterMap(history?.nodes ?? [], (n) => {
-            const login = n?.author?.user?.login
-            return login !== undefined ? Result.succeed(login) : Result.failVoid
-          })
-          const activeWeekSet = new Set<number>()
-          for (const iso of commitDates) {
-            const ms = parseEpochMillis(iso)
-            if (ms !== null) activeWeekSet.add(Math.floor(ms / MS_PER_WEEK))
-          }
-
-          const pushedAt = node.pushedAt ?? node.createdAt ?? nowIso
-          const createdAt = node.createdAt ?? undefined
-          const rawHp = node.homepageUrl !== undefined && node.homepageUrl !== null
-            ? String.trim(node.homepageUrl)
-            : ""
-
-          ghMap.set(full, {
-            metrics: {
-              repo: node.nameWithOwner ?? full,
-              description: node.description ?? null,
-              archived: node.isArchived === true,
-              stars: node.stargazerCount ?? 0,
-              forks: node.forkCount ?? 0,
-              homepageUrl: rawHp.length > 0 ? rawHp : null,
-              pushedAt,
-              daysSincePush: daysBetween(pushedAt, nowMs),
-              createdAt,
-              repoAgeDays: createdAt !== undefined ? daysBetween(createdAt, nowMs) : undefined,
-              commitsLast90d: history?.totalCount ?? 0,
-              activeWeeksLast90d: activeWeekSet.size
-            },
-            extPrUserLogins: extractExternalUserLogins(node.pullRequests?.nodes),
-            extIssueUserLogins: extractExternalUserLogins(node.issues?.nodes),
-            commitAuthorLogins
-          })
-        }),
-        { concurrency: 48, discard: true }
+        ({ full, name, owner }) =>
+          fetchSingleRepoMetrics({ full, owner, name, since90dIso, nowMs, nowIso }).pipe(
+            Effect.map((entryOpt) => Option.map(entryOpt, (entry) => [full, entry] as const))
+          ),
+        { concurrency: 48 }
       )
 
-      return ghMap
+      return new Map(Array.getSomes(entries))
     })
 
     return { fetchRepoMetrics } as const
