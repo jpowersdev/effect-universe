@@ -158,7 +158,7 @@ function daysBetween(isoDate: string, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - t) / MS_PER_DAY))
 }
 
-export function extractGithubRepo(
+export function extractGitHubRepo(
   repositoryUrl: string | null,
   homepage: string | null
 ): string | null {

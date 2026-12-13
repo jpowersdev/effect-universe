@@ -20,8 +20,8 @@ import {
   parseEpochMillis,
   resolveFirstHumanPublisher
 } from "./Analysis.ts"
-import { extractGithubRepo, GitHub, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
-import { type HydratedNpmPackage, Npm } from "./Npm.ts"
+import { extractGitHubRepo, GitHub, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
+import { Npm, type NpmPackumentSummary } from "./Npm.ts"
 
 export const IndexedPackageSchema = Schema.Struct({
   name: Schema.String,
@@ -71,8 +71,8 @@ export const IndexDocumentSchema = Schema.Struct({
 })
 export type IndexDocument = typeof IndexDocumentSchema.Type
 
-interface AnalyzedHydratedPackage {
-  readonly npm: HydratedNpmPackage
+interface AnalyzedPackage {
+  readonly npm: NpmPackumentSummary
   readonly role: PackageRole
   readonly effectDepKind: EffectDepKind
   readonly effectRange: string | null
@@ -80,6 +80,46 @@ interface AnalyzedHydratedPackage {
   readonly npmCreator: string | null
   readonly npmMaintainers: ReadonlyArray<string>
 }
+
+const checkCandidate = Effect.fn("Indexer.checkCandidate")(function*(
+  name: string,
+  prevByName: ReadonlyMap<string, IndexedPackage>
+): Effect.fn.Return<Option.Option<string>, never, Npm> {
+  const npm = yield* Npm
+  const res = yield* npm.fetchLatestManifest(name)
+  if (Option.isNone(res.doc)) {
+    return !res.ok && res.status !== 404 && prevByName.has(name)
+      ? Option.some(name)
+      : Option.none()
+  }
+  const { role } = classifyDepAndRole(res.doc.value)
+  return role === "built_for_effect" || role === "effect_tooling"
+    ? Option.some(name)
+    : Option.none()
+})
+
+const hydratePackage = Effect.fn("Indexer.hydratePackage")(function*(
+  name: string,
+  nowMs: number,
+  nowIso: string
+): Effect.fn.Return<Option.Option<AnalyzedPackage>, never, Npm> {
+  const npm = yield* Npm
+  const pkgOpt = yield* npm.fetchPackument(name, nowMs, nowIso)
+  if (Option.isNone(pkgOpt)) return Option.none()
+  const packument = pkgOpt.value
+  const { effectDepKind, effectRange, role } = classifyDepAndRole(packument.latestDoc)
+  if (role !== "built_for_effect" && role !== "effect_tooling") return Option.none()
+
+  return Option.some({
+    npm: packument,
+    role,
+    effectDepKind,
+    effectRange,
+    githubRepo: extractGitHubRepo(packument.repositoryUrl, packument.homepage),
+    npmCreator: resolveFirstHumanPublisher(packument.earlyPublishers),
+    npmMaintainers: filterHumanLogins(packument.rawMaintainers)
+  })
+})
 
 const compareIndexedPackage: Order.Order<IndexedPackage> = Order.mapInput(
   Order.String,
@@ -112,50 +152,22 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
 
   // Stage 1: fast /latest filter (with 404 fallback to abbreviated packument for beta-only packages)
   yield* Console.log(`[stage1] Checking /latest manifests for ${candidates.length} candidates...`)
-  const matchedNames: Array<string> = []
-  yield* Effect.forEach(
+  const matchedOpts = yield* Effect.forEach(
     candidates,
-    Effect.fn("stage1Check")(function*(name: string) {
-      const res = yield* npm.fetchLatestManifest(name)
-      if (Option.isNone(res.doc)) {
-        if (!res.ok && res.status !== 404 && prevByName.has(name)) {
-          matchedNames.push(name)
-        }
-        return
-      }
-      const { role } = classifyDepAndRole(res.doc.value)
-      if (role === "built_for_effect" || role === "effect_tooling") {
-        matchedNames.push(name)
-      }
-    }),
-    { concurrency: 14, discard: true }
+    (name) => checkCandidate(name, prevByName),
+    { concurrency: 14 }
   )
+  const matchedNames = Array.getSomes(matchedOpts)
   yield* Console.log(`[stage1] Kept ${matchedNames.length} Effect libraries/tooling packages`)
 
-  // Stage 2: polite full packument hydration (doc.time cadence + SLSA provenance + metadata)
+  // Stage 2: polite full packument fetch (doc.time cadence + SLSA provenance + metadata)
   yield* Console.log(`[stage2] Hydrating full packuments for ${matchedNames.length} packages...`)
-  const hydrated: Array<AnalyzedHydratedPackage> = []
-  yield* Effect.forEach(
+  const hydratedOpts = yield* Effect.forEach(
     matchedNames,
-    Effect.fn("stage2Hydrate")(function*(name: string) {
-      const pkgOpt = yield* npm.fetchHydratedPackument(name, nowMs, nowIso)
-      if (Option.isNone(pkgOpt)) return
-      const hydratedNpm = pkgOpt.value
-      const { effectDepKind, effectRange, role } = classifyDepAndRole(hydratedNpm.latestDoc)
-      if (role !== "built_for_effect" && role !== "effect_tooling") return
-
-      hydrated.push({
-        npm: hydratedNpm,
-        role,
-        effectDepKind,
-        effectRange,
-        githubRepo: extractGithubRepo(hydratedNpm.repositoryUrl, hydratedNpm.homepage),
-        npmCreator: resolveFirstHumanPublisher(hydratedNpm.earlyPublishers),
-        npmMaintainers: filterHumanLogins(hydratedNpm.rawMaintainers)
-      })
-    }),
-    { concurrency: 5, discard: true }
+    (name) => hydratePackage(name, nowMs, nowIso),
+    { concurrency: 5 }
   )
+  const hydrated = Array.getSomes(hydratedOpts)
 
   // Stage 3: Weekly downloads (bulk for unscoped, polite for scoped)
   const fallbackDownloads = new Map<string, number | null>(

@@ -2,14 +2,14 @@
 import { describe, expect, test } from "bun:test"
 import { Effect, Layer, Option, Record, Schema, Stream, String } from "effect"
 import { GraphQLProtocol } from "effect/graphql"
-import { extractGithubRepo, GitHub, GitHubToken } from "../src/GitHub.ts"
+import { extractGitHubRepo, GitHub, GitHubToken } from "../src/GitHub.ts"
 
 const StringVarsSchema = Schema.Record(Schema.String, Schema.String)
 
-describe("extractGithubRepo", () => {
+describe("extractGitHubRepo", () => {
   test("extracts owner/repo and skips official Effect-TS org", () => {
-    expect(extractGithubRepo("git+https://github.com/acme/effect-lib.git", null)).toBe("acme/effect-lib")
-    expect(extractGithubRepo("https://github.com/Effect-TS/effect", null)).toBeNull()
+    expect(extractGitHubRepo("git+https://github.com/acme/effect-lib.git", null)).toBe("acme/effect-lib")
+    expect(extractGitHubRepo("https://github.com/Effect-TS/effect", null)).toBeNull()
   })
 })
 

@@ -131,7 +131,7 @@ export interface LatestManifestResult {
   readonly doc: Option.Option<NpmVersionDoc>
 }
 
-export interface HydratedNpmPackage {
+export interface NpmPackumentSummary {
   readonly name: string
   readonly latestVersion: string
   readonly latestDoc: NpmVersionDoc
@@ -236,9 +236,12 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         if (status < 200 || status >= 300) {
           return { ok: false, status }
         }
-        const data = yield* res.value.json.pipe(Effect.orElseSucceed(() => null))
-        if (data !== null) {
-          return { ok: true, data }
+        const dataOpt = yield* res.value.json.pipe(
+          Effect.timeoutOption(Duration.millis(timeoutMs)),
+          Effect.orElseSucceed((): Option.Option<unknown> => Option.none())
+        )
+        if (Option.isSome(dataOpt) && dataOpt.value !== null) {
+          return { ok: true, data: dataOpt.value }
         }
         return { ok: false, status }
       }
@@ -424,13 +427,13 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
     })
 
     /**
-     * Polite full packument hydration (release cadence, provenance, metadata, publishers/maintainers).
+     * Polite full packument fetch (release cadence, provenance, metadata, publishers/maintainers).
      */
-    const fetchHydratedPackument = Effect.fn("Npm.fetchHydratedPackument")(function*(
+    const fetchPackument = Effect.fn("Npm.fetchPackument")(function*(
       name: string,
       nowMs: number,
       nowIso: string
-    ): Effect.fn.Return<Option.Option<HydratedNpmPackage>> {
+    ): Effect.fn.Return<Option.Option<NpmPackumentSummary>> {
       yield* Effect.sleep(Duration.millis(40))
       const docOpt = yield* fetchDecoded(
         `https://registry.npmjs.org/${name}`,
@@ -526,6 +529,26 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       })
     })
 
+    const fetchScopedDownload = Effect.fn("Npm.fetchScopedDownload")(function*(
+      pkg: string,
+      fallbackDownloads: ReadonlyMap<string, number | null>
+    ): Effect.fn.Return<readonly [string, number | null]> {
+      yield* Effect.sleep(Duration.millis(90))
+      const res = yield* fetchJsonWithRetry(
+        `https://api.npmjs.org/downloads/point/last-week/${pkg}`
+      )
+      if (res.ok) {
+        const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
+          Effect.orElseSucceed(() => ({ downloads: 0 }))
+        )
+        return [pkg, decoded.downloads ?? 0] as const
+      }
+      if (res.status === 404) {
+        return [pkg, 0] as const
+      }
+      return [pkg, fallbackDownloads.get(pkg) ?? null] as const
+    })
+
     /**
      * Fetch last-week download counts (bulk endpoint for unscoped packages, polite
      * per-package requests with prior fallback for scoped packages).
@@ -547,8 +570,13 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
             NpmSingleDownloadSchema
           )
           const pkgName = Option.getOrUndefined(Array.head(chunk))
-          if (pkgName !== undefined && Option.isSome(singleOpt)) {
-            downloads.set(pkgName, singleOpt.value.downloads ?? 0)
+          if (pkgName !== undefined) {
+            downloads.set(
+              pkgName,
+              Option.isSome(singleOpt)
+                ? singleOpt.value.downloads ?? 0
+                : fallbackDownloads.get(pkgName) ?? null
+            )
           }
         } else {
           const bulkOpt = yield* fetchDecoded(
@@ -559,30 +587,22 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
             for (const pkg of chunk) {
               downloads.set(pkg, bulkOpt.value[pkg]?.downloads ?? 0)
             }
+          } else {
+            for (const pkg of chunk) {
+              downloads.set(pkg, fallbackDownloads.get(pkg) ?? null)
+            }
           }
         }
       }
 
-      yield* Effect.forEach(
+      const scopedEntries = yield* Effect.forEach(
         scoped,
-        Effect.fn("Npm.fetchScopedDownload")(function*(pkg: string) {
-          yield* Effect.sleep(Duration.millis(90))
-          const res = yield* fetchJsonWithRetry(
-            `https://api.npmjs.org/downloads/point/last-week/${pkg}`
-          )
-          if (res.ok) {
-            const decoded = yield* Schema.decodeUnknownEffect(NpmSingleDownloadSchema)(res.data).pipe(
-              Effect.orElseSucceed(() => ({ downloads: 0 }))
-            )
-            downloads.set(pkg, decoded.downloads ?? 0)
-          } else if (res.status === 404) {
-            downloads.set(pkg, 0)
-          } else {
-            downloads.set(pkg, fallbackDownloads.get(pkg) ?? null)
-          }
-        }),
-        { concurrency: 3, discard: true }
+        (pkg) => fetchScopedDownload(pkg, fallbackDownloads),
+        { concurrency: 3 }
       )
+      for (const [pkg, count] of scopedEntries) {
+        downloads.set(pkg, count)
+      }
 
       return downloads
     })
@@ -591,7 +611,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       fetchEffectTimeline,
       discoverPackageNames,
       fetchLatestManifest,
-      fetchHydratedPackument,
+      fetchPackument,
       fetchWeeklyDownloads
     } as const
   })

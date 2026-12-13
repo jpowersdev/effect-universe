@@ -1,12 +1,13 @@
 import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
-import { Array, Console, Effect, FileSystem, Layer, Number, Option, Path, Schema } from "effect"
+import { Array, Console, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
-import { classifyRepositories, loadTopicsCache } from "./Classifier.ts"
+import { Ai } from "./Ai.ts"
+import { classifyRepositories, readTopicsCache } from "./Classifier.ts"
 import { GitHub } from "./GitHub.ts"
-import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGithubOutputs } from "./Guard.ts"
+import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGitHubOutputs } from "./Guard.ts"
 import { collectIndexDocument, type IndexDocument, IndexDocumentSchema } from "./Indexer.ts"
 import { Npm } from "./Npm.ts"
-import { renderArtifacts } from "./Renderer.ts"
+import { writeReadme } from "./Renderer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
 
 const IndexDocumentJsonSchema = Schema.fromJsonString(IndexDocumentSchema, { space: 2 })
@@ -43,13 +44,19 @@ const writeIndexDocument = Effect.fn("writeIndexDocument")(function*(
   yield* fs.writeFileString(indexPath, `${encoded}\n`)
 })
 
-const cutoffFlag = Flag.String("cutoff").pipe(
+const nonNegativeFilter = Flag.filter(
+  (n: number) => n >= 0,
+  (n) => `Expected a non-negative number, got ${n}`
+)
+
+const cutoffFlag = Flag.Finite("cutoff").pipe(
   Flag.withDescription("Minimum inclusion score for active repositories"),
-  Flag.withDefault(String(DEFAULT_INCLUSION_CUTOFF))
+  nonNegativeFilter,
+  Flag.withDefault(DEFAULT_INCLUSION_CUTOFF)
 )
 
 const modelFlag = Flag.String("model").pipe(
-  Flag.withDescription("Optional AI model override for effect/ai classification"),
+  Flag.withDescription("Optional AI model override for effect/ai calls"),
   Flag.optional
 )
 
@@ -63,19 +70,22 @@ const baseRefFlag = Flag.String("base").pipe(
   Flag.withDefault("HEAD")
 )
 
-const maxAddedFlag = Flag.String("max-added").pipe(
+const maxAddedFlag = Flag.Int("max-added").pipe(
   Flag.withDescription("Maximum newly added repositories before routing to PR"),
-  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxAdded))
+  nonNegativeFilter,
+  Flag.withDefault(DEFAULT_CHURN_THRESHOLDS.maxAdded)
 )
 
-const maxRemovedFlag = Flag.String("max-removed").pipe(
+const maxRemovedFlag = Flag.Int("max-removed").pipe(
   Flag.withDescription("Maximum removed repositories before routing to PR"),
-  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxRemoved))
+  nonNegativeFilter,
+  Flag.withDefault(DEFAULT_CHURN_THRESHOLDS.maxRemoved)
 )
 
-const maxDropPercentFlag = Flag.String("max-drop-percent").pipe(
+const maxDropPercentFlag = Flag.Finite("max-drop-percent").pipe(
   Flag.withDescription("Maximum percentage drop in total repositories before routing to PR"),
-  Flag.withDefault(String(DEFAULT_CHURN_THRESHOLDS.maxDropPercent))
+  nonNegativeFilter,
+  Flag.withDefault(DEFAULT_CHURN_THRESHOLDS.maxDropPercent)
 )
 
 const githubOutputFlag = Flag.String("github-output").pipe(
@@ -83,28 +93,19 @@ const githubOutputFlag = Flag.String("github-output").pipe(
   Flag.optional
 )
 
-const parseNonNegativeNumber = (raw: string, fallback: number): number =>
-  Option.match(Number.parse(raw), {
-    onNone: () => fallback,
-    onSome: (n) => (n >= 0 ? n : fallback)
-  })
-
-const parseCutoff = (raw: string): number => parseNonNegativeNumber(raw, DEFAULT_INCLUSION_CUTOFF)
-
 const updateCmd = Command.make(
   "update",
   { cutoff: cutoffFlag, reclassifyAll: allFlag, model: modelFlag },
   Effect.fn("updateCmd")(function*({ cutoff, model, reclassifyAll }) {
     const paths = yield* resolveRepoPaths
-    const minScore = parseCutoff(cutoff)
     const previousDoc = yield* readIndexDocumentOptional(paths.indexPath)
     const doc = yield* collectIndexDocument({ previousDoc })
     yield* writeIndexDocument(paths.indexPath, paths.dataDir, doc)
 
     const allRepos = rollupRepositories(doc.packages)
-    const curated = selectCuratedRepositories(allRepos, minScore)
+    const curated = selectCuratedRepositories(allRepos, cutoff)
     yield* Console.log(
-      `[score] ${curated.length}/${allRepos.length} repositories pass active & score >= ${minScore.toFixed(1)}`
+      `[score] ${curated.length}/${allRepos.length} repositories pass active & score >= ${cutoff.toFixed(1)}`
     )
 
     const topics = yield* classifyRepositories({
@@ -114,12 +115,12 @@ const updateCmd = Command.make(
       modelOverride: Option.getOrUndefined(model)
     })
 
-    yield* renderArtifacts({
+    yield* writeReadme({
       doc,
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff: minScore
+      cutoff
     })
   })
 ).pipe(
@@ -133,10 +134,9 @@ const classifyCmd = Command.make(
   { all: allFlag, cutoff: cutoffFlag, model: modelFlag },
   Effect.fn("classifyCmd")(function*({ all, cutoff, model }) {
     const paths = yield* resolveRepoPaths
-    const minScore = parseCutoff(cutoff)
     const doc = yield* readIndexDocument(paths.indexPath)
     const allRepos = rollupRepositories(doc.packages)
-    const curated = selectCuratedRepositories(allRepos, minScore)
+    const curated = selectCuratedRepositories(allRepos, cutoff)
 
     const topics = yield* classifyRepositories({
       repos: curated,
@@ -145,12 +145,12 @@ const classifyCmd = Command.make(
       modelOverride: Option.getOrUndefined(model)
     })
 
-    yield* renderArtifacts({
+    yield* writeReadme({
       doc,
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff: minScore
+      cutoff
     })
   })
 ).pipe(
@@ -164,17 +164,16 @@ const renderCmd = Command.make(
   { cutoff: cutoffFlag },
   Effect.fn("renderCmd")(function*({ cutoff }) {
     const paths = yield* resolveRepoPaths
-    const minScore = parseCutoff(cutoff)
     const doc = yield* readIndexDocument(paths.indexPath)
-    const topics = yield* loadTopicsCache(paths.topicsPath)
+    const topics = yield* readTopicsCache(paths.topicsPath)
     const allRepos = rollupRepositories(doc.packages)
 
-    yield* renderArtifacts({
+    yield* writeReadme({
       doc,
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff: minScore
+      cutoff
     })
   })
 ).pipe(
@@ -203,9 +202,9 @@ const guardCmd = Command.make(
       beforeReadme,
       afterReadme,
       thresholds: {
-        maxAdded: parseNonNegativeNumber(maxAdded, DEFAULT_CHURN_THRESHOLDS.maxAdded),
-        maxRemoved: parseNonNegativeNumber(maxRemoved, DEFAULT_CHURN_THRESHOLDS.maxRemoved),
-        maxDropPercent: parseNonNegativeNumber(maxDropPercent, DEFAULT_CHURN_THRESHOLDS.maxDropPercent)
+        maxAdded,
+        maxRemoved,
+        maxDropPercent
       },
       modelOverride: Option.getOrUndefined(model)
     })
@@ -221,7 +220,7 @@ const guardCmd = Command.make(
       yield* Console.log(`[guard] flagged: ${Array.join(flaggedRepos, ", ")}`)
     }
     if (Option.isSome(githubOutput) && githubOutput.value.length > 0) {
-      yield* writeGithubOutputs(githubOutput.value, result)
+      yield* writeGitHubOutputs(githubOutput.value, result)
     }
   })
 ).pipe(
@@ -236,7 +235,7 @@ const rootCmd = Command.make("effect-universe").pipe(
 )
 
 const BaseLayer = Layer.mergeAll(BunServices.layer, BunHttpClient.layer)
-const MainLayer = Layer.mergeAll(Npm.layer, GitHub.layer).pipe(
+const MainLayer = Layer.mergeAll(Npm.layer, GitHub.layer, Ai.layer).pipe(
   Layer.provideMerge(BaseLayer)
 )
 

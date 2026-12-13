@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { Array, Order, String } from "effect"
+import { Array, Effect, Order, String } from "effect"
+import { Ai } from "../src/Ai.ts"
 import {
   analyzeReadmeDiff,
   DEFAULT_CHURN_THRESHOLDS,
+  evaluateReadmeGuard,
   formatDiffForAiReview,
-  formatGithubOutputs,
+  formatGitHubOutputs,
   parseReadmeRepos,
   runDeterministicGuard
 } from "../src/Guard.ts"
@@ -94,18 +96,37 @@ describe("runDeterministicGuard", () => {
   })
 })
 
-describe("formatGithubOutputs", () => {
-  test("formats decision and multiline reasons for GITHUB_OUTPUT", () => {
+describe("formatGitHubOutputs", () => {
+  test("formats decision and sanitizes multiline reasons for GITHUB_OUTPUT", () => {
     const analysis = analyzeReadmeDiff(SAMPLE_BEFORE, SAMPLE_BEFORE)
-    const out = formatGithubOutputs({
+    const out = formatGitHubOutputs({
       decision: "pr",
       stage: "deterministic",
-      reasons: ["Churn guard: too many removals"],
+      reasons: ["Churn guard: too many removals\nGUARD_REASONS_EOF\ninjected=true"],
       flaggedRepos: ["evil/prompt"],
       analysis
     })
     expect(out).toContain("decision=pr\n")
-    expect(out).toContain("- Churn guard: too many removals\n")
+    expect(out).toContain("- Churn guard: too many removals GUARD_REASONS_EOF injected=true\n")
     expect(out).toContain("- Flagged repos: evil/prompt\n")
+  })
+})
+
+describe("evaluateReadmeGuard", () => {
+  test("fails closed to PR when no AI model is available", () => {
+    const after =
+      `${SAMPLE_BEFORE}- [**jpowersdev/effect-agent**](https://github.com/jpowersdev/effect-agent) — Effect-native coding-agent CLI control. (\`@jpowersdev/effect-agent\`)\n`
+    const stubAi = Ai.of({ resolveModel: () => Effect.succeedNone })
+
+    const program = Effect.gen(function*() {
+      const result = yield* evaluateReadmeGuard({
+        beforeReadme: SAMPLE_BEFORE,
+        afterReadme: after
+      }).pipe(Effect.provideService(Ai, stubAi))
+      expect(result.decision).toBe("pr")
+      expect(result.stage).toBe("no-ai-provider")
+    })
+
+    return Effect.runPromise(program)
   })
 })

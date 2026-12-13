@@ -50,17 +50,21 @@ function formatRepoLine(
   return `- [**${repo.repoFull}**](${repo.url})${desc} (${pkgList}${docs})`
 }
 
+export interface RenderedReadme {
+  readonly markdown: string
+  readonly curatedCount: number
+  readonly sectionCount: number
+}
+
 /**
- * Render `README.md` (grouped by topic, sorted A-Z, zero public scores/ranks).
+ * Pure Markdown renderer for `README.md` (grouped by topic, sorted A-Z, zero public scores/ranks).
  */
-export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
+export function renderReadme(options: {
   readonly doc: IndexDocument
   readonly allRepos: ReadonlyArray<ScoredRepository>
   readonly topics: Readonly<Record<string, TopicCacheEntry>>
-  readonly readmePath: string
   readonly cutoff?: number
-}) {
-  const fs = yield* FileSystem.FileSystem
+}): RenderedReadme {
   const cutoff = options.cutoff ?? DEFAULT_INCLUSION_CUTOFF
   const curated = selectCuratedRepositories(options.allRepos, cutoff)
 
@@ -109,8 +113,27 @@ export const renderArtifacts = Effect.fn("renderArtifacts")(function*(options: {
     )
   }
 
-  yield* fs.writeFileString(options.readmePath, Array.join(readmeLines, "\n"))
+  return {
+    markdown: Array.join(readmeLines, "\n"),
+    curatedCount: curated.length,
+    sectionCount: sections.length
+  }
+}
+
+/**
+ * Render and write `README.md` to disk.
+ */
+export const writeReadme = Effect.fn("writeReadme")(function*(options: {
+  readonly doc: IndexDocument
+  readonly allRepos: ReadonlyArray<ScoredRepository>
+  readonly topics: Readonly<Record<string, TopicCacheEntry>>
+  readonly readmePath: string
+  readonly cutoff?: number
+}) {
+  const fs = yield* FileSystem.FileSystem
+  const rendered = renderReadme(options)
+  yield* fs.writeFileString(options.readmePath, rendered.markdown)
   yield* Console.log(
-    `[render] Wrote ${options.readmePath} (${curated.length} repositories across ${sections.length} topics)`
+    `[render] Wrote ${options.readmePath} (${rendered.curatedCount} repositories across ${rendered.sectionCount} topics)`
   )
 })

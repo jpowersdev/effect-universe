@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Array, Context, Effect, Option } from "effect"
 import { GitHub, type GitHubRepositorySnapshot } from "../src/GitHub.ts"
 import { collectIndexDocument, type IndexDocument } from "../src/Indexer.ts"
-import { type EffectTimeline, type HydratedNpmPackage, Npm, type NpmVersionDoc } from "../src/Npm.ts"
+import { type EffectTimeline, Npm, type NpmPackumentSummary, type NpmVersionDoc } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
   latestV4: "4.2.1",
@@ -30,7 +30,7 @@ describe("collectIndexDocument", () => {
       peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" }
     }
 
-    const hydratedByName = new Map<string, HydratedNpmPackage>([
+    const hydratedByName = new Map<string, NpmPackumentSummary>([
       [
         "effect-lib",
         {
@@ -142,7 +142,7 @@ describe("collectIndexDocument", () => {
         }
         return Effect.succeed({ ok: false, status: 503, doc: Option.none() })
       },
-      fetchHydratedPackument: (name) => Effect.succeed(Option.fromUndefinedOr(hydratedByName.get(name))),
+      fetchPackument: (name) => Effect.succeed(Option.fromUndefinedOr(hydratedByName.get(name))),
       fetchWeeklyDownloads: () =>
         Effect.succeed(new Map<string, number | null>([["effect-lib", 1200], ["@other/effect-consumer", 300]]))
     })

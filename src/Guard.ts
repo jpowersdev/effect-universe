@@ -1,8 +1,7 @@
 import { Array, Console, Duration, Effect, FileSystem, Number, Option, Schema, String } from "effect"
-import { LanguageModel } from "effect/ai"
-import type { HttpClient } from "effect/http"
+import type { LanguageModel } from "effect/ai"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
-import { resolveAiProvider } from "./Classifier.ts"
+import { Ai } from "./Ai.ts"
 
 export interface ChurnThresholds {
   readonly maxAdded: number
@@ -289,10 +288,10 @@ export function formatDiffForAiReview(analysis: ReadmeDiffAnalysis): string {
   return Array.join(lines, "\n")
 }
 
-export const reviewDiffWithEffectAi = Effect.fn("reviewDiffWithEffectAi")(function*(
+export const reviewDiffWithAi = Effect.fn("reviewDiffWithAi")(function*(
+  languageModel: LanguageModel.LanguageModel,
   diffText: string
 ) {
-  const model = yield* LanguageModel.LanguageModel
   const prompt = Array.join([
     "You are a security gate reviewing an automated weekly README.md diff for Effect Universe (an index of TypeScript Effect ecosystem npm libraries).",
     "Decide whether this diff is safe to auto-push directly to main ('approve') or should be routed to a Pull Request for human review ('flag').",
@@ -315,7 +314,7 @@ export const reviewDiffWithEffectAi = Effect.fn("reviewDiffWithEffectAi")(functi
     "</untrusted_diff>"
   ], "\n")
 
-  const response = yield* model.generateObject({
+  const response = yield* languageModel.generateObject({
     prompt,
     schema: GuardAiReviewSchema,
     objectName: "readme_guard_review"
@@ -332,7 +331,8 @@ export const evaluateReadmeGuard = Effect.fn("evaluateReadmeGuard")(function*(op
   readonly afterReadme: string
   readonly thresholds?: ChurnThresholds
   readonly modelOverride?: string
-}): Effect.fn.Return<GuardResult, never, HttpClient.HttpClient> {
+}): Effect.fn.Return<GuardResult, never, Ai> {
+  const ai = yield* Ai
   const thresholds = options.thresholds ?? DEFAULT_CHURN_THRESHOLDS
   const analysis = analyzeReadmeDiff(options.beforeReadme, options.afterReadme)
 
@@ -357,8 +357,8 @@ export const evaluateReadmeGuard = Effect.fn("evaluateReadmeGuard")(function*(op
     }
   }
 
-  const aiProviderOpt = yield* resolveAiProvider(options.modelOverride)
-  if (Option.isNone(aiProviderOpt)) {
+  const modelOpt = yield* ai.resolveModel(options.modelOverride)
+  if (Option.isNone(modelOpt)) {
     return {
       decision: "pr",
       stage: "no-ai-provider",
@@ -370,15 +370,13 @@ export const evaluateReadmeGuard = Effect.fn("evaluateReadmeGuard")(function*(op
     }
   }
 
-  const aiProvider = aiProviderOpt.value
+  const resolvedModel = modelOpt.value
   yield* Console.log(
-    `[guard] Reviewing README diff (+${analysis.added.length} / -${analysis.removed.length} / ~${analysis.modified.length}) via effect/ai (${aiProvider.provider} / ${aiProvider.model})...`
+    `[guard] Reviewing README diff (+${analysis.added.length} / -${analysis.removed.length} / ~${analysis.modified.length}) via effect/ai (${resolvedModel.provider} / ${resolvedModel.model})...`
   )
   const diffText = formatDiffForAiReview(analysis)
-  const lm = yield* aiProvider.makeLanguageModel
 
-  const reviewOpt = yield* reviewDiffWithEffectAi(diffText).pipe(
-    Effect.provideService(LanguageModel.LanguageModel, lm),
+  const reviewOpt = yield* reviewDiffWithAi(resolvedModel.languageModel, diffText).pipe(
     Effect.timeoutOption(Duration.seconds(30)),
     Effect.orElseSucceed((): Option.Option<GuardAiReview> => Option.none())
   )
@@ -428,13 +426,18 @@ export const readGitFileAtRef = Effect.fn("readGitFileAtRef")(function*(
     .pipe(Effect.orElseSucceed(() => ""))
 })
 
-export function formatGithubOutputs(result: GuardResult): string {
+function sanitizeOutputLine(raw: string): string {
+  return String.trim(String.replace(/[\r\n]+/g, " ")(raw))
+}
+
+export function formatGitHubOutputs(result: GuardResult): string {
   const { analysis, decision, flaggedRepos, reasons, stage } = result
   const summary =
     `+${analysis.added.length} added, -${analysis.removed.length} removed, ~${analysis.modified.length} modified (${analysis.beforeCount} -> ${analysis.afterCount})`
+  const sanitizedFlagged = Array.map(flaggedRepos, sanitizeOutputLine)
   const reasonLines = [
-    ...Array.map(reasons, (r) => `- ${r}`),
-    ...(flaggedRepos.length > 0 ? [`- Flagged repos: ${Array.join(flaggedRepos, ", ")}`] : [])
+    ...Array.map(reasons, (r) => `- ${sanitizeOutputLine(r)}`),
+    ...(sanitizedFlagged.length > 0 ? [`- Flagged repos: ${Array.join(sanitizedFlagged, ", ")}`] : [])
   ]
   const reasonsBlock = reasonLines.length > 0 ? Array.join(reasonLines, "\n") : "- None"
 
@@ -450,12 +453,12 @@ export function formatGithubOutputs(result: GuardResult): string {
   ], "\n")
 }
 
-export const writeGithubOutputs = Effect.fn("writeGithubOutputs")(function*(
+export const writeGitHubOutputs = Effect.fn("writeGitHubOutputs")(function*(
   outputPath: string,
   result: GuardResult
 ) {
   const fs = yield* FileSystem.FileSystem
-  const content = formatGithubOutputs(result)
+  const content = formatGitHubOutputs(result)
   const exists = yield* fs.exists(outputPath)
   const existing = exists ? yield* fs.readFileString(outputPath) : ""
   const sep = existing.length > 0 && !String.endsWith("\n")(existing) ? "\n" : ""

@@ -1,11 +1,8 @@
-import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic"
-import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai"
-import { OpenRouterClient, OpenRouterLanguageModel } from "@effect/ai-openrouter"
 import {
   Array,
-  Config,
   Console,
   DateTime,
+  Duration,
   Effect,
   FileSystem,
   Hash,
@@ -15,8 +12,8 @@ import {
   Schema,
   String
 } from "effect"
-import { LanguageModel } from "effect/ai"
-import type { HttpClient } from "effect/http"
+import type { LanguageModel } from "effect/ai"
+import { Ai, type ResolvedAiModel } from "./Ai.ts"
 import type { ScoredRepository } from "./Scoring.ts"
 
 export const TopicSchema = Schema.Literals([
@@ -86,111 +83,13 @@ export type TopicsCache = typeof TopicsCacheSchema.Type
 
 const TopicsCacheJsonSchema = Schema.fromJsonString(TopicsCacheSchema, { space: 2 })
 
-export interface ResolvedAiProvider {
-  readonly provider: "anthropic" | "openai" | "openrouter"
-  readonly model: string
-  readonly makeLanguageModel: Effect.Effect<LanguageModel.LanguageModel, never, HttpClient.HttpClient>
-}
-
-/**
- * Auto-detect an `effect/ai` LanguageModel via Effect `Config`:
- *   1. ANTHROPIC_API_KEY  (default model: claude-haiku-4-5-20251001)
- *   2. OPENAI_API_KEY     (default model: gpt-4o-mini)
- *   3. OPENROUTER_API_KEY (default model: google/gemini-2.5-flash-lite)
- * Override with `AI_PROVIDER` and/or `AI_MODEL`.
- */
-export const resolveAiProvider = Effect.fn("resolveAiProvider")(function*(
-  modelOverride?: string
-) {
-  const preferredOpt = yield* Config.option(Config.String("AI_PROVIDER")).pipe(
-    Effect.orElseSucceed(() => Option.none())
-  )
-  const envModelOpt = yield* Config.option(Config.String("AI_MODEL")).pipe(
-    Effect.orElseSucceed(() => Option.none())
-  )
-  const anthropicKeyOpt = yield* Config.option(Config.Redacted("ANTHROPIC_API_KEY")).pipe(
-    Effect.orElseSucceed(() => Option.none())
-  )
-  const openAiKeyOpt = yield* Config.option(Config.Redacted("OPENAI_API_KEY")).pipe(
-    Effect.orElseSucceed(() => Option.none())
-  )
-  const openRouterKeyOpt = yield* Config.option(Config.Redacted("OPENROUTER_API_KEY")).pipe(
-    Effect.orElseSucceed(() => Option.none())
-  )
-
-  const preferred = Option.match(preferredOpt, {
-    onNone: () => "",
-    onSome: (v) => String.toLowerCase(String.trim(v))
-  })
-  const trimmedOverride = modelOverride !== undefined ? String.trim(modelOverride) : ""
-  const envModel = Option.match(envModelOpt, {
-    onNone: () => "",
-    onSome: (v) => String.trim(v)
-  })
-  const explicitModel = trimmedOverride.length > 0
-    ? trimmedOverride
-    : envModel.length > 0
-    ? envModel
-    : undefined
-
-  const tryAnthropic = (): Option.Option<ResolvedAiProvider> =>
-    Option.map(anthropicKeyOpt, (apiKey): ResolvedAiProvider => {
-      const model = explicitModel ?? "claude-haiku-4-5-20251001"
-      return {
-        provider: "anthropic",
-        model,
-        makeLanguageModel: AnthropicLanguageModel.make({ model }).pipe(
-          Effect.provideServiceEffect(
-            AnthropicClient.AnthropicClient,
-            AnthropicClient.make({ apiKey })
-          )
-        )
-      }
-    })
-
-  const tryOpenAi = (): Option.Option<ResolvedAiProvider> =>
-    Option.map(openAiKeyOpt, (apiKey): ResolvedAiProvider => {
-      const model = explicitModel ?? "gpt-4o-mini"
-      return {
-        provider: "openai",
-        model,
-        makeLanguageModel: OpenAiLanguageModel.make({ model }).pipe(
-          Effect.provideServiceEffect(
-            OpenAiClient.OpenAiClient,
-            OpenAiClient.make({ apiKey })
-          )
-        )
-      }
-    })
-
-  const tryOpenRouter = (): Option.Option<ResolvedAiProvider> =>
-    Option.map(openRouterKeyOpt, (apiKey): ResolvedAiProvider => {
-      const model = explicitModel ?? "google/gemini-2.5-flash-lite"
-      return {
-        provider: "openrouter",
-        model,
-        makeLanguageModel: OpenRouterLanguageModel.make({ model }).pipe(
-          Effect.provideServiceEffect(
-            OpenRouterClient.OpenRouterClient,
-            OpenRouterClient.make({ apiKey })
-          )
-        )
-      }
-    })
-
-  if (preferred === "anthropic") return tryAnthropic()
-  if (preferred === "openai") return tryOpenAi()
-  if (preferred === "openrouter") return tryOpenRouter()
-  return tryAnthropic().pipe(Option.orElse(tryOpenAi), Option.orElse(tryOpenRouter))
-})
-
 const compareString: Order.Order<string> = (a, b) => String.localeCompare(b)(a)
 
 /**
  * Deterministic content hash (pure Effect `Hash`, zero Node crypto imports)
  * used to detect when a curated repo's metadata changed enough to reclassify.
  */
-export function computeRepoContentHash(repo: ScoredRepository): string {
+export function computeRepositoryContentHash(repo: ScoredRepository): string {
   const pkgNames = Array.sort(Array.map(repo.packages, (p) => p.name), compareString)
   const keywords = Array.take(repo.flagship.keywords, 12)
   const canonical = Array.join([
@@ -208,7 +107,7 @@ export function computeRepoContentHash(repo: ScoredRepository): string {
 /**
  * Deterministic fallback classifier used only when no LLM API key is configured.
  */
-export function heuristicClassifyRepo(repo: ScoredRepository): {
+export function heuristicClassifyRepository(repo: ScoredRepository): {
   readonly topic: Topic
   readonly summary: string
 } {
@@ -279,10 +178,10 @@ const TAXONOMY_PROMPT_LIST = Array.join(
 /**
  * Classify a single repository via `effect/ai`'s `LanguageModel.generateObject`.
  */
-export const classifyRepoWithEffectAi = Effect.fn("classifyRepoWithEffectAi")(function*(
+export const classifyRepositoryWithAi = Effect.fn("classifyRepositoryWithAi")(function*(
+  languageModel: LanguageModel.LanguageModel,
   repo: ScoredRepository
 ) {
-  const model = yield* LanguageModel.LanguageModel
   const pkgList = Array.join(Array.map(Array.take(repo.packages, 10), (p) => p.name), ", ")
   const kwList = Array.join(Array.take(repo.flagship.keywords, 12), ", ")
   const prompt = Array.join([
@@ -299,7 +198,7 @@ export const classifyRepoWithEffectAi = Effect.fn("classifyRepoWithEffectAi")(fu
     `Docs URL: ${repo.docsUrl ?? "(none)"}`
   ], "\n")
 
-  const response = yield* model.generateObject({
+  const response = yield* languageModel.generateObject({
     prompt,
     schema: RepoClassificationResultSchema,
     objectName: "repo_classification"
@@ -307,24 +206,19 @@ export const classifyRepoWithEffectAi = Effect.fn("classifyRepoWithEffectAi")(fu
   return response.value
 })
 
-export const loadTopicsCache = Effect.fn("loadTopicsCache")(function*(cachePath: string) {
+export const readTopicsCache = Effect.fn("readTopicsCache")(function*(cachePath: string) {
   const fs = yield* FileSystem.FileSystem
   const exists = yield* fs.exists(cachePath)
-  const out: Record<string, TopicCacheEntry> = {}
-  if (!exists) return out
+  if (!exists) return Record.empty<string, TopicCacheEntry>()
   const raw = yield* fs.readFileString(cachePath)
-  const decoded = yield* Schema.decodeEffect(TopicsCacheJsonSchema)(raw).pipe(
+  return yield* Schema.decodeEffect(TopicsCacheJsonSchema)(raw).pipe(
     Effect.orElseSucceed((): TopicsCache => ({}))
   )
-  for (const [k, v] of Record.toEntries(decoded)) {
-    out[k] = v
-  }
-  return out
 })
 
 const compareCacheEntry: Order.Order<readonly [string, TopicCacheEntry]> = (a, b) => compareString(a[0], b[0])
 
-export const saveTopicsCache = Effect.fn("saveTopicsCache")(function*(
+export const writeTopicsCache = Effect.fn("writeTopicsCache")(function*(
   cachePath: string,
   cache: Readonly<Record<string, TopicCacheEntry>>
 ) {
@@ -333,6 +227,45 @@ export const saveTopicsCache = Effect.fn("saveTopicsCache")(function*(
   const sorted = Record.fromEntries(sortedEntries)
   const encoded = yield* Schema.encodeEffect(TopicsCacheJsonSchema)(sorted)
   yield* fs.writeFileString(cachePath, `${encoded}\n`)
+})
+
+function makeHeuristicCacheEntry(
+  repo: ScoredRepository,
+  contentHash: string,
+  classifiedAt: string
+): TopicCacheEntry {
+  const fb = heuristicClassifyRepository(repo)
+  return {
+    topic: fb.topic,
+    summary: fb.summary,
+    contentHash,
+    source: "heuristic",
+    classifiedAt
+  }
+}
+
+const classifyEntryWithAi = Effect.fn("classifyEntryWithAi")(function*(
+  resolvedModel: ResolvedAiModel,
+  repo: ScoredRepository,
+  contentHash: string,
+  nowIso: string
+): Effect.fn.Return<readonly [string, TopicCacheEntry]> {
+  const resOpt = yield* classifyRepositoryWithAi(resolvedModel.languageModel, repo).pipe(
+    Effect.timeoutOption(Duration.seconds(30)),
+    Effect.orElseSucceed((): Option.Option<RepoClassificationResult> => Option.none())
+  )
+  const entry: TopicCacheEntry = Option.match(resOpt, {
+    onNone: () => makeHeuristicCacheEntry(repo, contentHash, nowIso),
+    onSome: (res) => ({
+      topic: res.topic,
+      summary: String.slice(0, 140)(String.trim(String.replace(/\s+/g, " ")(res.summary))),
+      contentHash,
+      source: "effect-ai",
+      model: `${resolvedModel.provider}/${resolvedModel.model}`,
+      classifiedAt: nowIso
+    })
+  })
+  return [repo.repoKey, entry] as const
 })
 
 /**
@@ -345,15 +278,16 @@ export const classifyRepositories = Effect.fn("classifyRepositories")(function*(
   readonly forceAll?: boolean
   readonly modelOverride?: string
 }) {
-  const cache = yield* loadTopicsCache(options.topicsPath)
+  const ai = yield* Ai
+  const existingCache = yield* readTopicsCache(options.topicsPath)
   const now = yield* DateTime.now
   const nowIso = DateTime.formatIso(now)
-  const aiProviderOpt = yield* resolveAiProvider(options.modelOverride)
+  const modelOpt = yield* ai.resolveModel(options.modelOverride)
 
   const toClassify: Array<{ readonly repo: ScoredRepository; readonly hash: string }> = []
   for (const repo of options.repos) {
-    const hash = computeRepoContentHash(repo)
-    const existing = cache[repo.repoKey]
+    const hash = computeRepositoryContentHash(repo)
+    const existing = existingCache[repo.repoKey]
 
     if (options.forceAll !== true && existing !== undefined && existing.contentHash === hash) {
       continue
@@ -365,64 +299,35 @@ export const classifyRepositories = Effect.fn("classifyRepositories")(function*(
     yield* Console.log(
       `[classify] All ${options.repos.length} curated repositories already up to date in ${options.topicsPath}`
     )
-    yield* saveTopicsCache(options.topicsPath, cache)
-    return cache
+    yield* writeTopicsCache(options.topicsPath, existingCache)
+    return existingCache
   }
 
-  if (Option.isSome(aiProviderOpt)) {
-    const aiProvider = aiProviderOpt.value
+  let updatedEntries: ReadonlyArray<readonly [string, TopicCacheEntry]>
+  if (Option.isSome(modelOpt)) {
+    const resolvedModel = modelOpt.value
     yield* Console.log(
-      `[classify] Classifying ${toClassify.length}/${options.repos.length} repositories via effect/ai (${aiProvider.provider} / ${aiProvider.model})...`
+      `[classify] Classifying ${toClassify.length}/${options.repos.length} repositories via effect/ai (${resolvedModel.provider} / ${resolvedModel.model})...`
     )
-    const lm = yield* aiProvider.makeLanguageModel
-    const runAiBatch = Effect.forEach(
+    updatedEntries = yield* Effect.forEach(
       toClassify,
-      ({ hash, repo }) =>
-        classifyRepoWithEffectAi(repo).pipe(
-          Effect.tap((res) =>
-            Effect.sync(() => {
-              cache[repo.repoKey] = {
-                topic: res.topic,
-                summary: String.slice(0, 140)(String.trim(String.replace(/\s+/g, " ")(res.summary))),
-                contentHash: hash,
-                source: "effect-ai",
-                model: `${aiProvider.provider}/${aiProvider.model}`,
-                classifiedAt: nowIso
-              }
-            })
-          ),
-          Effect.catch(() =>
-            Effect.sync(() => {
-              const fb = heuristicClassifyRepo(repo)
-              cache[repo.repoKey] = {
-                topic: fb.topic,
-                summary: fb.summary,
-                contentHash: hash,
-                source: "heuristic",
-                classifiedAt: nowIso
-              }
-            })
-          )
-        ),
-      { concurrency: 6, discard: true }
+      ({ hash, repo }) => classifyEntryWithAi(resolvedModel, repo, hash, nowIso),
+      { concurrency: 6 }
     )
-    yield* runAiBatch.pipe(Effect.provideService(LanguageModel.LanguageModel, lm))
   } else {
     yield* Console.log(
       `[classify] No AI API key found (ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY); classifying ${toClassify.length} repos via deterministic fallback...`
     )
-    for (const { hash, repo } of toClassify) {
-      const fb = heuristicClassifyRepo(repo)
-      cache[repo.repoKey] = {
-        topic: fb.topic,
-        summary: fb.summary,
-        contentHash: hash,
-        source: "heuristic",
-        classifiedAt: nowIso
-      }
-    }
+    updatedEntries = Array.map(
+      toClassify,
+      ({ hash, repo }) => [repo.repoKey, makeHeuristicCacheEntry(repo, hash, nowIso)] as const
+    )
   }
 
-  yield* saveTopicsCache(options.topicsPath, cache)
-  return cache
+  const nextCache: Readonly<Record<string, TopicCacheEntry>> = {
+    ...existingCache,
+    ...Record.fromEntries(updatedEntries)
+  }
+  yield* writeTopicsCache(options.topicsPath, nextCache)
+  return nextCache
 })
