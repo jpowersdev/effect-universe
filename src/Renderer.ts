@@ -130,6 +130,12 @@ export function renderReadme(options: {
 
   const dateStr = String.slice(0, 10)(options.doc.generatedAt)
   const readmeLines: Array<string> = [
+    "<picture>",
+    "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"./assets/logo-dark.svg\">",
+    "  <source media=\"(prefers-color-scheme: light)\" srcset=\"./assets/logo-light.svg\">",
+    "  <img alt=\"Effect Universe\" src=\"./assets/logo-dark.svg\" width=\"84\" height=\"84\">",
+    "</picture>",
+    "",
     "# Effect Universe",
     "",
     `Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (\`effect@${options.doc.effectContext.latestV4}\`).`,
@@ -155,6 +161,13 @@ export function renderReadme(options: {
       ""
     )
   }
+
+  readmeLines.push(
+    "---",
+    "",
+    "_Effect Universe is an independent community project and is not affiliated with or endorsed by Effectful Technologies._",
+    ""
+  )
 
   return {
     markdown: Array.join(readmeLines, "\n"),

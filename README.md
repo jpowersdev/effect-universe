@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/logo-light.svg">
+  <img alt="Effect Universe" src="./assets/logo-dark.svg" width="84" height="84">
+</picture>
+
 # Effect Universe
 
 Automated weekly index of active [Effect](https://effect.website) v4 libraries and tooling on npm (`effect@4.2.1`).
@@ -380,3 +386,7 @@ Automated weekly index of active [Effect](https://effect.website) v4 libraries a
   Programmable video, 3D, audio, and motion-graphics studio in TypeScript built with Effect.
 - [**fiws/effect-libreoffice**](https://github.com/fiws/effect-libreoffice) · `effect-libreoffice` · [docs](https://fiws.github.io/effect-libreoffice/)\
   Document format conversion wrapper around LibreOffice for Effect.
+
+---
+
+_Effect Universe is an independent community project and is not affiliated with or endorsed by Effectful Technologies._
