@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Array, Effect, Layer, Option, Order, String } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { selectPackumentVersion } from "../src/Analysis.ts"
-import { type EffectTimeline, Npm } from "../src/Npm.ts"
+import { type EffectTimeline, Npm, selectStage1ManifestFromPackument } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
   latestV4: "4.2.1",
@@ -158,5 +158,22 @@ describe("Npm service", () => {
     })
 
     return Effect.runPromise(program.pipe(Effect.provide(TestNpmLayer)))
+  })
+
+  test("selectStage1ManifestFromPackument prefers non-latest dist-tag declaring an Effect dependency", () => {
+    const picked = selectStage1ManifestFromPackument({
+      "dist-tags": { latest: "1.0.0", next: "2.0.0-next.1" },
+      versions: {
+        "1.0.0": { name: "effect-migrating-lib", dependencies: {} },
+        "2.0.0-next.1": {
+          name: "effect-migrating-lib",
+          peerDependencies: { effect: "^4.0.0" }
+        }
+      }
+    })
+    expect(Option.isSome(picked)).toBe(true)
+    if (Option.isSome(picked)) {
+      expect(picked.value.peerDependencies?.effect).toBe("^4.0.0")
+    }
   })
 })

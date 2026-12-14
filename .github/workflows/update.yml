@@ -58,10 +58,19 @@ jobs:
               bun run classify
             fi
           elif [ "${{ inputs.reclassify_all }}" = "true" ]; then
-            bun run update -- --all
+            bun run update -- --all --report-path tmp/collection-report.json
           else
-            bun run update
+            bun run update -- --report-path tmp/collection-report.json
           fi
+
+      - name: Upload collection report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: collection-report
+          path: tmp/collection-report.json
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Typecheck & lint
         run: |
@@ -108,5 +117,7 @@ jobs:
 
             **Guard findings:**
             ${{ steps.guard.outputs.reasons }}
+
+            ${{ steps.guard.outputs.pr_diff }}
 
             Review the `README.md` diff before merging.

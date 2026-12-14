@@ -56,9 +56,12 @@ export function buildCatalogDocument(options: {
   readonly allRepos: ReadonlyArray<ScoredRepository>
   readonly topics: Readonly<Record<string, TopicCacheEntry>>
   readonly cutoff?: number
+  readonly previouslyCuratedRepoKeys?: ReadonlySet<string> | undefined
 }): CatalogDocument {
   const cutoff = options.cutoff ?? DEFAULT_INCLUSION_CUTOFF
-  const curated = selectCuratedRepositories(options.allRepos, cutoff)
+  const curated = selectCuratedRepositories(options.allRepos, cutoff, {
+    previouslyCuratedRepoKeys: options.previouslyCuratedRepoKeys
+  })
 
   const repositories = Array.sort(
     Array.map(curated, (repo): CatalogRepository => {
@@ -107,6 +110,14 @@ export function buildCatalogDocument(options: {
   }
 }
 
+export const readCatalogRepoKeysOptional = (catalogPath: string) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem.FileSystem
+    const raw = yield* fs.readFileString(catalogPath)
+    const doc = yield* Schema.decodeEffect(CatalogDocumentJsonSchema)(raw)
+    return new Set(Array.map(doc.repositories, (r) => String.toLowerCase(r.repo)))
+  }).pipe(Effect.orElseSucceed(() => new Set<string>()))
+
 /**
  * Build and write `data/catalog.json` to disk.
  */
@@ -116,6 +127,7 @@ export const writeCatalog = Effect.fn("writeCatalog")(function*(options: {
   readonly topics: Readonly<Record<string, TopicCacheEntry>>
   readonly catalogPath: string
   readonly cutoff?: number
+  readonly previouslyCuratedRepoKeys?: ReadonlySet<string> | undefined
 }) {
   const fs = yield* FileSystem.FileSystem
   const catalog = buildCatalogDocument(options)

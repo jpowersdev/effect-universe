@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test"
+import { Array } from "effect"
 import type { IndexedPackage } from "../src/Indexer.ts"
-import { computePackageScore, extractDedicatedSiteUrl } from "../src/Scoring.ts"
+import {
+  computePackageScore,
+  extractDedicatedSiteUrl,
+  type ScoredRepository,
+  selectCuratedRepositories
+} from "../src/Scoring.ts"
 
 function makePackage(overrides: Partial<IndexedPackage> = {}): IndexedPackage {
   return {
@@ -134,5 +140,38 @@ describe("extractDedicatedSiteUrl", () => {
     expect(extractDedicatedSiteUrl("https://effect-lib.dev/docs")).toBe("https://effect-lib.dev/docs")
     expect(extractDedicatedSiteUrl("http://griddlegriddle.github.io/Griddle/")).toBeNull()
     expect(extractDedicatedSiteUrl("https://github.com/acme/effect-lib")).toBeNull()
+  })
+})
+
+const makeScored = (repoKey: string, score: number): ScoredRepository => {
+  const pkg = makePackage()
+  return {
+    repoKey,
+    repoFull: repoKey,
+    url: `https://github.com/${repoKey}`,
+    docsUrl: null,
+    githubDescription: "",
+    flagship: pkg,
+    packages: [pkg],
+    score,
+    target: "v4",
+    health: "active",
+    stars: 5,
+    downloads: 500
+  }
+}
+
+describe("selectCuratedRepositories hysteresis", () => {
+  test("retains previously curated repos down to cutoff - 0.5 while requiring full cutoff for new repos", () => {
+    const repos = [
+      makeScored("acme/new-borderline", 5.7),
+      makeScored("acme/prev-borderline", 5.7),
+      makeScored("acme/prev-too-low", 5.4),
+      makeScored("acme/new-strong", 6.1)
+    ]
+    const selected = selectCuratedRepositories(repos, 6.0, {
+      previouslyCuratedRepoKeys: new Set(["acme/prev-borderline", "acme/prev-too-low"])
+    })
+    expect(Array.map(selected, (r) => r.repoKey)).toEqual(["acme/prev-borderline", "acme/new-strong"])
   })
 })

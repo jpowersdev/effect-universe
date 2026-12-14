@@ -232,6 +232,43 @@ const defaultSelectVersion: PackumentVersionSelector = ({ distTags, versions }) 
   )
 }
 
+const hasEffectDependency = (doc: NpmVersionDoc): boolean => {
+  const depMaps = [doc.peerDependencies, doc.dependencies, doc.optionalDependencies]
+  for (const map of depMaps) {
+    if (map === undefined) continue
+    if (map.effect !== undefined) return true
+    for (const key of Record.keys(map)) {
+      if (String.startsWith("@effect/")(key)) return true
+    }
+  }
+  return false
+}
+
+export const selectStage1ManifestFromPackument = (
+  abbr: typeof NpmPackumentSchema.Type
+): Option.Option<NpmVersionDoc> => {
+  const tags = abbr["dist-tags"] ?? {}
+  const versions = abbr.versions ?? {}
+  // Prefer any dist-tag (next, beta, rc, alpha, v4, etc.) that declares an Effect dependency
+  const tagPriority = ["latest", "next", "beta", "rc", "alpha", ...Record.keys(tags)]
+  const visitedTags = new Set<string>()
+  for (const tag of tagPriority) {
+    if (visitedTags.has(tag)) continue
+    visitedTags.add(tag)
+    const ver = tags[tag]
+    if (ver === undefined) continue
+    const doc = versions[ver]
+    if (doc !== undefined && hasEffectDependency(doc)) {
+      return Option.some(doc)
+    }
+  }
+  const fallbackVer = tags.latest ??
+    tags.beta ??
+    tags.next ??
+    Option.getOrUndefined(Array.last(Record.keys(versions)))
+  return fallbackVer !== undefined ? Option.fromNullishOr(versions[fallbackVer]) : Option.none()
+}
+
 export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
   make: Effect.gen(function*() {
     const baseClient = yield* HttpClient.HttpClient
@@ -518,28 +555,28 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
           Effect.asSome,
           Effect.orElseSucceed((): Option.Option<NpmVersionDoc> => Option.none())
         )
-      } else if (res.status === 404) {
+      }
+      const needsAlternateTagCheck = (!res.ok && res.status === 404) ||
+        (res.ok &&
+          Option.isSome(docOpt) &&
+          !hasEffectDependency(docOpt.value) &&
+          /effect/i.test(name))
+      if (needsAlternateTagCheck) {
         const abbrOpt = yield* fetchDecoded(
           `https://registry.npmjs.org/${name}`,
           NpmPackumentSchema,
           { Accept: "application/vnd.npm.install-v1+json" }
         )
         if (Option.isSome(abbrOpt)) {
-          const abbr = abbrOpt.value
-          const tags = abbr["dist-tags"] ?? {}
-          const versions = abbr.versions ?? {}
-          const fallbackVer = tags.latest ??
-            tags.beta ??
-            tags.next ??
-            Option.getOrUndefined(Array.last(Record.keys(versions)))
-          if (fallbackVer !== undefined) {
-            docOpt = Option.fromNullishOr(versions[fallbackVer])
+          const altDoc = selectStage1ManifestFromPackument(abbrOpt.value)
+          if (Option.isSome(altDoc) && (Option.isNone(docOpt) || hasEffectDependency(altDoc.value))) {
+            docOpt = altDoc
           }
         }
       }
       return {
-        ok: res.ok,
-        status: res.ok ? 200 : res.status,
+        ok: res.ok || Option.isSome(docOpt),
+        status: res.ok || Option.isSome(docOpt) ? 200 : res.status,
         doc: docOpt
       }
     })

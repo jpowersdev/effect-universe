@@ -405,7 +405,17 @@ export const evaluateReadmeGuard = Effect.fn("evaluateReadmeGuard")(function*(op
   const diffText = formatDiffForAiReview(analysis)
 
   const reviewOpt = yield* reviewDiffWithAi(resolvedModel.languageModel, diffText).pipe(
+    Effect.tapError((err) => {
+      const tag = typeof err === "object" && err !== null && "_tag" in err
+        ? globalThis.String((err as { readonly _tag: unknown })._tag)
+        : "Error"
+      const msg = typeof err === "object" && err !== null && "message" in err
+        ? globalThis.String((err as { readonly message: unknown }).message)
+        : globalThis.String(err)
+      return Console.warn(`[guard] AI review failed (${tag}): ${String.slice(0, 200)(sanitizeOutputLine(msg))}`)
+    }),
     Effect.timeoutOption(Duration.seconds(30)),
+    Effect.tap((opt) => Option.isNone(opt) ? Console.warn("[guard] AI review timed out after 30s.") : Effect.void),
     Effect.orElseSucceed((): Option.Option<GuardAiReview> => Option.none())
   )
 
@@ -458,6 +468,53 @@ function sanitizeOutputLine(raw: string): string {
   return String.trim(String.replace(/[\r\n]+/g, " ")(raw))
 }
 
+function describeModification(before: ParsedReadmeRepo, after: ParsedReadmeRepo): string {
+  const changes: Array<string> = []
+  if (before.summary !== after.summary) changes.push("summary updated")
+  if (before.docsUrl !== after.docsUrl) changes.push("docs link updated")
+  if (changes.length === 0) changes.push("packages/metadata updated")
+  return Array.join(changes, ", ")
+}
+
+export function formatPrDiffMarkdown(analysis: ReadmeDiffAnalysis, maxPerSection = 25): string {
+  const sections: Array<string> = []
+
+  if (analysis.added.length > 0) {
+    const shown = Array.take(analysis.added, maxPerSection)
+    const lines = Array.map(
+      shown,
+      (r) => `- [**${r.repoFull}**](${r.url})${r.summary.length > 0 ? ` — ${sanitizeOutputLine(r.summary)}` : ""}`
+    )
+    if (analysis.added.length > maxPerSection) {
+      lines.push(`- _...and ${analysis.added.length - maxPerSection} more_`)
+    }
+    sections.push(`### Added (${analysis.added.length})\n${Array.join(lines, "\n")}`)
+  }
+
+  if (analysis.removed.length > 0) {
+    const shown = Array.take(analysis.removed, maxPerSection)
+    const lines = Array.map(shown, (r) => `- [**${r.repoFull}**](${r.url})`)
+    if (analysis.removed.length > maxPerSection) {
+      lines.push(`- _...and ${analysis.removed.length - maxPerSection} more_`)
+    }
+    sections.push(`### Removed (${analysis.removed.length})\n${Array.join(lines, "\n")}`)
+  }
+
+  if (analysis.modified.length > 0) {
+    const shown = Array.take(analysis.modified, maxPerSection)
+    const lines = Array.map(
+      shown,
+      ({ after, before }) => `- [**${after.repoFull}**](${after.url}) — ${describeModification(before, after)}`
+    )
+    if (analysis.modified.length > maxPerSection) {
+      lines.push(`- _...and ${analysis.modified.length - maxPerSection} more_`)
+    }
+    sections.push(`### Modified (${analysis.modified.length})\n${Array.join(lines, "\n")}`)
+  }
+
+  return sections.length > 0 ? Array.join(sections, "\n\n") : "_No repository changes._"
+}
+
 export function formatGitHubOutputs(result: GuardResult): string {
   const { analysis, decision, flaggedRepos, reasons, stage } = result
   const summary =
@@ -468,6 +525,7 @@ export function formatGitHubOutputs(result: GuardResult): string {
     ...(sanitizedFlagged.length > 0 ? [`- Flagged repos: ${Array.join(sanitizedFlagged, ", ")}`] : [])
   ]
   const reasonsBlock = reasonLines.length > 0 ? Array.join(reasonLines, "\n") : "- None"
+  const prDiffBlock = formatPrDiffMarkdown(analysis)
 
   return Array.join([
     `decision=${decision}`,
@@ -477,6 +535,9 @@ export function formatGitHubOutputs(result: GuardResult): string {
     "reasons<<GUARD_REASONS_EOF",
     reasonsBlock,
     "GUARD_REASONS_EOF",
+    "pr_diff<<GUARD_DIFF_EOF",
+    prDiffBlock,
+    "GUARD_DIFF_EOF",
     ""
   ], "\n")
 }

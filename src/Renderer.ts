@@ -126,9 +126,12 @@ export function renderReadme(options: {
   readonly allRepos: ReadonlyArray<ScoredRepository>
   readonly topics: Readonly<Record<string, TopicCacheEntry>>
   readonly cutoff?: number
+  readonly previouslyCuratedRepoKeys?: ReadonlySet<string> | undefined
 }): RenderedReadme {
   const cutoff = options.cutoff ?? DEFAULT_INCLUSION_CUTOFF
-  const curated = selectCuratedRepositories(options.allRepos, cutoff)
+  const curated = selectCuratedRepositories(options.allRepos, cutoff, {
+    previouslyCuratedRepoKeys: options.previouslyCuratedRepoKeys
+  })
 
   const byTopic = new Map<Topic, Array<ScoredRepository>>()
   for (const repo of curated) {
@@ -198,6 +201,7 @@ export const writeReadme = Effect.fn("writeReadme")(function*(options: {
   readonly topics: Readonly<Record<string, TopicCacheEntry>>
   readonly readmePath: string
   readonly cutoff?: number
+  readonly previouslyCuratedRepoKeys?: ReadonlySet<string> | undefined
 }) {
   const fs = yield* FileSystem.FileSystem
   const rendered = renderReadme(options)

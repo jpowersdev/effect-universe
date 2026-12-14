@@ -2,16 +2,23 @@ import { BunHttpClient, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Array, Console, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { Ai } from "./Ai.ts"
-import { writeCatalog } from "./Catalog.ts"
+import { readCatalogRepoKeysOptional, writeCatalog } from "./Catalog.ts"
 import { classifyRepositories, readTopicsCache } from "./Classifier.ts"
 import { GitHub } from "./GitHub.ts"
 import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGitHubOutputs } from "./Guard.ts"
-import { collectIndexDocument, type IndexDocument, IndexDocumentSchema } from "./Indexer.ts"
+import {
+  collectIndexDocument,
+  type CollectionReport,
+  CollectionReportSchema,
+  type IndexDocument,
+  IndexDocumentSchema
+} from "./Indexer.ts"
 import { Npm } from "./Npm.ts"
 import { writeReadme } from "./Renderer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
 
 const IndexDocumentJsonSchema = Schema.fromJsonString(IndexDocumentSchema, { space: 2 })
+const CollectionReportJsonSchema = Schema.fromJsonString(CollectionReportSchema, { space: 2 })
 
 const resolveRepoPaths = Effect.gen(function*() {
   const path = yield* Path.Path
@@ -44,6 +51,20 @@ const writeIndexDocument = Effect.fn("writeIndexDocument")(function*(
   yield* fs.makeDirectory(dataDir, { recursive: true })
   const encoded = yield* Schema.encodeEffect(IndexDocumentJsonSchema)(doc)
   yield* fs.writeFileString(indexPath, `${encoded}\n`)
+})
+
+const writeCollectionReport = Effect.fn("writeCollectionReport")(function*(
+  reportPath: string,
+  report: CollectionReport
+) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(path.dirname(reportPath), { recursive: true })
+  const encoded = yield* Schema.encodeEffect(CollectionReportJsonSchema)(report)
+  yield* fs.writeFileString(reportPath, `${encoded}\n`)
+  yield* Console.log(
+    `[report] Wrote ${reportPath} (rejected=${report.counts.stage1Rejected}, deferred=${report.counts.stage1Deferred}, stage2Failed=${report.counts.stage2Failed})`
+  )
 })
 
 const nonNegativeFilter = Flag.filter(
@@ -95,19 +116,39 @@ const githubOutputFlag = Flag.String("github-output").pipe(
   Flag.optional
 )
 
+const reportPathFlag = Flag.String("report-path").pipe(
+  Flag.withDescription("Optional path to write a JSON collection report (accepted/rejected/deferred candidates)"),
+  Flag.optional
+)
+
 const updateCmd = Command.make(
   "update",
-  { cutoff: cutoffFlag, reclassifyAll: allFlag, model: modelFlag },
-  Effect.fn("updateCmd")(function*({ cutoff, model, reclassifyAll }) {
+  { cutoff: cutoffFlag, reclassifyAll: allFlag, model: modelFlag, reportPath: reportPathFlag },
+  Effect.fn("updateCmd")(function*({ cutoff, model, reclassifyAll, reportPath }) {
     const paths = yield* resolveRepoPaths
     const previousDoc = yield* readIndexDocumentOptional(paths.indexPath)
-    const doc = yield* collectIndexDocument({ previousDoc })
+    const previouslyCuratedRepoKeys = yield* readCatalogRepoKeysOptional(paths.catalogPath)
+    let capturedReport: CollectionReport | null = null
+    const doc = yield* collectIndexDocument({
+      previousDoc,
+      onReport: Option.isSome(reportPath)
+        ? (report) =>
+          Effect.sync(() => {
+            capturedReport = report
+          })
+        : undefined
+    })
     yield* writeIndexDocument(paths.indexPath, paths.dataDir, doc)
+    if (Option.isSome(reportPath) && capturedReport !== null) {
+      yield* writeCollectionReport(reportPath.value, capturedReport)
+    }
 
     const allRepos = rollupRepositories(doc.packages)
-    const curated = selectCuratedRepositories(allRepos, cutoff)
+    const curated = selectCuratedRepositories(allRepos, cutoff, { previouslyCuratedRepoKeys })
     yield* Console.log(
-      `[score] ${curated.length}/${allRepos.length} repositories pass active & score >= ${cutoff.toFixed(1)}`
+      `[score] ${curated.length}/${allRepos.length} repositories pass active & score >= ${
+        cutoff.toFixed(1)
+      } (hysteresis -0.5 for listed repos)`
     )
 
     const topics = yield* classifyRepositories({
@@ -122,7 +163,8 @@ const updateCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
 
     yield* writeCatalog({
@@ -130,7 +172,8 @@ const updateCmd = Command.make(
       allRepos,
       topics,
       catalogPath: paths.catalogPath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
   })
 ).pipe(
@@ -145,8 +188,9 @@ const classifyCmd = Command.make(
   Effect.fn("classifyCmd")(function*({ all, cutoff, model }) {
     const paths = yield* resolveRepoPaths
     const doc = yield* readIndexDocument(paths.indexPath)
+    const previouslyCuratedRepoKeys = yield* readCatalogRepoKeysOptional(paths.catalogPath)
     const allRepos = rollupRepositories(doc.packages)
-    const curated = selectCuratedRepositories(allRepos, cutoff)
+    const curated = selectCuratedRepositories(allRepos, cutoff, { previouslyCuratedRepoKeys })
 
     const topics = yield* classifyRepositories({
       repos: curated,
@@ -160,7 +204,8 @@ const classifyCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
 
     yield* writeCatalog({
@@ -168,7 +213,8 @@ const classifyCmd = Command.make(
       allRepos,
       topics,
       catalogPath: paths.catalogPath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
   })
 ).pipe(
@@ -183,6 +229,7 @@ const renderCmd = Command.make(
   Effect.fn("renderCmd")(function*({ cutoff }) {
     const paths = yield* resolveRepoPaths
     const doc = yield* readIndexDocument(paths.indexPath)
+    const previouslyCuratedRepoKeys = yield* readCatalogRepoKeysOptional(paths.catalogPath)
     const topics = yield* readTopicsCache(paths.topicsPath)
     const allRepos = rollupRepositories(doc.packages)
 
@@ -191,7 +238,8 @@ const renderCmd = Command.make(
       allRepos,
       topics,
       readmePath: paths.readmePath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
 
     yield* writeCatalog({
@@ -199,7 +247,8 @@ const renderCmd = Command.make(
       allRepos,
       topics,
       catalogPath: paths.catalogPath,
-      cutoff
+      cutoff,
+      previouslyCuratedRepoKeys
     })
   })
 ).pipe(

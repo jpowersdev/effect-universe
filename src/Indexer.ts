@@ -103,7 +103,31 @@ interface AnalyzedPackage {
   readonly npmMaintainers: ReadonlyArray<string>
 }
 
+export const CollectionReportSchema = Schema.Struct({
+  generatedAt: Schema.String,
+  counts: Schema.Struct({
+    discovered: Schema.Finite,
+    knownSkippedStage1: Schema.Finite,
+    stage1Checked: Schema.Finite,
+    stage1Matched: Schema.Finite,
+    stage1Rejected: Schema.Finite,
+    stage1Deferred: Schema.Finite,
+    stage2Hydrated: Schema.Finite,
+    stage2NotEffect: Schema.Finite,
+    stage2Failed: Schema.Finite
+  }),
+  stage1Deferred: Schema.Array(Schema.Struct({
+    name: Schema.String,
+    status: Schema.Finite
+  })),
+  stage1Rejected: Schema.Array(Schema.String),
+  stage2NotEffect: Schema.Array(Schema.String),
+  stage2Failed: Schema.Array(Schema.String)
+})
+export type CollectionReport = typeof CollectionReportSchema.Type
+
 interface CandidateCheckResult {
+  readonly name: string
   readonly matched: Option.Option<string>
   readonly status: number
   readonly ok: boolean
@@ -119,13 +143,13 @@ const checkCandidate = Effect.fn("Indexer.checkCandidate")(function*(
     const matched = !res.ok && res.status !== 404 && prevByName.has(name)
       ? Option.some(name)
       : Option.none()
-    return { matched, status: res.status, ok: res.ok }
+    return { name, matched, status: res.status, ok: res.ok }
   }
   const { role } = classifyDepAndRole(res.doc.value)
   const matched = role === "built_for_effect" || role === "effect_tooling"
     ? Option.some(name)
     : Option.none()
-  return { matched, status: res.status, ok: res.ok }
+  return { name, matched, status: res.status, ok: res.ok }
 })
 
 type HydrateOutcome =
@@ -276,6 +300,7 @@ const selectScopedDownloadTargetsForRepo = (
 interface PipelineResult {
   readonly hydrated: ReadonlyArray<AnalyzedPackage>
   readonly excludedNames: ReadonlySet<string>
+  readonly failedNames: ReadonlyArray<string>
   readonly ghMap: ReadonlyMap<string, GitHubRepositorySnapshot>
   readonly downloads: ReadonlyMap<string, number | null>
 }
@@ -295,6 +320,7 @@ const runPipelinedHydration = Effect.fn("Indexer.runPipelinedHydration")(functio
 
   const hydrated: Array<AnalyzedPackage> = []
   const excludedNames = new Set<string>()
+  const failedNames: Array<string> = []
   const ghMap = new Map<string, GitHubRepositorySnapshot>()
   const downloads = new Map<string, number | null>()
 
@@ -379,6 +405,7 @@ const runPipelinedHydration = Effect.fn("Indexer.runPipelinedHydration")(functio
               stage2Checked += 1
               if (outcome.kind === "failed") {
                 stage2Failed += 1
+                failedNames.push(outcome.name)
               } else if (outcome.kind === "not_effect") {
                 excludedNames.add(outcome.name)
               } else {
@@ -462,11 +489,12 @@ const runPipelinedHydration = Effect.fn("Indexer.runPipelinedHydration")(functio
     })
   )
 
-  return { hydrated, excludedNames, ghMap, downloads }
+  return { hydrated, excludedNames, failedNames, ghMap, downloads }
 })
 
 export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(options: {
   readonly previousDoc?: IndexDocument | null
+  readonly onReport?: ((report: CollectionReport) => Effect.Effect<void>) | undefined
 }) {
   const npm = yield* Npm
   const nowDt = yield* DateTime.now
@@ -523,7 +551,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p.weeklyDownloads] as const)
   )
 
-  const { downloads, excludedNames, ghMap, hydrated } = yield* runPipelinedHydration({
+  const { downloads, excludedNames, failedNames, ghMap, hydrated } = yield* runPipelinedHydration({
     matchedNewNames,
     knownGrouping,
     fallbackDownloads,
@@ -531,6 +559,37 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     nowIso,
     timeline
   })
+
+  if (options.onReport !== undefined) {
+    const stage1Deferred: Array<{ readonly name: string; readonly status: number }> = []
+    const stage1Rejected: Array<string> = []
+    for (const r of stage1Results) {
+      if (Option.isSome(r.matched)) continue
+      if (!r.ok && r.status !== 404) {
+        stage1Deferred.push({ name: r.name, status: r.status })
+      } else {
+        stage1Rejected.push(r.name)
+      }
+    }
+    yield* options.onReport({
+      generatedAt: nowIso,
+      counts: {
+        discovered: candidates.length,
+        knownSkippedStage1: knownCandidates.length,
+        stage1Checked: newCandidates.length,
+        stage1Matched: matchedNewNames.length,
+        stage1Rejected: stage1Rejected.length,
+        stage1Deferred: stage1Deferred.length,
+        stage2Hydrated: hydrated.length,
+        stage2NotEffect: excludedNames.size,
+        stage2Failed: failedNames.length
+      },
+      stage1Deferred,
+      stage1Rejected,
+      stage2NotEffect: Array.sort(Array.fromIterable(excludedNames), Order.String),
+      stage2Failed: Array.sort(failedNames, Order.String)
+    })
+  }
 
   // Build IndexedPackage records + intra-ecosystem dependents
   const v4GaMs = parseEpochMillis(timeline.v4GaDate)

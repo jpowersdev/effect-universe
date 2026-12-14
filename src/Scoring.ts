@@ -18,6 +18,7 @@ export interface ScoredRepository {
 }
 
 export const DEFAULT_INCLUSION_CUTOFF = 6.0
+export const DEFAULT_RETENTION_HYSTERESIS = 0.5
 
 const NON_DOCS_HOSTS = new Set([
   "github.com",
@@ -216,12 +217,22 @@ export function rollupRepositories(
   return Array.sort(repos, compareScoredRepo)
 }
 
+export interface CuratedSelectionOptions {
+  readonly previouslyCuratedRepoKeys?: ReadonlySet<string> | undefined
+  readonly hysteresis?: number | undefined
+}
+
 export function selectCuratedRepositories(
   repos: ReadonlyArray<ScoredRepository>,
-  cutoff = DEFAULT_INCLUSION_CUTOFF
+  cutoff = DEFAULT_INCLUSION_CUTOFF,
+  options?: CuratedSelectionOptions
 ): ReadonlyArray<ScoredRepository> {
-  return Array.filter(
-    repos,
-    (r) => r.health === "active" && r.target !== "v3" && r.score >= cutoff
-  )
+  const hysteresis = options?.hysteresis ?? DEFAULT_RETENTION_HYSTERESIS
+  const retentionCutoff = Math.max(0, cutoff - hysteresis)
+  const previouslyCurated = options?.previouslyCuratedRepoKeys
+  return Array.filter(repos, (r) => {
+    if (r.health !== "active" || r.target === "v3") return false
+    const threshold = previouslyCurated?.has(r.repoKey) === true ? retentionCutoff : cutoff
+    return r.score >= threshold
+  })
 }

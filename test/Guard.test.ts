@@ -7,6 +7,7 @@ import {
   evaluateReadmeGuard,
   formatDiffForAiReview,
   formatGitHubOutputs,
+  formatPrDiffMarkdown,
   parseReadmeRepos,
   runDeterministicGuard
 } from "../src/Guard.ts"
@@ -158,5 +159,28 @@ describe("evaluateReadmeGuard", () => {
     })
 
     return Effect.runPromise(program)
+  })
+
+  test("formatPrDiffMarkdown renders readable added, removed, and modified sections", () => {
+    const before = Array.join([
+      "- [**acme/kept**](https://github.com/acme/kept) · `kept`\\",
+      "  Old summary.",
+      "- [**acme/dropped**](https://github.com/acme/dropped) · `dropped`\\",
+      "  Dropped summary."
+    ], "\n")
+    const after = Array.join([
+      "- [**acme/kept**](https://github.com/acme/kept) · `kept`\\",
+      "  New summary.",
+      "- [**acme/added**](https://github.com/acme/added) · `added`\\",
+      "  Added summary."
+    ], "\n")
+    const analysis = analyzeReadmeDiff(before, after)
+    const md = formatPrDiffMarkdown(analysis)
+    expect(md).toContain("### Added (1)")
+    expect(md).toContain("[**acme/added**](https://github.com/acme/added) — Added summary.")
+    expect(md).toContain("### Removed (1)")
+    expect(md).toContain("[**acme/dropped**](https://github.com/acme/dropped)")
+    expect(md).toContain("### Modified (1)")
+    expect(md).toContain("[**acme/kept**](https://github.com/acme/kept) — summary updated")
   })
 })
