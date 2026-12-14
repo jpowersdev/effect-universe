@@ -1,4 +1,18 @@
-import { Array, Console, DateTime, Effect, Option, Order, Result, Schema, String } from "effect"
+import {
+  Array,
+  type Cause,
+  Console,
+  DateTime,
+  Duration,
+  Effect,
+  Fiber,
+  Option,
+  Order,
+  Queue,
+  Schema,
+  Stream,
+  String
+} from "effect"
 import {
   buildPackageIdentities,
   classifyDepAndRole,
@@ -21,7 +35,13 @@ import {
   resolveFirstHumanPublisher,
   selectPackumentVersion
 } from "./Analysis.ts"
-import { extractGitHubRepo, GitHub, type GitHubRepoMetrics, GitHubRepoMetricsSchema } from "./GitHub.ts"
+import {
+  extractGitHubRepo,
+  GitHub,
+  type GitHubRepoMetrics,
+  GitHubRepoMetricsSchema,
+  type GitHubRepositorySnapshot
+} from "./GitHub.ts"
 import { type EffectTimeline, Npm, type NpmPackumentSummary } from "./Npm.ts"
 
 export const IndexedPackageSchema = Schema.Struct({
@@ -182,11 +202,273 @@ const compareDownloadCandidate: Order.Order<ScopedDownloadCandidate> = (a, b) =>
  *   -> full packument + cadence + provenance -> weekly downloads (with 429 retry + prior fallback)
  *   -> GitHub GraphQL (metadata, 90d commits, external human PR/issues)
  */
+interface KnownRepoGrouping {
+  readonly ordered: ReadonlyArray<string>
+  readonly prevRepoByName: ReadonlyMap<string, string>
+  readonly countByPrevRepo: ReadonlyMap<string, number>
+}
+
+const groupKnownCandidatesByPrevRepo = (
+  knownCandidates: ReadonlyArray<string>,
+  prevByName: ReadonlyMap<string, IndexedPackage>
+): KnownRepoGrouping => {
+  const prevRepoByName = new Map<string, string>()
+  const countByPrevRepo = new Map<string, number>()
+  const byPrevRepo = new Map<string, Array<string>>()
+  const withoutPrevRepo: Array<string> = []
+
+  for (const name of knownCandidates) {
+    const prevRepo = prevByName.get(name)?.github?.repo
+    if (prevRepo !== undefined && prevRepo.length > 0) {
+      const repoKey = String.toLowerCase(prevRepo)
+      prevRepoByName.set(name, repoKey)
+      countByPrevRepo.set(repoKey, (countByPrevRepo.get(repoKey) ?? 0) + 1)
+      const list = byPrevRepo.get(repoKey) ?? []
+      list.push(name)
+      byPrevRepo.set(repoKey, list)
+    } else {
+      withoutPrevRepo.push(name)
+    }
+  }
+
+  return {
+    ordered: [...Array.flatten([...byPrevRepo.values()]), ...withoutPrevRepo],
+    prevRepoByName,
+    countByPrevRepo
+  }
+}
+
+const selectScopedDownloadTargetsForRepo = (
+  repoKey: string,
+  repoPkgs: ReadonlyArray<AnalyzedPackage>,
+  ghEntry: GitHubRepositorySnapshot,
+  nowMs: number,
+  timeline: EffectTimeline
+): ReadonlyArray<ScopedDownloadCandidate> => {
+  if (ghEntry.metrics.archived || repoPkgs.length === 0) return []
+  const candidates: Array<ScopedDownloadCandidate> = []
+  for (const h of repoPkgs) {
+    if (!String.startsWith("@")(h.npm.name) || h.npm.npmDeprecated) continue
+    const vt = detectEffectTarget(h.effectRange, h.npm.latestPublishedAt, timeline)
+    const eligibleTarget = vt.target === "v4" ||
+      vt.target === "v3+v4" ||
+      h.role === "effect_tooling" ||
+      vt.target === "unknown"
+    if (!eligibleTarget) continue
+    const daysSincePublish = daysBetween(h.npm.latestPublishedAt, nowMs)
+    const healthInfo = classifyHealth(h.npm.npmDeprecated, vt.target, daysSincePublish, ghEntry.metrics)
+    if (healthInfo.health !== "active") continue
+    candidates.push({
+      name: h.npm.name,
+      repoKey,
+      stars: ghEntry.metrics.stars,
+      releaseWeeksLast90d: h.npm.releaseWeeksLast90d,
+      versionCount: h.npm.versionCount
+    })
+  }
+  if (candidates.length === 0) return []
+  const sorted = Array.sort(candidates, compareScopedWithinRepo)
+  const first = Option.getOrUndefined(Array.head(sorted))
+  const cap = first !== undefined && first.stars > 0 ? 2 : 1
+  return Array.take(sorted, cap)
+}
+
+interface PipelineResult {
+  readonly hydrated: ReadonlyArray<AnalyzedPackage>
+  readonly excludedNames: ReadonlySet<string>
+  readonly ghMap: ReadonlyMap<string, GitHubRepositorySnapshot>
+  readonly downloads: ReadonlyMap<string, number | null>
+}
+
+const runPipelinedHydration = Effect.fn("Indexer.runPipelinedHydration")(function*(options: {
+  readonly matchedNewNames: ReadonlyArray<string>
+  readonly knownGrouping: KnownRepoGrouping
+  readonly fallbackDownloads: ReadonlyMap<string, number | null>
+  readonly nowMs: number
+  readonly nowIso: string
+  readonly timeline: EffectTimeline
+}): Effect.fn.Return<PipelineResult, never, Npm | GitHub> {
+  const npm = yield* Npm
+  const github = yield* GitHub
+  const totalCount = options.matchedNewNames.length + options.knownGrouping.ordered.length
+  yield* Console.log(`[stage2] Hydrating full packuments for ${totalCount} packages (pipelined)...`)
+
+  const hydrated: Array<AnalyzedPackage> = []
+  const excludedNames = new Set<string>()
+  const ghMap = new Map<string, GitHubRepositorySnapshot>()
+  const downloads = new Map<string, number | null>()
+
+  yield* Effect.scoped(
+    Effect.gen(function*() {
+      const githubQueue = yield* Queue.unbounded<string, Cause.Done>()
+      const unscopedDownloadQueue = yield* Queue.unbounded<string, Cause.Done>()
+      const scopedDownloadQueue = yield* Queue.unbounded<string, Cause.Done>()
+
+      const seenRepos = new Set<string>()
+      const hydratedByRepo = new Map<string, Array<AnalyzedPackage>>()
+      const remainingByPrevRepo = new Map(options.knownGrouping.countByPrevRepo)
+      const enqueuedScopedRepos = new Set<string>()
+      let newHydratedDone = false
+      let stage2Done = false
+
+      const tryFlushRepoScopedDownloads = (repoKey: string): Effect.Effect<void> => {
+        if (enqueuedScopedRepos.has(repoKey)) return Effect.void
+        const ghEntry = ghMap.get(repoKey)
+        if (ghEntry === undefined) return Effect.void
+        const ready = stage2Done ||
+          (newHydratedDone && remainingByPrevRepo.has(repoKey) && (remainingByPrevRepo.get(repoKey) ?? 0) === 0)
+        if (!ready) return Effect.void
+        enqueuedScopedRepos.add(repoKey)
+        const selected = selectScopedDownloadTargetsForRepo(
+          repoKey,
+          hydratedByRepo.get(repoKey) ?? [],
+          ghEntry,
+          options.nowMs,
+          options.timeline
+        )
+        if (selected.length === 0) return Effect.void
+        return Effect.asVoid(Queue.offerAll(scopedDownloadQueue, Array.map(selected, (c) => c.name)))
+      }
+
+      const githubFiber = yield* Stream.fromQueue(githubQueue).pipe(
+        Stream.groupedWithin(25, Duration.seconds(2)),
+        Stream.runForEach((batch) =>
+          Effect.gen(function*() {
+            const repos = Array.fromIterable(batch)
+            if (repos.length === 0) return
+            const batchMap = yield* github.fetchRepositories(repos, options.nowMs, options.nowIso)
+            for (const [key, snapshot] of batchMap) {
+              ghMap.set(key, snapshot)
+            }
+            for (const repoKey of repos) {
+              yield* tryFlushRepoScopedDownloads(repoKey)
+            }
+          })
+        ),
+        Effect.forkScoped
+      )
+
+      const makeDownloadFiber = (queue: Queue.Queue<string, Cause.Done>, batchSize: number) =>
+        Stream.fromQueue(queue).pipe(
+          Stream.groupedWithin(batchSize, Duration.seconds(5)),
+          Stream.runForEach((batch) => {
+            const names = Array.fromIterable(batch)
+            if (names.length === 0) return Effect.void
+            return npm.fetchWeeklyDownloads(names, options.fallbackDownloads).pipe(
+              Effect.tap((batchMap) =>
+                Effect.sync(() => {
+                  for (const [k, v] of batchMap) {
+                    downloads.set(k, v)
+                  }
+                })
+              )
+            )
+          }),
+          Effect.forkScoped
+        )
+
+      const unscopedFiber = yield* makeDownloadFiber(unscopedDownloadQueue, 100)
+      const scopedFiber = yield* makeDownloadFiber(scopedDownloadQueue, 50)
+
+      let stage2Checked = 0
+      let stage2Failed = 0
+      const processHydrated = (name: string, trackPrevRepo: boolean) =>
+        hydratePackage(name, options.nowMs, options.nowIso, options.timeline).pipe(
+          Effect.tap((outcome) =>
+            Effect.gen(function*() {
+              stage2Checked += 1
+              if (outcome.kind === "failed") {
+                stage2Failed += 1
+              } else if (outcome.kind === "not_effect") {
+                excludedNames.add(outcome.name)
+              } else {
+                const pkg = outcome.pkg
+                hydrated.push(pkg)
+                if (!String.startsWith("@")(pkg.npm.name)) {
+                  yield* Queue.offer(unscopedDownloadQueue, pkg.npm.name)
+                }
+                if (pkg.githubRepo !== null) {
+                  const repoKey = String.toLowerCase(pkg.githubRepo)
+                  const list = hydratedByRepo.get(repoKey) ?? []
+                  list.push(pkg)
+                  hydratedByRepo.set(repoKey, list)
+                  if (!seenRepos.has(repoKey)) {
+                    seenRepos.add(repoKey)
+                    yield* Queue.offer(githubQueue, repoKey)
+                  }
+                }
+              }
+
+              if (trackPrevRepo) {
+                const prevRepoKey = options.knownGrouping.prevRepoByName.get(name)
+                if (prevRepoKey !== undefined) {
+                  const nextRemaining = (remainingByPrevRepo.get(prevRepoKey) ?? 1) - 1
+                  remainingByPrevRepo.set(prevRepoKey, nextRemaining)
+                  if (nextRemaining === 0) {
+                    yield* tryFlushRepoScopedDownloads(prevRepoKey)
+                  }
+                }
+              }
+
+              if (stage2Checked % 500 === 0) {
+                yield* Console.log(
+                  `[stage2] Hydrated ${stage2Checked}/${totalCount} packages (${stage2Failed} failed)`
+                )
+              }
+            })
+          )
+        )
+
+      if (options.matchedNewNames.length > 0) {
+        yield* Effect.forEach(options.matchedNewNames, (name) => processHydrated(name, false), { concurrency: 5 })
+      }
+      newHydratedDone = true
+
+      if (options.knownGrouping.ordered.length > 0) {
+        yield* Effect.forEach(options.knownGrouping.ordered, (name) => processHydrated(name, true), { concurrency: 5 })
+      }
+      stage2Done = true
+
+      yield* Queue.end(githubQueue)
+      yield* Queue.end(unscopedDownloadQueue)
+      yield* Fiber.join(githubFiber)
+
+      const remainingScoped: Array<ScopedDownloadCandidate> = []
+      for (const [repoKey, ghEntry] of ghMap) {
+        if (enqueuedScopedRepos.has(repoKey)) continue
+        enqueuedScopedRepos.add(repoKey)
+        for (
+          const item of selectScopedDownloadTargetsForRepo(
+            repoKey,
+            hydratedByRepo.get(repoKey) ?? [],
+            ghEntry,
+            options.nowMs,
+            options.timeline
+          )
+        ) {
+          remainingScoped.push(item)
+        }
+      }
+      if (remainingScoped.length > 0) {
+        yield* Queue.offerAll(
+          scopedDownloadQueue,
+          Array.map(Array.sort(remainingScoped, compareDownloadCandidate), (c) => c.name)
+        )
+      }
+      yield* Queue.end(scopedDownloadQueue)
+
+      yield* Fiber.join(unscopedFiber)
+      yield* Fiber.join(scopedFiber)
+    })
+  )
+
+  return { hydrated, excludedNames, ghMap, downloads }
+})
+
 export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(options: {
   readonly previousDoc?: IndexDocument | null
 }) {
   const npm = yield* Npm
-  const github = yield* GitHub
   const nowDt = yield* DateTime.now
   const nowMs = DateTime.toEpochMillis(nowDt)
   const nowIso = DateTime.formatIso(nowDt)
@@ -225,7 +507,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
             : Effect.void
         })
       ),
-    { concurrency: 4 }
+    { concurrency: 5 }
   )
   const matchedNewNames = Array.getSomes(Array.map(stage1Results, (r) => r.matched))
   if (stage1RateLimited > 0) {
@@ -236,98 +518,19 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
     `[stage1] Kept ${matchedNewNames.length} new + ${knownCandidates.length} known = ${matchedNames.length} Effect packages`
   )
 
-  // Stage 2: polite full packument fetch (doc.time cadence + SLSA provenance + metadata)
-  yield* Console.log(`[stage2] Hydrating full packuments for ${matchedNames.length} packages...`)
-  let stage2Checked = 0
-  let stage2Failed = 0
-  const hydrateOutcomes = yield* Effect.forEach(
-    matchedNames,
-    (name) =>
-      hydratePackage(name, nowMs, nowIso, timeline).pipe(
-        Effect.tap((outcome) => {
-          stage2Checked += 1
-          if (outcome.kind === "failed") stage2Failed += 1
-          return stage2Checked % 500 === 0
-            ? Console.log(
-              `[stage2] Hydrated ${stage2Checked}/${matchedNames.length} packages (${stage2Failed} failed)`
-            )
-            : Effect.void
-        })
-      ),
-    { concurrency: 4 }
-  )
-  const hydrated = Array.filterMap(
-    hydrateOutcomes,
-    (outcome) => outcome.kind === "ok" ? Result.succeed(outcome.pkg) : Result.failVoid
-  )
-  const excludedNames = new Set(
-    Array.filterMap(
-      hydrateOutcomes,
-      (outcome) => outcome.kind === "not_effect" ? Result.succeed(outcome.name) : Result.failVoid
-    )
-  )
-
-  // Stage 3: Batched GitHub GraphQL (metadata, 90d commits, external human PR/issues)
-  const uniqueRepos = Array.dedupe(
-    Array.filterMap(
-      hydrated,
-      (h) => h.githubRepo !== null ? Result.succeed(String.toLowerCase(h.githubRepo)) : Result.failVoid
-    )
-  )
-  const ghMap = yield* github.fetchRepositories(uniqueRepos, nowMs, nowIso)
-
-  // Stage 4: Weekly downloads (all unscoped via bulk endpoint; scoped capped to top
-  // representative packages per active non-archived GitHub repo, sorted by stars desc)
+  const knownGrouping = groupKnownCandidatesByPrevRepo(knownCandidates, prevByName)
   const fallbackDownloads = new Map<string, number | null>(
     Array.map(options.previousDoc?.packages ?? [], (p) => [p.name, p.weeklyDownloads] as const)
   )
-  const unscopedDownloadTargets = Array.filterMap(
-    hydrated,
-    (h) => !String.startsWith("@")(h.npm.name) ? Result.succeed(h.npm.name) : Result.failVoid
-  )
-  const scopedByRepo = new Map<string, Array<ScopedDownloadCandidate>>()
-  for (const h of hydrated) {
-    if (!String.startsWith("@")(h.npm.name)) continue
-    if (h.npm.npmDeprecated || h.githubRepo === null) continue
-    const repoKey = String.toLowerCase(h.githubRepo)
-    const ghEntry = ghMap.get(repoKey)
-    if (ghEntry === undefined || ghEntry.metrics.archived) continue
-    const vt = detectEffectTarget(h.effectRange, h.npm.latestPublishedAt, timeline)
-    const eligibleTarget = vt.target === "v4" ||
-      vt.target === "v3+v4" ||
-      h.role === "effect_tooling" ||
-      vt.target === "unknown"
-    if (!eligibleTarget) continue
-    const daysSincePublish = daysBetween(h.npm.latestPublishedAt, nowMs)
-    const healthInfo = classifyHealth(h.npm.npmDeprecated, vt.target, daysSincePublish, ghEntry.metrics)
-    if (healthInfo.health !== "active") continue
-    const list = scopedByRepo.get(repoKey) ?? []
-    list.push({
-      name: h.npm.name,
-      repoKey,
-      stars: ghEntry.metrics.stars,
-      releaseWeeksLast90d: h.npm.releaseWeeksLast90d,
-      versionCount: h.npm.versionCount
-    })
-    scopedByRepo.set(repoKey, list)
-  }
-  const scopedDownloadCandidates: Array<ScopedDownloadCandidate> = []
-  for (const list of scopedByRepo.values()) {
-    const sorted = Array.sort(list, compareScopedWithinRepo)
-    const first = Option.getOrUndefined(Array.head(sorted))
-    const cap = first !== undefined && first.stars > 0 ? 2 : 1
-    for (const item of Array.take(sorted, cap)) {
-      scopedDownloadCandidates.push(item)
-    }
-  }
-  const sortedScopedDownloadTargets = Array.map(
-    Array.sort(scopedDownloadCandidates, compareDownloadCandidate),
-    (c) => c.name
-  )
-  const downloads = yield* npm.fetchWeeklyDownloads(
-    [...unscopedDownloadTargets, ...sortedScopedDownloadTargets],
-    fallbackDownloads
-  )
+
+  const { downloads, excludedNames, ghMap, hydrated } = yield* runPipelinedHydration({
+    matchedNewNames,
+    knownGrouping,
+    fallbackDownloads,
+    nowMs,
+    nowIso,
+    timeline
+  })
 
   // Build IndexedPackage records + intra-ecosystem dependents
   const v4GaMs = parseEpochMillis(timeline.v4GaDate)

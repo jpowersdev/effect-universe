@@ -254,8 +254,8 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         limiter,
         key: resolveHostKey,
         algorithm: "token-bucket",
-        limit: 3,
-        window: "1 second",
+        limit: 7,
+        window: "2 seconds",
         times: 3,
         failsWith: "HttpClientError"
       })
@@ -266,7 +266,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         key: "api.npmjs.org",
         algorithm: "token-bucket",
         limit: 1,
-        window: "1500 millis",
+        window: "1300 millis",
         times: 2,
         failsWith: "HttpClientError"
       })
