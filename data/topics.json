@@ -186,6 +186,15 @@
     "model": "openrouter/anthropic/claude-haiku-5.5",
     "classifiedAt": "2026-12-13T17:07:08.913Z"
   },
+  "clowder-run/clowder": {
+    "topic": "cloud-infra",
+    "summary": "Alchemy provider for deploying projects, containers, Compose apps and buckets to self-hosted Uncloud clusters from TypeScript.",
+    "details": "The @clowder-run/alchemy package (effect ~4.2.0) defines Alchemy infrastructure-as-code resources for Clowder projects, containers, Compose apps and buckets. Clowder itself is a self-hosted PaaS on Uncloud clusters, with a dashboard, Git and Compose deploys, and a Postgres-backed worker. Caveat: the repo is a full monorepo app, not just the provider, and the Alchemy provider docs are at clowder.run/docs/iac/alchemy.",
+    "contentHash": "cdc7a79fe8507ec1",
+    "source": "effect-ai",
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
+  },
   "codeforbreakfast/eventsourcing": {
     "topic": "messaging-workflows",
     "summary": "Event sourcing stores (incl. Postgres) and ESLint rules built on Effect.",
@@ -506,12 +515,12 @@
   },
   "humanlayer/fold": {
     "topic": "ai-agents-mcp",
-    "summary": "Provider-agnostic, isomorphic Effect AI agent core and provider layers.",
-    "details": "Monorepo of Effect packages: fold-core offers an isomorphic agent core with event-log sessions, tools, hooks, subagents, and auto-compaction; fold-agent adds a coding agent with file, bash, and web tools. Providers include Anthropic, OpenAI-compatible, Codex, Grok, and OpenCode Zen, with a foldcode CLI/TUI on npm. Published provider packages depend on effect 4.0.0; reuse of host-supplied event logs needs care.",
-    "contentHash": "d0d7e9bf35a42521",
-    "source": "curated-seed",
+    "summary": "Effect-native, provider-agnostic agent core with an optional coding agent, CLI, and TUI for multiple model providers.",
+    "details": "The core package supplies isomorphic agents with event-log sessions, tools, hooks, subagents, and auto-compaction, and the agent package adds filesystem, bash, and web tools. Providers include Anthropic, OpenAI-compatible APIs, and subscription-backed Codex, Grok, and OpenCode Zen. It is a monorepo: the listed npm packages are effect-branded-id and the effect-ai-anthropic, effect-ai-openai, and effect-ai-openai-compat providers (effect 4.0.0), and the core and agent packages are not in that list.",
+    "contentHash": "f94147cee50178b0",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "ilhajs/ilha": {
     "topic": "state-and-ui",
@@ -591,6 +600,24 @@
     "source": "curated-seed",
     "model": "openrouter/anthropic/claude-haiku-5.5",
     "classifiedAt": "2026-12-13T17:07:08.913Z"
+  },
+  "jpowersdev/effect-ui-qt": {
+    "topic": "state-and-ui",
+    "summary": "Qt 6 desktop host for Effect UI built on NodeGui, with widgets, menus, dialogs, tray icons and widget-level tests.",
+    "details": "Renders Effect UI components as native Qt 6 widgets through NodeGui, run under the qode runtime on Linux, macOS and Windows. Exports Qt.component, QtHost.run, QtCommand and QtSubscription, with QtPlay tests under plain vitest and QtTest offscreen widget tests. Caveats: early stage, requires effect 4.2+ and the unstable Effect UI, Linux needs x86_64 with glibc 2.38+, and pnpm needs NodeGui build scripts allowed.",
+    "contentHash": "de99949c1576c722",
+    "source": "effect-ai",
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
+  },
+  "julia-script/effect-harness": {
+    "topic": "ai-agents-mcp",
+    "summary": "Durable, restartable AI agent loop built on Effect, with schema-typed tools, RPC client/server, and multi-provider model support.",
+    "details": "Tools are Effect Schemas implemented as Layers, with typed RPC between HarnessClient and HarnessServer over in-process calls, WebSocket, or Cloudflare Durable Objects. Runs checkpoint to Memory, JSONL, SQLite or Postgres storage and resume after restarts; it supports OpenAI, Anthropic and OpenAI-compatible providers via optional peer packages. Caveat: the author describes it as very unstable, with breaking changes between minor versions, so pin exact versions and read the changelog before upgrading.",
+    "contentHash": "309ec7620132fb9c",
+    "source": "effect-ai",
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "just-be-dev/effect-typed-id": {
     "topic": "schema-data-utils",
@@ -724,6 +751,15 @@
     "source": "curated-seed",
     "model": "openrouter/anthropic/claude-haiku-5.5",
     "classifiedAt": "2026-12-13T17:07:08.913Z"
+  },
+  "middle-ages/effect-ts-laws": {
+    "topic": "testing",
+    "summary": "Property-based law testing for Effect typeclasses and Schema using fast-check, with a Vitest integration.",
+    "details": "Exports testTypeclassLaws from effect-ts-laws/vitest, which runs typeclass law suites (Covariant, Monad, Foldable, Order, and others from @effect/typeclass) against a datatype's instances via fast-check. Users supply an Equivalence builder and an Arbitrary builder for the datatype; helpers such as option, monoOrder, and monoEquivalence are included. The README lists Schema law testing as a goal, but its coverage is not detailed.",
+    "contentHash": "131e2ed8c00e0866",
+    "source": "effect-ai",
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "middleapi/orpc": {
     "topic": "http-rpc-api",
@@ -903,6 +939,15 @@
     "source": "curated-seed",
     "classifiedAt": "2026-12-13T01:42:08.294Z"
   },
+  "realms-labs/effect-zero": {
+    "topic": "database-storage",
+    "summary": "Effect-based custom mutators for the Rocicorp Zero sync engine, with client and server transactions and push endpoint handling.",
+    "details": "Provides ZfxMutator.make and registry helpers to define Schema-validated mutators that run Effect bodies against a Zero client transaction, plus ZfxServerTransaction and ZfxServer.handleMutate to execute them on a Postgres upstream via @rocicorp/zero's zeroPostgresJS adapter. Requires effect ^4.0.0 and a Zero schema. Caveats: mutator payloads must encode without services, and undefined arguments arrive as null, so use Schema.Void or Schema.NullOr instead of Schema.UndefinedOr.",
+    "contentHash": "f0ef1c990e3c9987",
+    "source": "effect-ai",
+    "model": "openrouter/anthropic/claude-haiku-5.5",
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
+  },
   "relsunkaev/effect-qb": {
     "topic": "database-storage",
     "summary": "Schema-driven, typed SQL query builder for PostgreSQL, MySQL, and SQLite with Effect.",
@@ -922,13 +967,13 @@
     "classifiedAt": "2026-12-13T17:07:08.913Z"
   },
   "rjdellecese/confect": {
-    "topic": "database-storage",
-    "summary": "Full-stack Effect integration for Convex databases, React, and Foldkit.",
-    "details": "Defines Convex database schemas, function args/returns validators, and typed errors with Effect schemas, with automatic encoding and decoding from client to function to database. Reusable middleware provides Effect services to handlers, and Effect HTTP API modules define Convex HTTP endpoints. Packages include @confect/server, @confect/core, @confect/react, @confect/cli, @confect/js, @confect/test, and @confect/foldkit, pinned to effect ~4.2.0 (foldkit ~4.1.0).",
-    "contentHash": "0e9e72d030d3ad6e",
-    "source": "curated-seed",
+    "topic": "framework-integration",
+    "summary": "Effect bindings for Convex: Effect schemas for database and function validators, typed errors, middleware, and HTTP APIs.",
+    "details": "Provides @confect/server for defining Convex schemas and functions with Effect schemas, middleware that supplies Effect services, typed errors, and Effect HTTP API modules, with @confect/react for React bindings and @confect/cli and @confect/test for tooling and testing. Packages target effect ~4.2.0 (@confect/foldkit ~4.1.0; @confect/ui pins effect >=4.2.0 <=4.2.1), and this is a multi-package monorepo that requires a Convex backend.",
+    "contentHash": "dd5bddf91d3377a7",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "rjdellecese/effect-units": {
     "topic": "schema-data-utils",
@@ -985,22 +1030,22 @@
     "classifiedAt": "2026-12-13T17:07:08.913Z"
   },
   "scenesystems/theoria": {
-    "topic": "schema-data-utils",
-    "summary": "Effect-native libraries for content hashing, signing, math, DSP, and search.",
-    "details": "Monorepo of independently published @scenesystems packages for Effect ^4.0.0; effect-search and effect-math also ship for effect ^3.20.0. Covers effect-math, effect-search, effect-study, effect-dsp (typed LM programs, accepts any LanguageModel layer), effect-text, digest (canonical JSON hashing), seal (authenticated encryption), and sign (signatures, key agreement). Install individual packages rather than the monorepo; the cryptographic packages leave key management and protocol choices to the application.",
-    "contentHash": "d87de7fae290ad04",
-    "source": "curated-seed",
+    "topic": "other",
+    "summary": "Effect libraries for numerics, black-box optimization, language-model programs, inference routing, text layout, and cryptography.",
+    "details": "Independently published packages under @scenesystems cover numerics (effect-math), black-box optimization with resumable studies (effect-search), fixed-input evaluation and trial history (effect-study), and typed LM programs (effect-dsp). Most require effect ^4.0.0, while unscoped effect-search and effect-math also ship for effect ^3.20.0. The cryptography packages (digest, seal, sign) leave key management and protocol decisions to the application, and examples target Bun.",
+    "contentHash": "c20d23b0367e298e",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T16:59:08.236Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "shivaedev/platform": {
-    "topic": "http-rpc-api",
-    "summary": "Shared Effect application stack packages for HTTP, identity, testing, and reconcilers.",
-    "details": "Monorepo of scoped @shivaedev packages (for example server, http, identity, contract, jobs, react, mcp and test), each published at effect 4.2.0 and built on native Effect services, Layers and RPC. The server package hosts migrations, native RPC and static assets over Node HTTP, while jobs runs scoped pg-boss workers on PostgreSQL and identity offers an optional Better Auth adapter. Packages are pre-1.0 and may change quickly, and @shivaedev/platform is a code-free shell that depends on the others.",
-    "contentHash": "db67acaad4b4f854",
-    "source": "curated-seed",
+    "topic": "framework-integration",
+    "summary": "Shared Effect packages for SQL, HTTP, RPC, identity, jobs, MCP and React, built as one application stack; APIs may change before 1.0.",
+    "details": "The @shivaedev scope is a monorepo of about two dozen packages built on Effect 4.2.0, covering a Node HTTP application host (@shivaedev/server), native Effect RPC contracts, PostgreSQL SQL repositories and migrations, pg-boss jobs, and identity with an optional Better Auth adapter. React bindings and Effect Vitest test helpers are included. Packages are pre-1.0 and may change quickly, and some pieces are marked as in progress.",
+    "contentHash": "23c1feffe3f532e1",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "simshanith/lit-ui-router": {
     "topic": "state-and-ui",
@@ -1085,12 +1130,12 @@
   },
   "stefvw93/weft": {
     "topic": "state-and-ui",
-    "summary": "Reactive DOM library, router, and SSR renderer where every node is an Effect.",
-    "details": "Packages include @weftui/core for node combinators, @weftui/dom for mount and hydrate in the browser and renderToString or renderToStream on the server, and @weftui/router for universal nested routing. It is built and tested against effect@4.1.5 (peer ^4.1.5) and requires no JSX or build-tool plugins. It is in early development with changing APIs and is not recommended for production; @weftui/router and Boundary.rpc depend on Effect's unstable rpc and http modules, which may break on newer Effect releases.",
-    "contentHash": "27e1cc80d8656cbe",
-    "source": "curated-seed",
+    "summary": "Reactive DOM library treating every UI node as an Effect, with SSR, hydration, and universal routing.",
+    "details": "Core exports h combinators, Component.gen/make, Boundary variants and List; @weftui/dom mounts and hydrates in browsers and renders SSR and streaming HTML. @weftui/router provides a nested route tree with lazy splitting for server and client. Early-stage with changing APIs, not production-ready; router and Boundary.rpc rely on Effect's unstable modules, targeting effect ^4.1.5.",
+    "contentHash": "27c5ebc8cef06376",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "stickerdaniel/saas-starter": {
     "topic": "dev-tooling",
@@ -1138,13 +1183,13 @@
     "classifiedAt": "2026-12-13T17:07:08.913Z"
   },
   "systemfsoftware/systemfsoftware": {
-    "topic": "testing",
-    "summary": "Gherkin BDD testing, simulation kernel, and oxlint Effect Schema plugins.",
-    "details": "Ships 12 @systemfsoftware packages with an effect ^4.1.4 peer dependency, including @systemfsoftware/effect-gherkin-spec for Given/When/Then steps as Effects with Scenario Outline expansion and typed step errors, and @systemfsoftware/vitest for Vitest integration. Oxlint plugins cover Effect schema, platform, DMMF workflow, and cell architecture rules. The README says @systemfsoftware/effect-cell-types is distributed through nix.systemfsoftware.com via a Nix flake input rather than public npm, so confirm availability before adopting it.",
-    "contentHash": "e34d37cd1ac5dcd3",
-    "source": "curated-seed",
+    "topic": "dev-tooling",
+    "summary": "Type-level workflow contracts, Oxlint rules, and boundary-test helpers for enforcing a five-phase cell architecture in Effect.",
+    "details": "Provides branded Workflow types with a runtime Workflow.make constructor, plus Oxlint plugins for cell-architecture and Effect Schema rules, a Vitest integration, Gherkin spec and conformance runtimes, and Schema law and Vite helpers. Targets Effect ^4 as a peer dependency, and the README says @systemfsoftware/effect-cell-types is not on public npm and is distributed through nix.systemfsoftware.com via a Nix flake input. Scope is an opinionated architecture toolchain, not a general-purpose Effect library.",
+    "contentHash": "d5a32332ea0f01cc",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "tanstack/ai": {
     "topic": "ai-agents-mcp",
@@ -1255,13 +1300,13 @@
     "classifiedAt": "2026-12-13T17:07:08.913Z"
   },
   "thomasfosterau/legation": {
-    "topic": "database-storage",
-    "summary": "Offline-first typed graph sync engine for Effect with JSON:API, SQL, Svelte, and Cloudflare adapters.",
-    "details": "The core package provides typed collections, named mutations, a client and server, and a SQL backend (./sql). Adapters add service-worker hosting, IndexedDB storage and Cache API caching in the browser, Cloudflare Durable Object rooms with D1 via Alchemy, JSON:API handlers, Svelte 5 hooks, and devtools with an MCP server for coding agents. Pre-1.0 and experimental: ESM only, targets Effect v4, the API may change between minor versions, and the auth package is unpublished.",
-    "contentHash": "eb7a75c331cd121d",
-    "source": "curated-seed",
+    "topic": "state-and-ui",
+    "summary": "Experimental Effect sync engine: server-authoritative mutation rebase, live collection queries, and offline-first clients.",
+    "details": "Exposes Client.make with mutate, query and subscribe over typed collections, plus a SQL backend (./sql), IndexedDB and Service Worker hosting in browsers, Svelte 5 hooks, and Cloudflare Durable Object deployment with D1. It is a multi-package monorepo: the JSON:API loaders ship separately in legation-jsonapi, and effect ^4.2.0 is a peer. Pre-1.0 and experimental, with API changes possible between minor versions; ESM only.",
+    "contentHash": "3439418119843d9f",
+    "source": "effect-ai",
     "model": "openrouter/anthropic/claude-haiku-5.5",
-    "classifiedAt": "2026-12-13T17:07:08.913Z"
+    "classifiedAt": "2026-12-14T21:04:39.688Z"
   },
   "tim-smart/dfx": {
     "topic": "sdk-api-client",
