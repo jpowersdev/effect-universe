@@ -42,7 +42,7 @@ import {
   GitHubRepoMetricsSchema,
   type GitHubRepositorySnapshot
 } from "./GitHub.ts"
-import { type EffectTimeline, Npm, type NpmPackumentSummary } from "./Npm.ts"
+import { type EffectTimeline, Npm, type NpmPackumentSummary, NpmReleaseMetadataSchema } from "./Npm.ts"
 
 export const IndexedPackageSchema = Schema.Struct({
   name: Schema.String,
@@ -78,7 +78,8 @@ export const IndexedPackageSchema = Schema.Struct({
   repositoryUrl: Schema.NullOr(Schema.String),
   license: Schema.NullOr(Schema.String),
   authorKey: Schema.String,
-  github: Schema.NullOr(GitHubRepoMetricsSchema)
+  github: Schema.NullOr(GitHubRepoMetricsSchema),
+  releaseMetadata: Schema.optional(NpmReleaseMetadataSchema)
 })
 export type IndexedPackage = typeof IndexedPackageSchema.Type
 
@@ -696,7 +697,8 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       repositoryUrl: h.npm.repositoryUrl,
       license: h.npm.license,
       authorKey,
-      github: githubMetrics
+      github: githubMetrics,
+      releaseMetadata: h.npm.releaseMetadata
     }
     return { pkg, allDepNames: h.npm.allDepNames, identities }
   })

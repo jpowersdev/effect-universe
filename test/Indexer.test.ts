@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { Array, Context, Effect, Option } from "effect"
+import { Array, Context, Effect, Option, Schema } from "effect"
 import { GitHub, type GitHubRepositorySnapshot } from "../src/GitHub.ts"
-import { collectIndexDocument, type IndexDocument } from "../src/Indexer.ts"
+import { collectIndexDocument, type IndexDocument, IndexDocumentSchema } from "../src/Indexer.ts"
 import { type EffectTimeline, Npm, type NpmPackumentSummary, type NpmVersionDoc } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
@@ -54,7 +54,11 @@ describe("collectIndexDocument", () => {
           license: "MIT",
           earlyPublishers: ["alice"],
           rawMaintainers: ["alice", "dependabot[bot]"],
-          allDepNames: ["effect"]
+          allDepNames: ["effect"],
+          releaseMetadata: {
+            distTags: { latest: "1.2.0" },
+            releases: { "1.2.0": { peerDependencies: { effect: "^4.0.0" } } }
+          }
         }
       ],
       [
@@ -80,7 +84,11 @@ describe("collectIndexDocument", () => {
           license: "MIT",
           earlyPublishers: ["bob"],
           rawMaintainers: ["bob"],
-          allDepNames: ["effect", "effect-lib"]
+          allDepNames: ["effect", "effect-lib"],
+          releaseMetadata: {
+            distTags: { beta: "0.5.0-beta.2" },
+            releases: { "0.5.0-beta.2": { peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" } } }
+          }
         }
       ]
     ])
@@ -126,7 +134,11 @@ describe("collectIndexDocument", () => {
           repositoryUrl: null,
           license: "MIT",
           authorKey: "npm:carol",
-          github: null
+          github: null,
+          releaseMetadata: {
+            distTags: { latest: "1.0.0" },
+            releases: { "1.0.0": { peerDependencies: { effect: "^4.0.0" } } }
+          }
         }
       ]
     }
@@ -183,7 +195,10 @@ describe("collectIndexDocument", () => {
     const services = Context.make(Npm, stubNpm).pipe(Context.add(GitHub, stubGitHub))
 
     const program = Effect.gen(function*() {
-      const doc = yield* collectIndexDocument({ previousDoc }).pipe(Effect.provide(services))
+      const collected = yield* collectIndexDocument({ previousDoc }).pipe(Effect.provide(services))
+      const codec = Schema.fromJsonString(IndexDocumentSchema)
+      const encoded = yield* Schema.encodeEffect(codec)(collected)
+      const doc = yield* Schema.decodeEffect(codec)(encoded)
       expect(Array.map(doc.packages, (p) => p.name)).toEqual([
         "@other/effect-consumer",
         "effect-lib",
@@ -192,7 +207,7 @@ describe("collectIndexDocument", () => {
       const byName = new Map(Array.map(doc.packages, (p) => [p.name, p] as const))
 
       expect(byName.has("noise-pkg")).toBe(false)
-      expect(byName.has("flaky-pkg")).toBe(true)
+      expect(byName.get("flaky-pkg")).toEqual(previousDoc.packages[0])
 
       const lib = byName.get("effect-lib")
       expect(lib?.distTag).toBeUndefined()
@@ -207,6 +222,13 @@ describe("collectIndexDocument", () => {
       expect(consumer?.distTag).toBe("beta")
       expect(consumer?.weeklyDownloads).toBe(300)
       expect(consumer?.survivedV4Migration).toBe(false)
+      expect(consumer?.releaseMetadata).toEqual(hydratedByName.get("@other/effect-consumer")?.releaseMetadata)
+
+      const legacy = yield* Schema.decodeEffect(IndexDocumentSchema)({
+        ...collected,
+        packages: Array.map(collected.packages, ({ releaseMetadata: _releaseMetadata, ...pkg }) => pkg)
+      })
+      expect(legacy.packages[0]?.releaseMetadata).toBeUndefined()
     })
 
     return Effect.runPromise(program)
