@@ -55,10 +55,7 @@ describe("collectIndexDocument", () => {
           earlyPublishers: ["alice"],
           rawMaintainers: ["alice", "dependabot[bot]"],
           allDepNames: ["effect"],
-          releaseMetadata: {
-            distTags: { latest: "1.2.0" },
-            releases: { "1.2.0": { peerDependencies: { effect: "^4.0.0" } } }
-          }
+          releases: { "1.2.0": { distTags: ["latest"], peerDependencies: { effect: "^4.0.0" } } }
         }
       ],
       [
@@ -85,9 +82,8 @@ describe("collectIndexDocument", () => {
           earlyPublishers: ["bob"],
           rawMaintainers: ["bob"],
           allDepNames: ["effect", "effect-lib"],
-          releaseMetadata: {
-            distTags: { beta: "0.5.0-beta.2" },
-            releases: { "0.5.0-beta.2": { peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" } } }
+          releases: {
+            "0.5.0-beta.2": { distTags: ["beta"], peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" } }
           }
         }
       ]
@@ -135,10 +131,7 @@ describe("collectIndexDocument", () => {
           license: "MIT",
           authorKey: "npm:carol",
           github: null,
-          releaseMetadata: {
-            distTags: { latest: "1.0.0" },
-            releases: { "1.0.0": { peerDependencies: { effect: "^4.0.0" } } }
-          }
+          releases: { "1.0.0": { distTags: ["latest"], peerDependencies: { effect: "^4.0.0" } } }
         }
       ]
     }
@@ -222,13 +215,13 @@ describe("collectIndexDocument", () => {
       expect(consumer?.distTag).toBe("beta")
       expect(consumer?.weeklyDownloads).toBe(300)
       expect(consumer?.survivedV4Migration).toBe(false)
-      expect(consumer?.releaseMetadata).toEqual(hydratedByName.get("@other/effect-consumer")?.releaseMetadata)
+      expect(consumer?.releases).toEqual(hydratedByName.get("@other/effect-consumer")?.releases)
 
       const legacy = yield* Schema.decodeEffect(IndexDocumentSchema)({
         ...collected,
-        packages: Array.map(collected.packages, ({ releaseMetadata: _releaseMetadata, ...pkg }) => pkg)
+        packages: Array.map(collected.packages, ({ releases: _releases, ...pkg }) => pkg)
       })
-      expect(legacy.packages[0]?.releaseMetadata).toBeUndefined()
+      expect(legacy.packages[0]?.releases).toBeUndefined()
     })
 
     return Effect.runPromise(program)

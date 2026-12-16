@@ -102,6 +102,7 @@ export const NpmVersionDocSchema = Schema.Struct({
 export type NpmVersionDoc = typeof NpmVersionDocSchema.Type
 
 const NpmReleaseSchema = Schema.Struct({
+  distTags: Schema.String.pipe(Schema.Array, Schema.optional),
   publishedAt: Schema.optional(Schema.String),
   repositoryUrl: Schema.optional(Schema.String),
   repositoryDirectory: Schema.optional(Schema.String),
@@ -114,10 +115,7 @@ const NpmReleaseSchema = Schema.Struct({
   optionalPeers: Schema.String.pipe(Schema.Array, Schema.optional)
 })
 
-export const NpmReleaseMetadataSchema = Schema.Struct({
-  distTags: Schema.optional(StringRecordSchema),
-  releases: Schema.Record(Schema.String, NpmReleaseSchema)
-})
+export const NpmReleasesSchema = Schema.Record(Schema.String, NpmReleaseSchema)
 
 const NpmPackumentSchema = Schema.Struct({
   "dist-tags": Schema.optional(StringRecordSchema),
@@ -192,7 +190,7 @@ export interface NpmPackumentSummary {
   readonly earlyPublishers: ReadonlyArray<string>
   readonly rawMaintainers: ReadonlyArray<string>
   readonly allDepNames: ReadonlyArray<string>
-  readonly releaseMetadata: typeof NpmReleaseMetadataSchema.Type
+  readonly releases: typeof NpmReleasesSchema.Type
 }
 
 function parseEpochMillis(isoDate: string): number | null {
@@ -221,24 +219,26 @@ function sortedDependencyMap(dependencies: Readonly<Record<string, string>> | un
   return entries.length > 0 ? Record.fromEntries(entries) : undefined
 }
 
-function collectReleaseMetadata(
+function collectReleases(
   { distTags, time, versions }: PackumentSelectionInput,
   selectedVersion: string,
   selectedDoc: NpmVersionDoc
-): typeof NpmReleaseMetadataSchema.Type {
-  const releaseDocs = new Map([[selectedVersion, selectedDoc]])
-  const tagEntries: Array<[string, string]> = []
+): typeof NpmReleasesSchema.Type {
+  const releaseDocs = new Map<string, { doc: NpmVersionDoc; tags: Array<string> }>([
+    [selectedVersion, { doc: selectedDoc, tags: [] }]
+  ])
   for (const tag of Array.sort(["latest", ...RELEASE_CHANNEL_TAGS], Order.String)) {
     const version = distTags[tag]
     if (version === undefined) continue
     const doc = Record.get(versions, version)
     if (Option.isNone(doc)) continue
-    tagEntries.push([tag, version])
-    releaseDocs.set(version, doc.value)
+    const release = releaseDocs.get(version) ?? { doc: doc.value, tags: [] }
+    release.tags.push(tag)
+    releaseDocs.set(version, release)
   }
 
   const releaseEntries = Array.sortWith(Array.fromIterable(releaseDocs), ([version]) => version, Order.String)
-  const releases = Record.fromEntries(Array.map(releaseEntries, ([version, doc]) => {
+  return Record.fromEntries(Array.map(releaseEntries, ([version, { doc, tags }]) => {
     const directory = typeof doc.repository === "object" ? doc.repository?.directory : undefined
     const attestationUrl = doc.dist?.attestations?.url
     const optionalPeers = Array.sort(
@@ -249,6 +249,7 @@ function collectReleaseMetadata(
       Order.String
     )
     const release: typeof NpmReleaseSchema.Type = {
+      distTags: tags.length > 0 ? tags : undefined,
       publishedAt: time[version],
       repositoryUrl: getRepoUrl(doc.repository) ?? undefined,
       repositoryDirectory: typeof directory === "string" ? directory : undefined,
@@ -262,8 +263,6 @@ function collectReleaseMetadata(
     }
     return [version, release]
   }))
-
-  return { distTags: tagEntries.length > 0 ? Record.fromEntries(tagEntries) : undefined, releases }
 }
 
 function getLicenseString(license: NpmVersionDoc["license"]): string | null {
@@ -759,7 +758,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         earlyPublishers,
         rawMaintainers,
         allDepNames,
-        releaseMetadata: collectReleaseMetadata(selectionInput, latestVer, v)
+        releases: collectReleases(selectionInput, latestVer, v)
       })
     })
 
