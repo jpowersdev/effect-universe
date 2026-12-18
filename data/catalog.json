@@ -1,8 +1,40 @@
 {
-  "generatedAt": "2026-12-14T20:46:42.908Z",
+  "generatedAt": "2026-12-18T06:29:41.876Z",
   "effectLatestV4": "4.2.1",
-  "repositoryCount": 155,
+  "repositoryCount": 177,
   "repositories": [
+    {
+      "repo": "advait/effect-durable-agent",
+      "url": "https://github.com/advait/effect-durable-agent",
+      "docsUrl": null,
+      "topic": "ai-agents-mcp",
+      "topicLabel": "AI, Agents & MCP",
+      "summary": "Event-sourced, Redux-style durable agent framework for Effect, hosted on Cloudflare Durable Objects or celld.",
+      "details": "The core effect-durable-agent package provides framework and application reducers, an ordered durable event log, and a reconnect-safe WebSocket stream that resumes by sequence number. Hosting adapters are separate packages: effect-durable-agent-cloudflare for Durable Objects and effect-durable-agent-celld for celld, and all three declare effect ~4.1.2. Caveat: the README excerpt is incomplete and no docs URL is listed, so verify API details against the source.",
+      "packages": [
+        {
+          "name": "effect-durable-agent-celld",
+          "version": "0.9.0",
+          "effectRange": "~4.1.2",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-06T19:57:26.165Z"
+        },
+        {
+          "name": "effect-durable-agent-cloudflare",
+          "version": "0.9.0",
+          "effectRange": "~4.1.2",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-06T19:58:23.286Z"
+        },
+        {
+          "name": "effect-durable-agent",
+          "version": "0.9.0",
+          "effectRange": "~4.1.2",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-06T19:57:16.339Z"
+        }
+      ]
+    },
     {
       "repo": "anomalyco/opencode",
       "url": "https://github.com/anomalyco/opencode",
@@ -14,24 +46,24 @@
       "packages": [
         {
           "name": "@opencode/ai",
-          "version": "2.5.1",
+          "version": "2.6.3",
           "effectRange": "4.1.0",
           "effectDepKind": "dependency",
-          "latestPublishedAt": "2026-12-09T19:39:38.414Z"
+          "latestPublishedAt": "2026-12-17T20:27:34.687Z"
         },
         {
           "name": "@opencode/codemode",
-          "version": "2.5.1",
+          "version": "2.6.3",
           "effectRange": "4.1.0",
           "effectDepKind": "dependency",
-          "latestPublishedAt": "2026-12-09T20:29:02.772Z"
+          "latestPublishedAt": "2026-12-17T20:27:34.157Z"
         },
         {
           "name": "@opencode/client",
-          "version": "2.5.1",
+          "version": "2.6.3",
           "effectRange": "4.1.0",
           "effectDepKind": "peer_optional",
-          "latestPublishedAt": "2026-12-09T20:29:28.611Z"
+          "latestPublishedAt": "2026-12-17T20:29:28.626Z"
         }
       ]
     },
@@ -116,18 +148,18 @@
           "latestPublishedAt": "2026-12-09T11:44:33.750Z"
         },
         {
-          "name": "@effect-uai/google",
-          "version": "0.20.0",
-          "effectRange": ">=4.1.0 <5.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-09T11:44:59.813Z"
-        },
-        {
           "name": "@effect-uai/elevenlabs",
           "version": "0.20.0",
           "effectRange": ">=4.1.0 <5.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-09T11:45:24.597Z"
+        },
+        {
+          "name": "@effect-uai/google",
+          "version": "0.20.0",
+          "effectRange": ">=4.1.0 <5.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-09T11:44:59.813Z"
         },
         {
           "name": "@effect-uai/tavily",
@@ -275,10 +307,10 @@
       "packages": [
         {
           "name": "@swirls/spools",
-          "version": "0.16.0",
+          "version": "0.17.0",
           "effectRange": "^4.1.5",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-11T23:17:23.992Z"
+          "latestPublishedAt": "2026-12-17T14:49:34.834Z"
         }
       ]
     },
@@ -352,10 +384,28 @@
       "packages": [
         {
           "name": "@codeworksh/schema",
-          "version": "0.3.0",
+          "version": "0.4.0",
           "effectRange": "4.0.5",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-11T10:09:35.544Z"
+          "latestPublishedAt": "2026-12-17T19:58:13.852Z"
+        }
+      ]
+    },
+    {
+      "repo": "crosshatch/traits",
+      "url": "https://github.com/crosshatch/traits",
+      "docsUrl": "https://traits.sh",
+      "topic": "ai-agents-mcp",
+      "topicLabel": "AI, Agents & MCP",
+      "summary": "Captures a developer's coding preferences as reusable guidance so AI coding agents write code in their style.",
+      "details": "Published on npm as the package `traits`, declared against effect ^4.2.0, so it targets the Effect 4.x line. Documentation is at traits.sh. The README content was not available for this review, so specific capabilities, integrations, and APIs are unverified.",
+      "packages": [
+        {
+          "name": "traits",
+          "version": "0.6.1",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-16T19:07:55.289Z"
         }
       ]
     },
@@ -376,13 +426,6 @@
           "latestPublishedAt": "2026-10-09T00:02:42.959Z"
         },
         {
-          "name": "@humanlayer/effect-ai-anthropic",
-          "version": "0.1.33",
-          "effectRange": "4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-09T00:00:16.507Z"
-        },
-        {
           "name": "@humanlayer/effect-ai-openai",
           "version": "0.1.33",
           "effectRange": "4.0.0",
@@ -390,11 +433,36 @@
           "latestPublishedAt": "2026-10-08T23:59:36.522Z"
         },
         {
+          "name": "@humanlayer/effect-ai-anthropic",
+          "version": "0.1.33",
+          "effectRange": "4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-09T00:00:16.507Z"
+        },
+        {
           "name": "@humanlayer/effect-ai-openai-compat",
           "version": "0.1.33",
           "effectRange": "4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-08T23:59:49.705Z"
+        }
+      ]
+    },
+    {
+      "repo": "ianrumac/gloop",
+      "url": "https://github.com/ianrumac/gloop",
+      "docsUrl": null,
+      "topic": "ai-agents-mcp",
+      "topicLabel": "AI, Agents & MCP",
+      "summary": "Effect-TS wrapper adding typed, composable, observable agent loops over an event-sourced OpenRouter agent engine.",
+      "details": "Wraps the @hypen-space/gloop-loop agent engine (AgentLoop, OpenRouterProvider) in Effect for typed, observable loops; needs effect >=3.10.0. The engine is event-sourced (agent.log, snapshot(), resume({ store }), attach()) and targets OpenRouter or OpenAI-compatible endpoints. The monorepo's main product is a self-modifying CLI, and the Effect wrapper's own API is not documented in the readme.",
+      "packages": [
+        {
+          "name": "@hypen-space/gloop-effect",
+          "version": "0.3.0",
+          "effectRange": ">=3.10.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T12:13:21.807Z"
         }
       ]
     },
@@ -445,17 +513,346 @@
       "packages": [
         {
           "name": "@texra-ai/llm",
-          "version": "0.6.0",
+          "version": "0.7.0",
           "effectRange": "^4.2.1",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T13:14:26.981Z"
+          "latestPublishedAt": "2026-12-18T00:13:41.481Z"
         },
         {
           "name": "@texra-ai/worldline",
-          "version": "0.6.0",
+          "version": "0.7.0",
           "effectRange": "^4.2.1",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T13:17:36.525Z"
+          "latestPublishedAt": "2026-12-18T00:16:19.257Z"
+        }
+      ]
+    },
+    {
+      "repo": "Restodecoca/opencode-ipynb",
+      "url": "https://github.com/Restodecoca/opencode-ipynb",
+      "docsUrl": null,
+      "topic": "ai-agents-mcp",
+      "topicLabel": "AI, Agents & MCP",
+      "summary": "OpenCode 2 plugin giving coding agents 16 tools to inspect, edit, run, and export Jupyter .ipynb notebooks.",
+      "details": "Requires the Bun runtime (Bun >=1.4.4) and OpenCode 2.x; it does not load on OpenCode 1.x or on Node.js-only hosts. Built on Effect 4 (peer ^4.0.0) with tools for read, edit, run, outputs, and export; running cells and missing-package checks need a local Python interpreter. Install from npm (latest published opencode-ipynb@3.0.0; 3.1.0 is unreleased) or from a local checkout, which needs a C compiler for the native addon.",
+      "packages": [
+        {
+          "name": "opencode-ipynb",
+          "version": "3.1.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T05:05:33.381Z"
+        }
+      ]
+    },
+    {
+      "repo": "smithersai/smithers",
+      "url": "https://github.com/smithersai/smithers",
+      "docsUrl": "https://smithers.sh",
+      "topic": "ai-agents-mcp",
+      "topicLabel": "AI, Agents & MCP",
+      "summary": "Durable Effect 4 flows for coding agents that reuse completed steps whose inputs are unchanged, plus pre-run planning.",
+      "details": "Authoring uses Action.make schemas and Flow.make in-memory planning before any agent call; opt-in steps set idempotencyKey and fileBoundary for cache keys. Runs on Node.js 22.19+; install @smthrs/platform-node and @smthrs/flows 1.0.0-rc.23 with effect 4.1.1. smithers-ci is TypeScript-only, Linux with bubblewrap, Node.js 26.4+. Published @smthrs/* packages use the @next tag and effect ^4.1.1 peer; expect pre-1.0 release-candidate APIs.",
+      "packages": [
+        {
+          "name": "@smthrs/canonical",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:01:18.141Z"
+        },
+        {
+          "name": "@smthrs/core",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:51.017Z"
+        },
+        {
+          "name": "@smthrs/crypto",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:01:29.756Z"
+        },
+        {
+          "name": "@smthrs/keys",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:14.652Z"
+        },
+        {
+          "name": "@smthrs/model",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:03:57.240Z"
+        },
+        {
+          "name": "@smthrs/jj",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:48.853Z"
+        },
+        {
+          "name": "@smthrs/build",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:03:07.247Z"
+        },
+        {
+          "name": "@smthrs/run-store",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:04:46.678Z"
+        },
+        {
+          "name": "@smthrs/step-cache",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:05:17.752Z"
+        },
+        {
+          "name": "@smthrs/sync",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:05:56.239Z"
+        },
+        {
+          "name": "@smthrs/engine-store",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:08:16.548Z"
+        },
+        {
+          "name": "@smthrs/artifacts",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:01:35.572Z"
+        },
+        {
+          "name": "@smthrs/flows",
+          "version": "1.0.0-rc.9",
+          "effectRange": "^4.0.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-15T21:04:58.079Z"
+        },
+        {
+          "name": "@smthrs/mcp",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:03:55.235Z"
+        },
+        {
+          "name": "@smthrs/patterns",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:08:08.028Z"
+        },
+        {
+          "name": "@smthrs/evals",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:05:05.728Z"
+        },
+        {
+          "name": "@smthrs/agent",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:06:51.741Z"
+        },
+        {
+          "name": "@smthrs/capability",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:14.366Z"
+        },
+        {
+          "name": "@smthrs/control",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:07:28.724Z"
+        },
+        {
+          "name": "@smthrs/database",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:01:40.282Z"
+        },
+        {
+          "name": "@smthrs/flow",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:03:31.699Z"
+        },
+        {
+          "name": "@smthrs/harness",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:06:38.427Z"
+        },
+        {
+          "name": "@smthrs/journal",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:24.302Z"
+        },
+        {
+          "name": "@smthrs/kernel",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:30.084Z"
+        },
+        {
+          "name": "@smthrs/notifications",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:03:11.995Z"
+        },
+        {
+          "name": "@smthrs/plan",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:02:53.314Z"
+        },
+        {
+          "name": "@smthrs/plan-store",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:04:52.846Z"
+        },
+        {
+          "name": "@smthrs/platform-browser",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:07:20.973Z"
+        },
+        {
+          "name": "@smthrs/platform-bun",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:07:18.761Z"
+        },
+        {
+          "name": "@smthrs/platform-node",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:09:11.428Z"
+        },
+        {
+          "name": "@smthrs/plugin",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:05:57.389Z"
+        },
+        {
+          "name": "@smthrs/registry",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:04:00.036Z"
+        },
+        {
+          "name": "@smthrs/std",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:06:33.368Z"
+        },
+        {
+          "name": "@smthrs/targets",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:10:46.006Z"
+        },
+        {
+          "name": "@smthrs/triggers",
+          "version": "1.0.0-rc.25",
+          "distTag": "next",
+          "effectRange": "^4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:07:01.126Z"
+        },
+        {
+          "name": "@smthrs/fuzz",
+          "version": "1.0.0-rc.18",
+          "effectRange": "4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T22:34:46.389Z"
+        },
+        {
+          "name": "@smthrs/platform-cloudflare",
+          "version": "1.0.0-rc.18",
+          "effectRange": "4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T23:41:52.379Z"
+        },
+        {
+          "name": "@smthrs/views",
+          "version": "1.0.0-rc.18",
+          "effectRange": "4.1.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T23:49:54.318Z"
         }
       ]
     },
@@ -495,17 +892,17 @@
       "packages": [
         {
           "name": "@okfit/core",
-          "version": "0.19.7",
+          "version": "0.20.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T21:01:40.054Z"
+          "latestPublishedAt": "2026-12-17T15:01:05.161Z"
         },
         {
           "name": "@okfit/profiles",
-          "version": "0.16.13",
+          "version": "0.17.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T21:02:24.510Z"
+          "latestPublishedAt": "2026-12-17T15:02:50.246Z"
         }
       ]
     },
@@ -538,80 +935,80 @@
       "packages": [
         {
           "name": "@thomasfosterau/effect-ai-cohere",
-          "version": "0.6.3",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T03:58:09.957Z"
-        },
-        {
-          "name": "@thomasfosterau/effect-ai-voyage",
-          "version": "0.6.3",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T03:59:18.995Z"
-        },
-        {
-          "name": "@thomasfosterau/effect-ai-cloudflare",
-          "version": "0.3.3",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T03:59:07.326Z"
-        },
-        {
-          "name": "@thomasfosterau/effect-ai-elevenlabs",
-          "version": "0.6.3",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T03:57:53.353Z"
+          "latestPublishedAt": "2026-12-17T07:43:22.921Z"
         },
         {
           "name": "@thomasfosterau/effect-ai-mistral",
-          "version": "0.6.0",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T11:26:06.552Z"
+          "latestPublishedAt": "2026-12-17T07:41:43.418Z"
+        },
+        {
+          "name": "@thomasfosterau/effect-ai-voyage",
+          "version": "0.10.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:43:29.911Z"
+        },
+        {
+          "name": "@thomasfosterau/effect-ai-cloudflare",
+          "version": "0.10.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:42:16.628Z"
+        },
+        {
+          "name": "@thomasfosterau/effect-ai-elevenlabs",
+          "version": "0.10.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:42:04.258Z"
         },
         {
           "name": "@thomasfosterau/effect-ext",
-          "version": "0.8.1",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T09:33:56.508Z"
-        },
-        {
-          "name": "@thomasfosterau/effect-platform-browser",
-          "version": "0.2.3",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T03:59:23.729Z"
+          "latestPublishedAt": "2026-12-17T07:44:40.236Z"
         },
         {
           "name": "@thomasfosterau/effect-asyncapi-generator",
-          "version": "0.1.0",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T11:26:31.928Z"
+          "latestPublishedAt": "2026-12-17T07:43:33.604Z"
+        },
+        {
+          "name": "@thomasfosterau/effect-platform-browser",
+          "version": "0.10.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:44:08.844Z"
         },
         {
           "name": "@thomasfosterau/effect-platform-service-worker",
-          "version": "0.2.1",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T22:24:04.537Z"
+          "latestPublishedAt": "2026-12-17T07:42:42.595Z"
         },
         {
           "name": "@thomasfosterau/effect-platform-worker",
-          "version": "0.2.1",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T22:25:09.129Z"
+          "latestPublishedAt": "2026-12-17T07:42:25.868Z"
         },
         {
           "name": "@thomasfosterau/effect-platform-worker-shared",
-          "version": "0.3.0",
+          "version": "0.10.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T22:24:12.760Z"
+          "latestPublishedAt": "2026-12-17T07:44:44.668Z"
         }
       ]
     },
@@ -671,8 +1068,8 @@
       "docsUrl": "https://yielded.dev/agent/",
       "topic": "ai-agents-mcp",
       "topicLabel": "AI, Agents & MCP",
-      "summary": "Agent harness toolkit, sandboxes, and SQL/Cloudflare storage primitives built on Effect AI.",
-      "details": "Defines agents with Agent.make and runs them via AgentRuntime.run, covering schema-validated output, policies like maxTurns and maxDuration, and resumable Runs with retained history. Storage and platform options include in-memory, SQLite, PostgreSQL, and SQLite-backed Cloudflare Thread Objects, with the core package at effect ^4.1.6 installed under the beta tag. Caveats: there is no exactly-once external execution guarantee, durable Steps need external idempotency, and the repository is a monorepo of many separately published packages.",
+      "summary": "Durable, typed agent Threads with model/tool loops, output validation, approvals, and restart-safe recovery on Effect AI.",
+      "details": "The core package defines Agent.make schemas, instructions, toolkits, and policies, and AgentRuntime runs the model/tool loop with durable Threads. Storage adapters cover SQLite, PostgreSQL, and Cloudflare SQLite-backed Thread Objects, while InMemory.layer serves process-local use. It is a multi-package monorepo on Effect 4 beta/rc ranges; durable Steps need external idempotency, and no exactly-once guarantee exists.",
       "packages": [
         {
           "name": "@yielded/agent",
@@ -745,6 +1142,13 @@
           "latestPublishedAt": "2026-09-01T02:57:14.878Z"
         },
         {
+          "name": "@effect-agent/capabilities",
+          "version": "0.0.1-beta.3",
+          "effectRange": "4.0.0-beta.102",
+          "effectDepKind": "dependency",
+          "latestPublishedAt": "2026-08-14T18:01:16.099Z"
+        },
+        {
           "name": "@effect-agent/core",
           "version": "0.0.1-beta.3",
           "effectRange": "4.0.0-beta.102",
@@ -778,10 +1182,74 @@
       "packages": [
         {
           "name": "better-auth-effect",
-          "version": "1.0.2",
+          "version": "1.0.3",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-04T15:07:44.513Z"
+          "latestPublishedAt": "2026-12-18T05:20:43.227Z"
+        }
+      ]
+    },
+    {
+      "repo": "leaderiop/qadi",
+      "url": "https://github.com/leaderiop/qadi",
+      "docsUrl": null,
+      "topic": "auth",
+      "topicLabel": "Authentication",
+      "summary": "Effect-native authorization engine with RBAC, ABAC and ReBAC policy trees, field-level projection, and typed allow/deny decisions.",
+      "details": "Provides permission and role primitives, policy trees (allOf, hasRole, hasPermission) evaluated as an Effect into allow or deny decisions, plus field-level projection and fail-closed ports for external lookups. Packages include @qadi/core, @qadi/react, @qadi/http, @qadi/testing and @qadi/devtools, and policies round-trip through a JSON codec and can be pushed into SQL WHERE clauses. Requires effect ^4.0.0 as a peer dependency and Node >=22.12.0, and no documentation URL is listed.",
+      "packages": [
+        {
+          "name": "@qadi/core",
+          "version": "0.12.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-13T15:57:48.141Z"
+        },
+        {
+          "name": "@qadi/react",
+          "version": "0.12.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-13T15:53:08.166Z"
+        },
+        {
+          "name": "@qadi/testing",
+          "version": "0.12.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-13T15:55:00.086Z"
+        },
+        {
+          "name": "@qadi/devtools",
+          "version": "0.12.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-13T15:53:57.938Z"
+        },
+        {
+          "name": "@qadi/http",
+          "version": "0.12.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-13T15:55:01.330Z"
+        }
+      ]
+    },
+    {
+      "repo": "letstri/permix",
+      "url": "https://github.com/letstri/permix",
+      "docsUrl": "https://permix.letstri.dev",
+      "topic": "auth",
+      "topicLabel": "Authentication",
+      "summary": "Type-safe, framework-agnostic permissions library for TypeScript apps on the client and server, with rule setup and checks.",
+      "details": "Exposes createPermix() with a setup() method to declare per-resource actions, and check('resource.action') returns a boolean authorization result. Keywords and docs reference integrations with better-auth, Next.js, Nuxt, and NestJS, plus llms.txt and agent guides. The listed npm package permix is noted as requiring effect >=3, but the README does not show Effect-specific APIs.",
+      "packages": [
+        {
+          "name": "permix",
+          "version": "4.6.0",
+          "effectRange": ">=3",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-09T09:29:01.361Z"
         }
       ]
     },
@@ -796,52 +1264,59 @@
       "packages": [
         {
           "name": "@thomasfosterau/effect-auth",
-          "version": "0.14.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:33:37.151Z"
+          "latestPublishedAt": "2026-12-17T08:15:25.433Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-argon2",
-          "version": "0.14.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:32:18.401Z"
+          "latestPublishedAt": "2026-12-17T08:11:33.959Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-alchemy-postgres",
-          "version": "0.14.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:32:44.905Z"
+          "latestPublishedAt": "2026-12-17T08:10:38.692Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-alchemy-cloudflare",
-          "version": "0.14.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:32:41.531Z"
+          "latestPublishedAt": "2026-12-17T08:10:35.774Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-drizzle",
-          "version": "0.14.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:32:06.797Z"
+          "latestPublishedAt": "2026-12-17T08:13:42.659Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-svelte",
-          "version": "0.13.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T03:41:43.072Z"
+          "latestPublishedAt": "2026-12-17T08:11:14.914Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-sveltekit",
-          "version": "0.13.0",
+          "version": "0.16.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T03:41:26.770Z"
+          "latestPublishedAt": "2026-12-17T08:10:58.807Z"
+        },
+        {
+          "name": "@thomasfosterau/effect-auth-better-auth",
+          "version": "0.16.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T08:10:47.183Z"
         },
         {
           "name": "@thomasfosterau/effect-auth-resend",
@@ -856,13 +1331,6 @@
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-11-20T04:26:46.307Z"
-        },
-        {
-          "name": "@thomasfosterau/effect-auth-better-auth",
-          "version": "0.14.0",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T04:32:22.549Z"
         }
       ]
     },
@@ -917,10 +1385,10 @@
       "packages": [
         {
           "name": "@crustjs/effect",
-          "version": "0.6.0",
+          "version": "0.6.3",
           "effectRange": "^4.0.6",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T03:27:31.661Z"
+          "latestPublishedAt": "2026-12-17T23:04:48.514Z"
         }
       ]
     },
@@ -968,6 +1436,24 @@
       ]
     },
     {
+      "repo": "mmkal/trpc-cli",
+      "url": "https://github.com/mmkal/trpc-cli",
+      "docsUrl": null,
+      "topic": "cli-terminal",
+      "topicLabel": "CLI & Terminal",
+      "summary": "Converts tRPC or oRPC routers into typed command-line tools with generated help, input prompts, and shell completions.",
+      "details": "Maps procedure inputs to positional arguments and options via zod, arktype, valibot, typebox, or effect validators, with commander as its only dependency. It supports tRPC context and middleware, oRPC, nested subcommand routers, and an experimental standalone mode that runs without @trpc/server or @orpc/server. The published effect peer range is ^3.14.2 || ^4.0.0, and standalone mode is marked experimental.",
+      "packages": [
+        {
+          "name": "trpc-cli",
+          "version": "0.17.1",
+          "effectRange": "^3.14.2 || ^4.0.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-10-01T11:59:42.706Z"
+        }
+      ]
+    },
+    {
       "repo": "supabase/cli",
       "url": "https://github.com/supabase/cli",
       "docsUrl": "https://supabase.com/docs/reference/cli/about",
@@ -991,8 +1477,8 @@
       "docsUrl": "https://alchemy.run",
       "topic": "cloud-infra",
       "topicLabel": "Cloud & Infrastructure",
-      "summary": "Infrastructure as Effects — declarative cloud resources and deployments built on Effect.",
-      "details": "Declares cloud resources as Effect Layers for Cloudflare Workers and D1, Neon, Redis, Hetzner, Convex, and Drizzle via packages such as alchemy and @alchemy.run/cloudflare (effect ~4.2.0). Adds domain modeling, story specs, and invariant verification through @alchemy.run/domain and @alchemy.run/test. Caveat: the README's AWS examples have no matching published package in this list, and all packages target the effect ~4.2.0 line.",
+      "summary": "Effect-native infrastructure-as-code for provisioning Cloudflare, Neon, Redis, and Hetzner resources as typed Effect programs.",
+      "details": "Provides typed Effect resources for Cloudflare (Workers, D1), Neon, Redis, and Hetzner, plus Drizzle and Better Auth bindings, via the core alchemy package and @alchemy.run/* packages. Published packages target effect ~4.2.0, so match that Effect version. The monorepo also includes domain-modeling, AI-process, and testing packages beyond pure infrastructure provisioning.",
       "packages": [
         {
           "name": "alchemy",
@@ -1002,11 +1488,25 @@
           "latestPublishedAt": "2026-12-03T01:49:25.734Z"
         },
         {
+          "name": "@alchemy.run/node-utils",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T01:45:43.605Z"
+        },
+        {
           "name": "@alchemy.run/cloudflare-runtime",
           "version": "2.0.0-beta.88",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:48:06.750Z"
+        },
+        {
+          "name": "@alchemy.run/neon",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T01:48:29.905Z"
         },
         {
           "name": "@alchemy.run/better-auth",
@@ -1037,13 +1537,6 @@
           "latestPublishedAt": "2026-12-03T01:48:59.499Z"
         },
         {
-          "name": "@alchemy.run/neon",
-          "version": "2.0.0-beta.88",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T01:48:29.905Z"
-        },
-        {
           "name": "@alchemy.run/drizzle",
           "version": "2.0.0-beta.88",
           "effectRange": "~4.2.0",
@@ -1072,25 +1565,11 @@
           "latestPublishedAt": "2026-12-03T01:45:40.200Z"
         },
         {
-          "name": "@alchemy.run/convex",
-          "version": "2.0.0-beta.88",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T02:02:57.318Z"
-        },
-        {
           "name": "@alchemy.run/frontend-frameworks",
           "version": "2.0.0-beta.88",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:47:50.103Z"
-        },
-        {
-          "name": "@alchemy.run/aws",
-          "version": "2.0.0-beta.88",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T02:37:52.024Z"
         },
         {
           "name": "@alchemy.run/docker",
@@ -1100,18 +1579,25 @@
           "latestPublishedAt": "2026-12-03T01:46:17.008Z"
         },
         {
+          "name": "@alchemy.run/aws",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T02:37:52.024Z"
+        },
+        {
+          "name": "@alchemy.run/convex",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T02:02:57.318Z"
+        },
+        {
           "name": "@alchemy.run/github",
           "version": "2.0.0-beta.88",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:46:04.281Z"
-        },
-        {
-          "name": "@alchemy.run/floci",
-          "version": "2.0.0-beta.83",
-          "effectRange": "^4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-12T23:11:48.617Z"
         },
         {
           "name": "@alchemy.run/sql",
@@ -1121,11 +1607,32 @@
           "latestPublishedAt": "2026-12-03T01:46:16.669Z"
         },
         {
+          "name": "@alchemy.run/floci",
+          "version": "2.0.0-beta.83",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-12T23:11:48.617Z"
+        },
+        {
           "name": "@alchemy.run/acme",
           "version": "2.0.0-beta.88",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:46:29.720Z"
+        },
+        {
+          "name": "@alchemy.run/fly",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T01:49:46.301Z"
+        },
+        {
+          "name": "@alchemy.run/kubernetes",
+          "version": "2.0.0-beta.88",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T01:48:19.577Z"
         },
         {
           "name": "@alchemy.run/axiom",
@@ -1140,13 +1647,6 @@
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:45:55.194Z"
-        },
-        {
-          "name": "@alchemy.run/fly",
-          "version": "2.0.0-beta.88",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T01:49:46.301Z"
         },
         {
           "name": "@alchemy.run/gcp",
@@ -1168,13 +1668,6 @@
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-03T01:48:15.623Z"
-        },
-        {
-          "name": "@alchemy.run/kubernetes",
-          "version": "2.0.0-beta.88",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T01:48:19.577Z"
         },
         {
           "name": "@alchemy.run/planetscale",
@@ -1291,139 +1784,27 @@
       ]
     },
     {
-      "repo": "alchemy-run/distilled",
-      "url": "https://github.com/alchemy-run/distilled",
-      "docsUrl": "https://distilled.cloud",
+      "repo": "anomalyco/opentunnel",
+      "url": "https://github.com/anomalyco/opentunnel",
+      "docsUrl": null,
       "topic": "cloud-infra",
       "topicLabel": "Cloud & Infrastructure",
-      "summary": "Effect-native cloud SDKs for Cloudflare, AWS, Neon, GitHub, and Kubernetes.",
-      "details": "Generated from each provider's published API spec (OpenAPI, Smithy, GraphQL, protobuf), with typed inputs, outputs and per-operation errors handled via Effect.catchTag. Throttling and transient failures retry by default, paginated operations also expose Streams, and each service has its own import path. One package per provider (e.g. @distilled.cloud/aws) targets effect 4.x; releases are 1.0.0-rc.*, so public types may change, and you supply an HttpClient layer and credentials.",
+      "summary": "Blind TLS tunnel SDK and CLI that exposes local services on per-client opentunnel.xyz hostnames, terminating TLS locally.",
+      "details": "Ships @opentunnel/client (SDK for Bun, Node, and Deno) and @opentunnel/protocol (schemas, bridge framing, HTTP API contract), both on effect ^4.0.0. The client terminates TLS locally so the server never sees plaintext or the private key; a Rust CLI and self-hosting via OPENTUNNEL_API are also provided. Caveats: route names are unguessable but not authentication, and the monorepo mixes Rust, TypeScript, and a hosted server that is not published.",
       "packages": [
         {
-          "name": "@distilled.cloud/cloudflare",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
+          "name": "@opentunnel/client",
+          "version": "0.7.0",
+          "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:40:44.133Z"
+          "latestPublishedAt": "2026-11-24T15:20:02.527Z"
         },
         {
-          "name": "@distilled.cloud/aws",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
+          "name": "@opentunnel/protocol",
+          "version": "0.7.0",
+          "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:42:44.032Z"
-        },
-        {
-          "name": "@distilled.cloud/neon",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:42:36.357Z"
-        },
-        {
-          "name": "@distilled.cloud/aws4signer",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:36:11.007Z"
-        },
-        {
-          "name": "@distilled.cloud/github",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:41:31.404Z"
-        },
-        {
-          "name": "@distilled.cloud/kubernetes",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:42:35.564Z"
-        },
-        {
-          "name": "@distilled.cloud/gcp",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:48:35.596Z"
-        },
-        {
-          "name": "@distilled.cloud/posthog",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:49:28.750Z"
-        },
-        {
-          "name": "@distilled.cloud/axiom",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:35:55.593Z"
-        },
-        {
-          "name": "@distilled.cloud/azure",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:42:00.753Z"
-        },
-        {
-          "name": "@distilled.cloud/fly-io",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:41:13.289Z"
-        },
-        {
-          "name": "@distilled.cloud/planetscale",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:44:05.033Z"
-        },
-        {
-          "name": "@distilled.cloud/stripe",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:45:14.889Z"
-        },
-        {
-          "name": "@distilled.cloud/supabase",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:44:46.198Z"
-        },
-        {
-          "name": "@distilled.cloud/turso",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:45:14.529Z"
-        },
-        {
-          "name": "@distilled.cloud/workos",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:45:58.111Z"
-        },
-        {
-          "name": "@distilled.cloud/s3",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:44:21.706Z"
-        },
-        {
-          "name": "@distilled.cloud/tinybird",
-          "version": "1.0.0-rc.23",
-          "effectRange": "~4.1.7",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-03T00:45:01.929Z"
+          "latestPublishedAt": "2026-11-24T15:19:57.805Z"
         }
       ]
     },
@@ -1496,13 +1877,80 @@
       ]
     },
     {
+      "repo": "DwieDave/konfig.ts",
+      "url": "https://github.com/DwieDave/konfig.ts",
+      "docsUrl": "https://dwiedave.github.io/konfig.ts/",
+      "topic": "cloud-infra",
+      "topicLabel": "Cloud & Infrastructure",
+      "summary": "Typed Kubernetes and ArgoCD manifest generation with compile-time dependency checks, env contracts, and secret backend support.",
+      "details": "Monorepo of eight packages, including @konfig.ts/core, k8s, argocd, env, docker, external-secrets, sealed-secrets, and sops, all requiring effect ^4.0.0. It provides branded Kubernetes refs, Workload builders, AppOfApps.fromModules with type-checked Dep.Need/Provide graphs, and Helm.release with digest verification. Output is deterministic YAML 1.1, and the sops, sealed-secrets, and external-secrets backends lower Secret.define to their CRs.",
+      "packages": [
+        {
+          "name": "@konfig.ts/core",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:52:14.744Z"
+        },
+        {
+          "name": "@konfig.ts/env",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:52:35.220Z"
+        },
+        {
+          "name": "@konfig.ts/argocd",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:53:21.699Z"
+        },
+        {
+          "name": "@konfig.ts/docker",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:54:06.630Z"
+        },
+        {
+          "name": "@konfig.ts/external-secrets",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:52:20.948Z"
+        },
+        {
+          "name": "@konfig.ts/k8s",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:52:13.542Z"
+        },
+        {
+          "name": "@konfig.ts/sealed-secrets",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:53:47.773Z"
+        },
+        {
+          "name": "@konfig.ts/sops",
+          "version": "0.4.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:54:17.662Z"
+        }
+      ]
+    },
+    {
       "repo": "floydspace/effect-aws",
       "url": "https://github.com/floydspace/effect-aws",
       "docsUrl": "https://floydspace.github.io/effect-aws/docs/lambda",
       "topic": "cloud-infra",
       "topicLabel": "Cloud & Infrastructure",
-      "summary": "Effectful AWS Lambda handlers, S3/SQS clients, and Powertools logger integrations.",
-      "details": "Provides Effect-typed wrappers for AWS SDK v3 clients (e.g. @effect-aws/client-s3, @effect-aws/client-sqs) plus a @effect-aws/lambda handler, @effect-aws/commons utilities, and @effect-aws/powertools-logger. Packages are published separately from a monorepo and peer-depend on effect >=4.0.0-beta.66 <5.0.0, so they target the Effect 4 beta line. Other clients such as Bedrock and Athena are also included.",
+      "summary": "Effectful AWS SDK clients and helpers, including a Lambda handler, S3, SQS, Bedrock, and Powertools logging for Effect.",
+      "details": "Provides Effect-wrapped clients named after AWS SDK v3 packages, including @effect-aws/client-s3, @effect-aws/client-sqs, @effect-aws/lambda for Lambda handlers, @effect-aws/powertools-logger, and @effect-aws/bedrock, with shared utilities in @effect-aws/commons. Most packages require effect >=4.0.0-beta.66 <5.0.0, so they track the Effect 4 beta line, while @effect-aws/bedrock requires effect ^4.0.6. The monorepo also includes further clients such as API Gateway, Athena, CloudFront, and Bedrock Runtime.",
       "packages": [
         {
           "name": "@effect-aws/lambda",
@@ -1538,24 +1986,31 @@
           "effectRange": ">=4.0.0-beta.66 <5.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-02T14:21:32.992Z"
+        },
+        {
+          "name": "@effect-aws/bedrock",
+          "version": "1.0.0",
+          "effectRange": "^4.0.6",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-10T11:00:40.976Z"
         }
       ]
     },
     {
-      "repo": "kondaurovDev/aws-sdk",
-      "url": "https://github.com/kondaurovDev/aws-sdk",
+      "repo": "pierskarsenbarg/effect-pulumi",
+      "url": "https://github.com/pierskarsenbarg/effect-pulumi",
       "docsUrl": null,
       "topic": "cloud-infra",
       "topicLabel": "Cloud & Infrastructure",
-      "summary": "Code generator producing typed AWS SDK wrappers for Effect.",
-      "details": "The generator reads documented exceptions from installed @aws-sdk/client-* packages and emits an Effect module per client, with credentials, signing and retries delegated to the official SDK. Generated code is committed to your repository and imports only effect and the AWS clients; run pnpm exec gen-aws-sdk to regenerate. Version 2 requires Effect 4 (the ^4.0.0 range), while Effect 3 users must pin @effect-ak/aws-sdk@1.",
+      "summary": "Effect bindings for Pulumi that wrap provider packages into Effect-returning resource factories with typed errors.",
+      "details": "Wraps a Pulumi provider package once via effectify so resource constructors and data-source calls return Effects with a shared typed PulumiError channel. Adds fromOutput, fromOutputs, and fromOutputOption helpers to resolve Outputs inside Effect programs, and works with Automation API inline programs and both ESM and CommonJS Pulumi entrypoints. Peer dependencies are @pulumi/pulumi ^3.0.0 and effect ^4.0.0 with Node.js 22+; Effect 3 projects must pin version 0.1.2.",
       "packages": [
         {
-          "name": "@effect-ak/aws-sdk",
-          "version": "2.0.1",
+          "name": "effect-pulumi",
+          "version": "0.4.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-30T20:32:54.432Z"
+          "latestPublishedAt": "2026-12-15T15:17:43.590Z"
         }
       ]
     },
@@ -1674,34 +2129,38 @@
       ]
     },
     {
-      "repo": "dxos/dxos",
-      "url": "https://github.com/dxos/dxos",
-      "docsUrl": "https://dxos.org",
+      "repo": "garden-co/jazz",
+      "url": "https://github.com/garden-co/jazz",
+      "docsUrl": "https://jazz.tools",
       "topic": "database-storage",
       "topicLabel": "Databases & Storage",
-      "summary": "Effect integration for DXOS local-first peer-to-peer protocols and data tooling.",
-      "details": "@dxos/effect is the flagship package of Effect utilities, while @dxos/effect-zod and @dxos/effect-atom-solid cover Zod schema interop and SolidJS atom bindings, all built against effect 4.0.4. They are extracted from a large monorepo that also contains the DXOS protocols, SDK, toolchain, and Composer IDE, so the packages may be tailored to DXOS internals rather than general use. The repository is licensed FSL-1.1-Apache-2.0, a source-available license that is not OSI-approved, so check its terms before commercial use.",
+      "summary": "Relational database with tables, blobs, durable streams, and declarative permissions that runs inside your existing backend.",
+      "details": "Ships as the jazz-tools npm package with createJazz backend APIs, sqlite() and vercel() stores, a jazz.next() route handler, and React, Vue and Svelte bindings. Schemas and permissions are defined in TypeScript and compiled via `npx jazz-tools generate`; live queries run on server or client, with a Rust engine for local-first use on devices. Caveats: 2.0 is beta with a new API distinct from Classic Jazz, and jazz-tools depends on effect ^4.0.0-rc.118, a release candidate.",
       "packages": [
         {
-          "name": "@dxos/effect",
-          "version": "0.17.0",
-          "effectRange": "4.0.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-20T01:46:56.179Z"
-        },
+          "name": "jazz-tools",
+          "version": "2.0.0-beta.11",
+          "effectRange": "^4.0.0-rc.118",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-17T01:21:00.680Z"
+        }
+      ]
+    },
+    {
+      "repo": "haydenbleasel/files-sdk",
+      "url": "https://github.com/haydenbleasel/files-sdk",
+      "docsUrl": "https://files-sdk.dev",
+      "topic": "database-storage",
+      "topicLabel": "Databases & Storage",
+      "summary": "One TypeScript API for object and blob storage across S3, R2, Vercel Blob, GCS, and Azure backends.",
+      "details": "The files-sdk npm package provides a single API for object and blob storage backends, including S3, Cloudflare R2, Vercel Blob, Google Cloud Storage, and Azure Blob Storage, with additional providers per the project description and MinIO listed in its keywords. It is built on Effect and depends on effect ^4.0.0, so it requires Effect 4. The source lives in a monorepo at packages/files-sdk, and documentation is at files-sdk.dev.",
+      "packages": [
         {
-          "name": "@dxos/effect-atom-solid",
-          "version": "0.17.0",
-          "effectRange": "4.0.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-20T01:47:52.364Z"
-        },
-        {
-          "name": "@dxos/effect-zod",
-          "version": "0.17.0",
-          "effectRange": "4.0.4",
-          "effectDepKind": "dependency",
-          "latestPublishedAt": "2026-11-20T01:46:06.549Z"
+          "name": "files-sdk",
+          "version": "3.2.2",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-12T09:00:30.986Z"
         }
       ]
     },
@@ -1716,10 +2175,10 @@
       "packages": [
         {
           "name": "@typesql/effect",
-          "version": "9.2.1",
-          "effectRange": ">=4.1.3",
+          "version": "10.0.0",
+          "effectRange": ">=4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-21T20:08:29.076Z"
+          "latestPublishedAt": "2026-12-14T21:07:11.076Z"
         }
       ]
     },
@@ -1823,10 +2282,28 @@
       "packages": [
         {
           "name": "@neon/effect",
-          "version": "0.5.18",
+          "version": "0.5.20",
           "effectRange": "^4.0.0-rc.117",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-11T01:36:04.559Z"
+          "latestPublishedAt": "2026-12-15T23:45:02.001Z"
+        }
+      ]
+    },
+    {
+      "repo": "opfs-vfs/opfs-vfs",
+      "url": "https://github.com/opfs-vfs/opfs-vfs",
+      "docsUrl": "https://opfs.dev",
+      "topic": "database-storage",
+      "topicLabel": "Databases & Storage",
+      "summary": "Browser filesystem over the Origin Private File System with POSIX-style ops, WAL crash recovery, and an Effect v4 adapter.",
+      "details": "The @opfs-vfs/effect package provides scoped volumes, a FileSystem service, and change streams for Effect v4 (^4.1.0, excluding v5 and prereleases), built on the core @opfs-vfs/opfs-vfs package, which uses synchronous I/O inside a worker. Install it with the exact core and plugin-subscriptions versions it lists as peers and upgrade them together, since default workers bundle the storage engine. The source is under PolyForm Noncommercial 1.0.0, not OSI open source, so commercial use needs separate permission.",
+      "packages": [
+        {
+          "name": "@opfs-vfs/effect",
+          "version": "0.4.2",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T10:53:13.975Z"
         }
       ]
     },
@@ -1879,29 +2356,29 @@
       "docsUrl": "https://partystack.dev",
       "topic": "database-storage",
       "topicLabel": "Databases & Storage",
-      "summary": "Effect ontology storage engine with SQL/IndexedDB drivers, secondary indexes, and keyring.",
-      "details": "Ports the Effect Tables engine with a query planner, secondary indexes, transactions, and a driver conformance suite, all derived from @party-stack/ontology-spec definitions with no second schema language. Storage backends are published as @party-stack/sql-ontology-storage and @party-stack/indexeddb-ontology-storage, alongside @party-stack/ontology-storage and helper packages @party-stack/effect-node-keyring and @party-stack/effect-git, all targeting effect ^4.1.7. This is part of a monorepo, so packages are installed individually, and the READ",
+      "summary": "Effect-based owned storage derived from ontology-spec definitions, with a query planner, secondary indexes, and transactions.",
+      "details": "Ports the experimental Effect Tables engine: a query planner, secondary indexes, transactions, and a driver conformance suite over @party-stack/ontology-spec definitions. Backends include SQL (sql-ontology-storage) and browser IndexedDB (indexeddb-ontology-storage); effect-node-keyring, effect-git, and effect-oci are separate packages in the same monorepo. Requires effect ^4.1.7; framework docs are at partystack.dev.",
       "packages": [
         {
           "name": "@party-stack/ontology-storage",
-          "version": "0.6.0",
+          "version": "0.6.1",
           "effectRange": "^4.1.7",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T18:44:51.475Z"
+          "latestPublishedAt": "2026-12-14T22:45:40.823Z"
         },
         {
           "name": "@party-stack/sql-ontology-storage",
-          "version": "0.4.5",
+          "version": "0.4.6",
           "effectRange": "^4.1.7",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T18:44:55.902Z"
+          "latestPublishedAt": "2026-12-14T22:44:15.715Z"
         },
         {
           "name": "@party-stack/indexeddb-ontology-storage",
-          "version": "0.2.16",
+          "version": "0.2.17",
           "effectRange": "^4.1.7",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T18:42:04.096Z"
+          "latestPublishedAt": "2026-12-14T22:43:46.173Z"
         },
         {
           "name": "@party-stack/effect-node-keyring",
@@ -1916,6 +2393,13 @@
           "effectRange": "^4.1.7",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-09T00:05:29.791Z"
+        },
+        {
+          "name": "@party-stack/effect-oci",
+          "version": "0.1.1",
+          "effectRange": "^4.1.7",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-08T07:06:10.327Z"
         }
       ]
     },
@@ -1930,10 +2414,10 @@
       "packages": [
         {
           "name": "prisma-effect-kysely",
-          "version": "9.0.2",
+          "version": "10.2.0",
           "effectRange": "^4.0.3",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-13T04:19:59.171Z"
+          "latestPublishedAt": "2026-12-15T19:29:25.836Z"
         }
       ]
     },
@@ -1956,6 +2440,66 @@
       ]
     },
     {
+      "repo": "thomasfosterau/legation",
+      "url": "https://github.com/thomasfosterau/legation",
+      "docsUrl": "https://thomasfosterau.github.io/legation/",
+      "topic": "database-storage",
+      "topicLabel": "Databases & Storage",
+      "summary": "Experimental offline-first sync engine for Effect with named mutations, server-authoritative rebase, and live queries.",
+      "details": "Provides typed collections, declarative queries, and named mutations, with a client replica and server-authoritative rebase. Adapters cover a SQL backend (`./sql`), IndexedDB and service-worker hosting in the browser package, Cloudflare Durable Object rooms with D1 via Alchemy, Svelte 5 hooks, and JSON:API. Caveats: pre-1.0 and experimental, the API may change between minor versions, it is ESM-only, and it targets Effect v4 (`effect` ^4.2.0). It is a multi-package monorepo, and the auth and domain packages are unpublished.",
+      "packages": [
+        {
+          "name": "@thomasfosterau/legation",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:41:18.469Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-jsonapi",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:40:02.084Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-alchemy-cloudflare",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:41:22.133Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-svelte",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:39:35.462Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-devtools-node",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:39:38.078Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-browser",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:41:25.549Z"
+        },
+        {
+          "name": "@thomasfosterau/legation-devtools",
+          "version": "0.12.0",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T07:40:27.772Z"
+        }
+      ]
+    },
+    {
       "repo": "useairfoil/connector-kit",
       "url": "https://github.com/useairfoil/connector-kit",
       "docsUrl": "https://useairfoil.com",
@@ -1972,11 +2516,11 @@
           "latestPublishedAt": "2026-11-02T18:47:31.179Z"
         },
         {
-          "name": "@useairfoil/effect-vcr",
-          "version": "0.4.9",
+          "name": "@useairfoil/api",
+          "version": "0.7.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-02T18:47:47.661Z"
+          "latestPublishedAt": "2026-12-02T15:21:15.106Z"
         },
         {
           "name": "@useairfoil/effect-iceberg",
@@ -1986,18 +2530,18 @@
           "latestPublishedAt": "2026-10-29T08:33:53.261Z"
         },
         {
+          "name": "@useairfoil/effect-vcr",
+          "version": "0.4.9",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-02T18:47:47.661Z"
+        },
+        {
           "name": "@useairfoil/effect-kubernetes",
           "version": "0.1.2",
           "effectRange": "^4.0.7",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-29T08:34:18.761Z"
-        },
-        {
-          "name": "@useairfoil/api",
-          "version": "0.7.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-02T15:21:15.106Z"
         }
       ]
     },
@@ -2084,15 +2628,15 @@
       "docsUrl": "https://doubleloop-io.github.io/oxlint-plugin-effect/",
       "topic": "dev-tooling",
       "topicLabel": "Dev Tooling",
-      "summary": "oxlint rule set enforcing Effect coding conventions and safety checks.",
-      "details": "Requires Node ^22.20.0 || >=24.8.0 and Oxlint ^1.82.0; install with pnpm and extend the presets/all config from oxlint.config.ts or .oxlintrc.json. All rules default to warn, and the entryFiles shared setting (default **/main.ts, **/cli.ts, **/bin/**) should be set for non-Node layouts such as Next.js or monorepos. It complements @effect/tsgo's type-aware rules without requiring them.",
+      "summary": "Oxlint rule set catching Effect anti-patterns and enforcing best practices, shipped as an all preset; targets Effect 4 and recognizes Effect",
+      "details": "Runs on Oxlint (^1.82.0) with Node ^22.20.0 or >=24.8.0, enabled through the all preset (every rule at warn) in oxlint.config.ts or .oxlintrc.json. The rules do not need type-aware analysis, so they complement @effect/tsgo and check what it does not. Caveat: set entryFiles before reading warnings on non-Node layouts such as Next.js or monorepos, because the default (**/main.ts, **/cli.ts, **/bin/**) controls which files may run Effects.",
       "packages": [
         {
           "name": "@doubleloop-io/oxlint-plugin-effect",
-          "version": "0.1.2",
+          "version": "0.2.0",
           "effectRange": null,
           "effectDepKind": "none",
-          "latestPublishedAt": "2026-11-11T09:06:55.944Z"
+          "latestPublishedAt": "2026-12-15T16:17:36.076Z"
         }
       ]
     },
@@ -2125,10 +2669,10 @@
       "packages": [
         {
           "name": "effect-ci",
-          "version": "0.1.53",
+          "version": "0.1.79",
           "effectRange": "^4.2.1",
           "effectDepKind": "dependency",
-          "latestPublishedAt": "2026-12-13T09:39:40.074Z"
+          "latestPublishedAt": "2026-12-18T04:46:15.603Z"
         }
       ]
     },
@@ -2161,10 +2705,10 @@
       "packages": [
         {
           "name": "@stack-effect/author",
-          "version": "0.14.0",
+          "version": "0.15.0",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T10:42:41.169Z"
+          "latestPublishedAt": "2026-12-15T21:36:35.511Z"
         }
       ]
     },
@@ -2266,248 +2810,6 @@
       ]
     },
     {
-      "repo": "systemfsoftware/systemfsoftware",
-      "url": "https://github.com/systemfsoftware/systemfsoftware",
-      "docsUrl": null,
-      "topic": "dev-tooling",
-      "topicLabel": "Dev Tooling",
-      "summary": "Type-level workflow contracts, Oxlint rules, and boundary-test helpers for enforcing a five-phase cell architecture in Effect.",
-      "details": "Provides branded Workflow types with a runtime Workflow.make constructor, plus Oxlint plugins for cell-architecture and Effect Schema rules, a Vitest integration, Gherkin spec and conformance runtimes, and Schema law and Vite helpers. Targets Effect ^4 as a peer dependency, and the README says @systemfsoftware/effect-cell-types is not on public npm and is distributed through nix.systemfsoftware.com via a Nix flake input. Scope is an opinionated architecture toolchain, not a general-purpose Effect library.",
-      "packages": [
-        {
-          "name": "@systemfsoftware/effect-cell-types",
-          "version": "12.2.7",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:29:39.056Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-sim-kernel",
-          "version": "2.1.4",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:34:02.183Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-gherkin-spec",
-          "version": "8.4.6",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:29:50.310Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-schema",
-          "version": "6.2.1",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:08.430Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-dmmf-workflow",
-          "version": "8.1.4",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:29:59.593Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-law",
-          "version": "6.2.3",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:47.577Z"
-        },
-        {
-          "name": "@systemfsoftware/conformance-spec",
-          "version": "1.1.11",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:31:00.242Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-vite",
-          "version": "3.1.13",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:56.869Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-platform",
-          "version": "3.0.3",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:03.647Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-spec-runtime",
-          "version": "1.4.6",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:29:45.116Z"
-        },
-        {
-          "name": "@systemfsoftware/vitest",
-          "version": "4.4.3",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:37.858Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-cell-architecture",
-          "version": "7.1.5",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:15.104Z"
-        },
-        {
-          "name": "@systemfsoftware/trace-spec",
-          "version": "1.3.10",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:31:34.147Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-recursion-budget",
-          "version": "2.0.11",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:51.055Z"
-        },
-        {
-          "name": "@systemfsoftware/trace-taxonomy",
-          "version": "1.0.11",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:31:38.291Z"
-        },
-        {
-          "name": "@systemfsoftware/alchemy-stack-layer",
-          "version": "0.1.6",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:29:34.346Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-config-cell-architecture",
-          "version": "7.0.3",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:17.828Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-config-dmmf",
-          "version": "6.0.3",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T02:30:42.632Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-config-recommended",
-          "version": "10.0.2",
-          "effectRange": "^4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T07:39:03.581Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-discovery",
-          "version": "2.1.5",
-          "effectRange": null,
-          "effectDepKind": "none",
-          "latestPublishedAt": "2026-12-07T02:30:42.240Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-dmmf",
-          "version": "6.0.3",
-          "effectRange": null,
-          "effectDepKind": "none",
-          "latestPublishedAt": "2026-09-21T00:29:11.413Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-executor",
-          "version": "1.1.2",
-          "effectRange": "^3.22.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-08-05T10:41:52.215Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-cell-imports",
-          "version": "1.0.2",
-          "effectRange": "^3.22.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-08-09T15:31:34.276Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-kernel",
-          "version": "1.0.2",
-          "effectRange": "^3.22.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-08-13T02:23:49.832Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin",
-          "version": "4.0.4",
-          "effectRange": "4.0.0-rc.116",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-21T00:28:43.533Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-workflow",
-          "version": "5.1.3",
-          "effectRange": "4.0.0-rc.116",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-21T00:29:58.660Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-property-testing",
-          "version": "2.0.2",
-          "effectRange": "4.0.0-rc.116",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-21T00:28:34.449Z"
-        },
-        {
-          "name": "@systemfsoftware/all",
-          "version": "2.1.2",
-          "effectRange": "4.0.0-rc.116",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-21T00:28:58.013Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-effect-entrypoint",
-          "version": "1.1.2",
-          "effectRange": "4.0.0-rc.116",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-21T00:28:48.310Z"
-        },
-        {
-          "name": "@systemfsoftware/oxlint-plugin-cell-vocabulary",
-          "version": "2.0.4",
-          "effectRange": "4.0.0-rc.112",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-13T05:17:54.053Z"
-        },
-        {
-          "name": "@systemfsoftware/stryker-plugins",
-          "version": "3.1.0",
-          "effectRange": "4.0.0-rc.112",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-13T06:49:27.744Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-bounded-union",
-          "version": "0.1.3",
-          "effectRange": "^4.0.0-rc.112",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-09-06T22:32:44.065Z"
-        },
-        {
-          "name": "@systemfsoftware/effect-schema-refutation-vite",
-          "version": "0.2.0",
-          "effectRange": "^4.0.0-rc.112",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-08-27T20:59:46.208Z"
-        }
-      ]
-    },
-    {
       "repo": "Tradedal/biome-effect-linting-rules",
       "url": "https://github.com/Tradedal/biome-effect-linting-rules",
       "docsUrl": null,
@@ -2554,24 +2856,24 @@
       "packages": [
         {
           "name": "@craft-ts/i18n-effect",
-          "version": "0.13.0",
+          "version": "0.14.0",
           "effectRange": ">=4.0.0-rc.112 || >=4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-09T05:18:32.780Z"
+          "latestPublishedAt": "2026-12-17T00:24:45.861Z"
         },
         {
           "name": "@craft-ts/effect",
-          "version": "0.13.0",
+          "version": "0.14.0",
           "effectRange": ">=4.0.0-rc.112 || >=4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-09T05:18:32.624Z"
+          "latestPublishedAt": "2026-12-17T00:22:14.928Z"
         },
         {
           "name": "@craft-ts/stream-effect",
-          "version": "0.13.0",
+          "version": "0.14.0",
           "effectRange": ">=4.0.0-rc.112 || >=4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-09T05:17:35.204Z"
+          "latestPublishedAt": "2026-12-17T00:21:28.039Z"
         }
       ]
     },
@@ -2612,6 +2914,38 @@
       ]
     },
     {
+      "repo": "krakcons/krakstack",
+      "url": "https://github.com/krakcons/krakstack",
+      "docsUrl": "https://krakstack.net/docs/notifications",
+      "topic": "framework-integration",
+      "topicLabel": "Framework Integrations",
+      "summary": "Shadcn-compatible registry and docs for reusable Effect services and UI blocks in TanStack Start, Drizzle, and Better Auth apps.",
+      "details": "Provides shadcn-installable components and npm packages: @krak-stack/registry (Effect services, effect ^4.2.0) and @krak-stack/notifications with notifications-admin (effect ^4.1.0). Notifications covers PostgreSQL migrations, inbox and preferences, delivery attempts, persisted-queue workers, and reminders. Built for TanStack Start, React, Drizzle, and Better Auth; packages are versioned independently in a monorepo and published manually.",
+      "packages": [
+        {
+          "name": "@krak-stack/registry",
+          "version": "0.11.34",
+          "effectRange": "^4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-16T18:26:16.828Z"
+        },
+        {
+          "name": "@krak-stack/notifications",
+          "version": "0.4.8",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T19:33:33.997Z"
+        },
+        {
+          "name": "@krak-stack/notifications-admin",
+          "version": "0.2.3",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-23T20:19:37.409Z"
+        }
+      ]
+    },
+    {
       "repo": "nounder/effect-start",
       "url": "https://github.com/nounder/effect-start",
       "docsUrl": null,
@@ -2626,6 +2960,59 @@
           "effectRange": "^4.0.7",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-11-20T18:52:36.291Z"
+        }
+      ]
+    },
+    {
+      "repo": "opsydyn/fold-kit-experiments",
+      "url": "https://github.com/opsydyn/fold-kit-experiments",
+      "docsUrl": null,
+      "topic": "framework-integration",
+      "topicLabel": "Framework Integrations",
+      "summary": "Effect UI experiments: Astro renderer, chart primitives, effect-three Three.js scenes, and ZLOZ diagram modelling.",
+      "details": "The Astro renderer @opsydyn/astro-effect-ui is the starting point, and @opsydyn/astro-foldkit forwards to it for older installs. Other published packages include @opsydyn/foldkit-viz for D3-style charts, @opsydyn/effect-three for declarative Three.js scenes with a headless kernel, and @opsydyn/effect-three-foldkit for Effect UI with WebGL2, WebGPU, and WebXR. This is a monorepo of experiments: most packages target effect ~4.2.0, the effect-three packages use ^4.0.0, and the Teams server and CLI are private.",
+      "packages": [
+        {
+          "name": "@opsydyn/astro-foldkit",
+          "version": "2.0.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-04T08:19:52.973Z"
+        },
+        {
+          "name": "@opsydyn/effect-three-foldkit",
+          "version": "0.8.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-04T11:59:03.429Z"
+        },
+        {
+          "name": "@opsydyn/astro-effect-ui",
+          "version": "1.0.0-next.6",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-03T11:51:22.593Z"
+        },
+        {
+          "name": "@opsydyn/effect-three",
+          "version": "0.8.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-04T11:56:48.687Z"
+        },
+        {
+          "name": "@opsydyn/foldkit-zloz",
+          "version": "0.13.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-05T19:23:08.517Z"
+        },
+        {
+          "name": "@opsydyn/foldkit-viz",
+          "version": "3.0.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-05T19:16:32.645Z"
         }
       ]
     },
@@ -2725,17 +3112,10 @@
       "packages": [
         {
           "name": "@shivaedev/platform",
-          "version": "0.69.2",
+          "version": "0.70.8",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:53:05.939Z"
-        },
-        {
-          "name": "@shivaedev/admin",
-          "version": "0.36.5",
-          "effectRange": "4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T14:29:47.922Z"
+          "latestPublishedAt": "2026-12-16T00:55:30.480Z"
         },
         {
           "name": "@shivaedev/http",
@@ -2743,6 +3123,13 @@
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-13T15:55:26.793Z"
+        },
+        {
+          "name": "@shivaedev/admin",
+          "version": "0.36.9",
+          "effectRange": "4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-16T00:57:42.645Z"
         },
         {
           "name": "@shivaedev/test",
@@ -2760,17 +3147,17 @@
         },
         {
           "name": "@shivaedev/contract",
-          "version": "0.67.0",
+          "version": "0.69.0",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T10:27:29.270Z"
+          "latestPublishedAt": "2026-12-15T22:06:22.944Z"
         },
         {
           "name": "@shivaedev/identity",
-          "version": "0.55.5",
+          "version": "0.55.8",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:53:15.819Z"
+          "latestPublishedAt": "2026-12-16T00:56:29.566Z"
         },
         {
           "name": "@shivaedev/jobs",
@@ -2781,24 +3168,24 @@
         },
         {
           "name": "@shivaedev/mcp",
-          "version": "0.15.6",
+          "version": "0.15.9",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:52:03.847Z"
+          "latestPublishedAt": "2026-12-16T00:58:14.992Z"
         },
         {
           "name": "@shivaedev/react",
-          "version": "0.78.1",
+          "version": "0.79.2",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:52:08.313Z"
+          "latestPublishedAt": "2026-12-16T00:56:33.314Z"
         },
         {
           "name": "@shivaedev/server",
-          "version": "0.58.6",
+          "version": "0.58.9",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:52:35.612Z"
+          "latestPublishedAt": "2026-12-16T00:55:14.600Z"
         },
         {
           "name": "@shivaedev/sql",
@@ -2872,10 +3259,10 @@
         },
         {
           "name": "@shivaedev/email",
-          "version": "0.11.12",
+          "version": "0.11.15",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:51:31.446Z"
+          "latestPublishedAt": "2026-12-16T00:55:49.019Z"
         },
         {
           "name": "@shivaedev/events",
@@ -2893,10 +3280,10 @@
         },
         {
           "name": "@shivaedev/test-kits",
-          "version": "0.36.0",
+          "version": "0.40.2",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T20:51:55.773Z"
+          "latestPublishedAt": "2026-12-16T00:55:54.712Z"
         },
         {
           "name": "@shivaedev/agent-claude-code",
@@ -2977,10 +3364,10 @@
         },
         {
           "name": "@shivaedev/native",
-          "version": "0.5.0",
+          "version": "0.10.6",
           "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T16:53:05.453Z"
+          "latestPublishedAt": "2026-12-16T00:55:47.158Z"
         }
       ]
     },
@@ -2995,17 +3382,35 @@
       "packages": [
         {
           "name": "@thomasfosterau/effect-svelte",
-          "version": "0.9.0",
+          "version": "0.15.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T11:17:05.543Z"
+          "latestPublishedAt": "2026-12-17T07:52:49.786Z"
         },
         {
           "name": "@thomasfosterau/effect-sveltekit",
-          "version": "0.12.0",
+          "version": "0.15.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T11:18:31.862Z"
+          "latestPublishedAt": "2026-12-17T07:53:24.037Z"
+        }
+      ]
+    },
+    {
+      "repo": "GetterSethya/mira",
+      "url": "https://github.com/GetterSethya/mira",
+      "docsUrl": "https://gettersethya.github.io/mira/",
+      "topic": "http-rpc-api",
+      "topicLabel": "HTTP, RPC & APIs",
+      "summary": "Self-hosted TypeScript backend that generates a typed REST API from collection definitions, with auth, uploads, and access rules.",
+      "details": "Built on Effect v4 (effect >=4 peer dependency), it runs on Node.js or Bun with SQLite or PostgreSQL databases and local file storage, providing cursor pagination, hooks, and an optional SvelteKit admin dashboard plugin. Companion packages include a type-safe HTTP client SDK and a TanStack Query adapter. The project is an early pre-alpha, so breaking changes may land without notice.",
+      "packages": [
+        {
+          "name": "@gettersethya/mira",
+          "version": "0.1.0-alpha.38",
+          "effectRange": "~4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-16T06:39:27.293Z"
         }
       ]
     },
@@ -3020,17 +3425,17 @@
       "packages": [
         {
           "name": "@gjermundgaraba/effect-actions",
-          "version": "0.45.0",
+          "version": "0.46.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T14:00:32.312Z"
+          "latestPublishedAt": "2026-12-15T19:31:07.004Z"
         },
         {
           "name": "@gjermundgaraba/effect-actions-better-auth",
-          "version": "0.45.0",
+          "version": "0.46.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T14:00:15.968Z"
+          "latestPublishedAt": "2026-12-15T19:31:13.296Z"
         }
       ]
     },
@@ -3058,8 +3463,8 @@
       "docsUrl": "https://orpc.dev",
       "topic": "http-rpc-api",
       "topicLabel": "HTTP, RPC & APIs",
-      "summary": "Official Effect integration for oRPC end-to-end typesafe APIs.",
-      "details": "Monorepo of packages including @orpc/contract, @orpc/server, @orpc/client, @orpc/openapi, and Zod and Valibot JSON Schema converters, running on Node.js, Bun, Deno, and Cloudflare Workers. The @orpc/effect package builds typed procedures with Effect and requires effect >=4.0.0. Caveat: the Effect integration only applies to Effect 4 and later, so Effect 3 projects cannot use it.",
+      "summary": "Typesafe TypeScript framework for RPC clients, REST/OpenAPI endpoints, and MCP tools, with an Effect integration.",
+      "details": "Procedures are written as plain TypeScript functions with Zod or Valibot schemas and need no code generation; they are served through an RPC handler or OpenAPI handler on Node.js, Bun, Deno, and Cloudflare Workers. Effect support ships as @orpc/effect (requires effect >=4.0.0) and @orpc/experimental-effect (requires effect >=4.0.0-beta.90 and is experimental). This is a multi-package monorepo, so install only the @orpc/* packages you need, such as @orpc/server, @orpc/client, and @orpc/openapi.",
       "packages": [
         {
           "name": "@orpc/effect",
@@ -3067,6 +3472,13 @@
           "effectRange": ">=4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-24T13:19:05.611Z"
+        },
+        {
+          "name": "@orpc/experimental-effect",
+          "version": "1.14.11",
+          "effectRange": ">=4.0.0-beta.90",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-07-27T13:24:43.516Z"
         }
       ]
     },
@@ -3135,10 +3547,10 @@
       "packages": [
         {
           "name": "@thomasfosterau/effect-jsonapi",
-          "version": "0.29.1",
+          "version": "0.31.0",
           "effectRange": "^4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-11T00:48:36.136Z"
+          "latestPublishedAt": "2026-12-17T03:20:57.466Z"
         }
       ]
     },
@@ -3394,321 +3806,10 @@
       "packages": [
         {
           "name": "@rivetkit/effect",
-          "version": "3.1.3",
+          "version": "3.1.4",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-09T06:29:16.345Z"
-        }
-      ]
-    },
-    {
-      "repo": "smithersai/smithers",
-      "url": "https://github.com/smithersai/smithers",
-      "docsUrl": "https://smithers.sh",
-      "topic": "messaging-workflows",
-      "topicLabel": "Messaging & Workflows",
-      "summary": "Durable TypeScript workflows with incremental build-style caching for coding agents.",
-      "details": "Action.make and Flow.make define typed flows that build a step graph in memory before any database access or agent token spend, and steps opt into caching via idempotencyKey, fileBoundary, and implementationVersion. @smthrs/flows is the barrel package, while core, run-store, step-cache, and engine-store are separate @next packages pinned to effect 4.1.1 as a release candidate (not yet latest). Examples target Node.js 22.19+; the bundled smithers-ci replay tool runs under bubblewrap and requires Linux 5.19+.",
-      "packages": [
-        {
-          "name": "@smthrs/flows",
-          "version": "1.0.0-rc.9",
-          "effectRange": "^4.0.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-15T21:04:58.079Z"
-        },
-        {
-          "name": "@smthrs/crypto",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:05:40.661Z"
-        },
-        {
-          "name": "@smthrs/keys",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:06:30.070Z"
-        },
-        {
-          "name": "@smthrs/model",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:57.351Z"
-        },
-        {
-          "name": "@smthrs/jj",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:05:41.694Z"
-        },
-        {
-          "name": "@smthrs/build",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:08.520Z"
-        },
-        {
-          "name": "@smthrs/run-store",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:08:25.565Z"
-        },
-        {
-          "name": "@smthrs/step-cache",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:09:10.531Z"
-        },
-        {
-          "name": "@smthrs/sync",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:09:29.172Z"
-        },
-        {
-          "name": "@smthrs/engine-store",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:11:18.286Z"
-        },
-        {
-          "name": "@smthrs/artifacts",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:05:17.463Z"
-        },
-        {
-          "name": "@smthrs/mcp",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:08:35.580Z"
-        },
-        {
-          "name": "@smthrs/patterns",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:02.086Z"
-        },
-        {
-          "name": "@smthrs/evals",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:08:57.571Z"
-        },
-        {
-          "name": "@smthrs/core",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:06:42.891Z"
-        },
-        {
-          "name": "@smthrs/canonical",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:30.209Z"
-        },
-        {
-          "name": "@smthrs/agent",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:12:24.539Z"
-        },
-        {
-          "name": "@smthrs/capability",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:05:04.552Z"
-        },
-        {
-          "name": "@smthrs/control",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:10:32.873Z"
-        },
-        {
-          "name": "@smthrs/database",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:05:53.704Z"
-        },
-        {
-          "name": "@smthrs/flow",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:08:02.386Z"
-        },
-        {
-          "name": "@smthrs/harness",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:11:59.930Z"
-        },
-        {
-          "name": "@smthrs/journal",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:06:48.779Z"
-        },
-        {
-          "name": "@smthrs/kernel",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:26.002Z"
-        },
-        {
-          "name": "@smthrs/notifications",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:06:42.225Z"
-        },
-        {
-          "name": "@smthrs/plan",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:54.698Z"
-        },
-        {
-          "name": "@smthrs/plan-store",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:43.630Z"
-        },
-        {
-          "name": "@smthrs/platform-browser",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:10:25.864Z"
-        },
-        {
-          "name": "@smthrs/platform-bun",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:10:15.826Z"
-        },
-        {
-          "name": "@smthrs/platform-node",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:13:16.621Z"
-        },
-        {
-          "name": "@smthrs/plugin",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:08:11.725Z"
-        },
-        {
-          "name": "@smthrs/registry",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:07:51.153Z"
-        },
-        {
-          "name": "@smthrs/std",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:10:06.857Z"
-        },
-        {
-          "name": "@smthrs/targets",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:13:46.338Z"
-        },
-        {
-          "name": "@smthrs/triggers",
-          "version": "1.0.0-rc.23",
-          "distTag": "next",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-27T18:10:00.137Z"
-        },
-        {
-          "name": "@smthrs/fuzz",
-          "version": "1.0.0-rc.18",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T22:34:46.389Z"
-        },
-        {
-          "name": "@smthrs/platform-cloudflare",
-          "version": "1.0.0-rc.18",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T23:41:52.379Z"
-        },
-        {
-          "name": "@smthrs/views",
-          "version": "1.0.0-rc.18",
-          "effectRange": "4.1.1",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T23:49:54.318Z"
+          "latestPublishedAt": "2026-12-17T23:07:13.461Z"
         }
       ]
     },
@@ -3830,10 +3931,10 @@
       "packages": [
         {
           "name": "@sentry/effect",
-          "version": "11.27.0",
+          "version": "11.28.0",
           "effectRange": "^3.0.0 || ^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-11T15:16:30.276Z"
+          "latestPublishedAt": "2026-12-17T13:48:02.051Z"
         }
       ]
     },
@@ -3866,17 +3967,17 @@
       "packages": [
         {
           "name": "@maple-dev/effect-sdk",
-          "version": "0.19.0",
+          "version": "0.19.1",
           "effectRange": "^4.1.6",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T11:48:50.615Z"
+          "latestPublishedAt": "2026-12-17T22:57:12.200Z"
         },
         {
           "name": "@maple-dev/alchemy",
-          "version": "0.10.0",
+          "version": "0.10.1",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-14T11:49:58.086Z"
+          "latestPublishedAt": "2026-12-17T22:57:16.627Z"
         }
       ]
     },
@@ -3909,10 +4010,10 @@
       "packages": [
         {
           "name": "@acid-cat/core-effect",
-          "version": "0.46.1",
+          "version": "0.48.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T20:20:49.530Z"
+          "latestPublishedAt": "2026-12-17T13:36:30.683Z"
         }
       ]
     },
@@ -3945,10 +4046,10 @@
       "packages": [
         {
           "name": "@orval/effect",
-          "version": "8.53.0",
+          "version": "8.54.0",
           "effectRange": ">=3",
           "effectDepKind": "peer_optional",
-          "latestPublishedAt": "2026-12-11T15:16:21.215Z"
+          "latestPublishedAt": "2026-12-17T18:42:09.851Z"
         }
       ]
     },
@@ -4007,27 +4108,45 @@
       ]
     },
     {
+      "repo": "LesCommitters/effect-quantity",
+      "url": "https://github.com/LesCommitters/effect-quantity",
+      "docsUrl": null,
+      "topic": "schema-data-utils",
+      "topicLabel": "Schema & Utilities",
+      "summary": "Exact decimal money, units and temperatures for Effect, with compile-time dimension checks and typed failure reasons.",
+      "details": "Quantity values use Effect's BigDecimal with exact unit factors, money rounding in eleven modes, and compiler-checked dimensions, plus QuantityKind to keep unlike kinds apart. Operations that can fail return typed literals such as 'division-by-zero' instead of throwing, and QuantityCodec and effect/Schema handle text and JSON. Requires effect 4.2 or later as a peer, though package metadata lists effect ^4.1.7. Conformance is tested against the quantity-spec suite.",
+      "packages": [
+        {
+          "name": "@lescommitters/effect-quantity",
+          "version": "0.9.1",
+          "effectRange": "^4.1.7",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T09:57:12.318Z"
+        }
+      ]
+    },
+    {
       "repo": "parischap/effect-libs",
       "url": "https://github.com/parischap/effect-libs",
       "docsUrl": null,
       "topic": "schema-data-utils",
       "topicLabel": "Schema & Utilities",
-      "summary": "Effect utilities for pretty-printing, ANSI styling, date/number parsing, and conversions.",
-      "details": "This is a monorepo of several packages: @parischap/pretty-print (a configurable value inspector with treeifying, coloring, sorting, and filtering, similar to util.inspect), @parischap/effect-lib (core utilities), @parischap/ansi-styles (terminal colors), and @parischap/conversions (date and number conversions). The README describes the code as platform-independent, tree-shakable, 100% TypeScript, and usable from non-Effect code. Per npm metadata, most packages target effect latest, but @parischap/conversions targets the effect rc dist-tag.",
+      "summary": "Effect utilities for date/number parsing and formatting, sscanf/sprintf templating, rounding, pretty-printing, pattern matching.",
+      "details": "A monorepo of packages: @parischap/effect-lib (cycle-safe tree, pattern matching, mutable caching with optional bounded capacity and TTL, number and BigDecimal rounding, number and DateTime parsing and formatting), @parischap/pretty-print, @parischap/ansi-styles for colored terminal output, and @parischap/conversions. Platform-independent, tree-shakeable, and usable without Effect; @parischap/conversions is published under the effect rc dist-tag, so check that tag before adopting it.",
       "packages": [
-        {
-          "name": "@parischap/pretty-print",
-          "version": "1.5.0",
-          "effectRange": "latest",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-16T14:38:22.076Z"
-        },
         {
           "name": "@parischap/effect-lib",
           "version": "0.29.0",
           "effectRange": "latest",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-16T14:38:29.682Z"
+        },
+        {
+          "name": "@parischap/pretty-print",
+          "version": "1.5.0",
+          "effectRange": "latest",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-16T14:38:22.076Z"
         },
         {
           "name": "@parischap/ansi-styles",
@@ -4069,64 +4188,64 @@
       "docsUrl": null,
       "topic": "schema-data-utils",
       "topicLabel": "Schema & Utilities",
-      "summary": "Practical Effect utilities for globs, workspaces, config files, and runtime plumbing.",
-      "details": "12 @effected/* packages pinned to effect ~4.2.0: config-file codecs (JSON, JSONC, YAML, TOML), package.json and tsconfig.json schemas, workspace and lockfile IO, GitHub Actions runtime, runtime version resolution, XDG paths, JWT and glob matching. IO uses Effect FileSystem/Path services or swappable layers; pure packages have no IO. All packages are unstable and target Effect v4; the monorepo holds libraries only, not applications.",
+      "summary": "Monorepo of Effect v4 libraries for config files, package.json and tsconfig schemas, workspaces, runtimes, glob matching and GitHub Actions.",
+      "details": "A pnpm monorepo of separately installable @effected/* packages (glob, config-file, workspaces, runtimes, jwt, cli-kit, github-actions and others) built on effect ~4.2.0, exposing typed schemas and services with typed errors and swappable IO layers. Packages are grouped as Integrated, Boundary, Pure, or Companion, so pure schema packages avoid pulling in filesystem or subprocess dependencies. All packages are marked unstable, so install only the packages you need and match the pinned effect version.",
       "packages": [
         {
           "name": "@effected/glob",
-          "version": "0.26.1",
+          "version": "0.27.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:37:02.557Z"
+          "latestPublishedAt": "2026-12-15T21:25:01.485Z"
         },
         {
           "name": "@effected/config-file",
-          "version": "0.41.1",
+          "version": "0.42.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:35.597Z"
+          "latestPublishedAt": "2026-12-15T21:26:48.075Z"
         },
         {
           "name": "@effected/workspaces",
-          "version": "0.52.4",
+          "version": "0.53.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:30.641Z"
+          "latestPublishedAt": "2026-12-17T19:46:44.059Z"
         },
         {
           "name": "@effected/github-actions",
-          "version": "0.44.0",
+          "version": "0.46.1",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:20.391Z"
+          "latestPublishedAt": "2026-12-17T19:46:54.694Z"
         },
         {
           "name": "@effected/runtimes",
-          "version": "0.23.0",
+          "version": "0.25.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:46.964Z"
-        },
-        {
-          "name": "@effected/cli-kit",
-          "version": "0.41.3",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:43.425Z"
+          "latestPublishedAt": "2026-12-15T21:24:23.166Z"
         },
         {
           "name": "@effected/jwt",
-          "version": "0.13.0",
+          "version": "0.13.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T01:22:31.140Z"
+          "latestPublishedAt": "2026-12-15T21:23:01.895Z"
+        },
+        {
+          "name": "@effected/cli-kit",
+          "version": "0.42.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-15T21:28:28.277Z"
         },
         {
           "name": "@effected/kit",
-          "version": "0.23.0",
+          "version": "0.24.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:10.863Z"
+          "latestPublishedAt": "2026-12-15T21:26:54.121Z"
         },
         {
           "name": "@effected/files",
@@ -4137,38 +4256,38 @@
         },
         {
           "name": "@effected/bun",
-          "version": "0.3.4",
+          "version": "0.3.6",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:38:34.303Z"
+          "latestPublishedAt": "2026-12-15T21:27:38.203Z"
         },
         {
           "name": "@effected/app",
-          "version": "0.46.1",
+          "version": "0.48.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:40:38.017Z"
+          "latestPublishedAt": "2026-12-15T21:25:52.847Z"
         },
         {
           "name": "@effected/commands",
-          "version": "0.27.0",
+          "version": "0.28.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-10T17:51:12.780Z"
+          "latestPublishedAt": "2026-12-15T21:22:07.615Z"
         },
         {
           "name": "@effected/git",
-          "version": "0.47.0",
+          "version": "0.49.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:37:43.637Z"
+          "latestPublishedAt": "2026-12-17T19:49:14.230Z"
         },
         {
           "name": "@effected/github",
-          "version": "0.38.0",
+          "version": "0.40.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T06:19:52.369Z"
+          "latestPublishedAt": "2026-12-15T21:25:49.359Z"
         },
         {
           "name": "@effected/jsonc",
@@ -4179,45 +4298,45 @@
         },
         {
           "name": "@effected/lockfiles",
-          "version": "0.34.0",
+          "version": "0.35.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:36.770Z"
+          "latestPublishedAt": "2026-12-15T21:25:09.032Z"
         },
         {
           "name": "@effected/markdown",
-          "version": "0.39.1",
+          "version": "0.41.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:46.811Z"
+          "latestPublishedAt": "2026-12-15T21:25:27.736Z"
         },
         {
           "name": "@effected/memfs",
-          "version": "0.33.0",
+          "version": "0.35.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-08T19:09:10.279Z"
+          "latestPublishedAt": "2026-12-15T21:23:16.864Z"
         },
         {
           "name": "@effected/npm",
-          "version": "0.40.0",
+          "version": "0.40.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:36.068Z"
+          "latestPublishedAt": "2026-12-15T21:22:52.099Z"
         },
         {
           "name": "@effected/package-json",
-          "version": "0.35.6",
+          "version": "0.35.8",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:40:28.126Z"
+          "latestPublishedAt": "2026-12-15T21:24:27.407Z"
         },
         {
           "name": "@effected/sbom",
-          "version": "0.23.3",
+          "version": "0.24.1",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:57.025Z"
+          "latestPublishedAt": "2026-12-15T21:25:51.218Z"
         },
         {
           "name": "@effected/schemastore",
@@ -4263,24 +4382,24 @@
         },
         {
           "name": "@effected/tsconfig-json",
-          "version": "0.30.1",
+          "version": "0.31.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:40:47.416Z"
+          "latestPublishedAt": "2026-12-15T21:25:40.020Z"
         },
         {
           "name": "@effected/walker",
-          "version": "0.37.1",
+          "version": "0.38.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:06.457Z"
+          "latestPublishedAt": "2026-12-15T21:24:45.936Z"
         },
         {
           "name": "@effected/xdg",
-          "version": "0.34.1",
+          "version": "0.35.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:40:08.353Z"
+          "latestPublishedAt": "2026-12-15T21:26:01.663Z"
         },
         {
           "name": "@effected/yaml",
@@ -4326,10 +4445,10 @@
         },
         {
           "name": "@effected/lsp",
-          "version": "0.14.0",
+          "version": "0.15.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:42:12.926Z"
+          "latestPublishedAt": "2026-12-15T21:27:05.462Z"
         },
         {
           "name": "@effected/env",
@@ -4340,80 +4459,87 @@
         },
         {
           "name": "@effected/images",
-          "version": "0.12.1",
+          "version": "0.13.1",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:37:33.940Z"
+          "latestPublishedAt": "2026-12-15T21:25:23.652Z"
         },
         {
           "name": "@effected/oidc",
-          "version": "0.7.0",
+          "version": "0.7.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T01:24:37.523Z"
-        },
-        {
-          "name": "@effected/plugin",
-          "version": "0.11.0",
-          "effectRange": "~4.2.0",
-          "effectDepKind": "peer_optional",
-          "latestPublishedAt": "2026-12-12T23:46:31.340Z"
+          "latestPublishedAt": "2026-12-15T21:24:37.068Z"
         },
         {
           "name": "@effected/crypto",
-          "version": "0.9.0",
+          "version": "0.11.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T01:20:04.237Z"
+          "latestPublishedAt": "2026-12-15T21:23:49.620Z"
         },
         {
           "name": "@effected/webhooks",
-          "version": "0.8.0",
+          "version": "0.8.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T01:29:25.902Z"
+          "latestPublishedAt": "2026-12-15T21:29:29.182Z"
+        },
+        {
+          "name": "@effected/plugin",
+          "version": "0.13.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-17T19:51:52.849Z"
         },
         {
           "name": "@effected/bundler",
-          "version": "0.13.0",
+          "version": "0.14.0",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:42:23.985Z"
+          "latestPublishedAt": "2026-12-17T19:48:27.361Z"
         },
         {
           "name": "@effected/changesets",
-          "version": "0.19.0",
+          "version": "0.21.1",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:11.433Z"
+          "latestPublishedAt": "2026-12-17T19:47:45.887Z"
         },
         {
           "name": "@effected/mcp-kit",
-          "version": "0.24.0",
+          "version": "0.25.1",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:54.356Z"
+          "latestPublishedAt": "2026-12-17T19:47:16.384Z"
         },
         {
           "name": "@effected/markdown-lint",
-          "version": "0.5.3",
+          "version": "0.5.5",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:41:08.979Z"
+          "latestPublishedAt": "2026-12-15T21:26:41.079Z"
         },
         {
           "name": "@effected/pnpm",
-          "version": "0.7.0",
+          "version": "0.7.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-12T23:39:15.830Z"
+          "latestPublishedAt": "2026-12-15T21:24:37.661Z"
         },
         {
           "name": "@effected/s3",
-          "version": "0.4.0",
+          "version": "0.4.2",
           "effectRange": "~4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T01:24:19.679Z"
+          "latestPublishedAt": "2026-12-15T21:24:34.699Z"
+        },
+        {
+          "name": "@effected/http",
+          "version": "0.1.0",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T22:06:49.378Z"
         }
       ]
     },
@@ -4432,6 +4558,175 @@
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-04T04:57:10.356Z"
+        }
+      ]
+    },
+    {
+      "repo": "alchemy-run/distilled",
+      "url": "https://github.com/alchemy-run/distilled",
+      "docsUrl": "https://distilled.cloud",
+      "topic": "sdk-api-client",
+      "topicLabel": "SDKs & API Clients",
+      "summary": "Effect-native TypeScript SDKs for cloud provider APIs, generated from each provider's published API specifications.",
+      "details": "Each SDK is generated from the provider's OpenAPI, Smithy, Google Discovery, GraphQL or protobuf spec, with typed inputs, outputs and errors handled via Effect.catchTag. Each provider is a separate package (e.g. @distilled.cloud/aws, /gcp, /azure, /cloudflare) with built-in retries, paginated operations exposed as Streams, and per-service import paths; requires effect ~4.2.0. Packages are in 1.0.0-rc.* release candidates, so public types may still change.",
+      "packages": [
+        {
+          "name": "@distilled.cloud/core",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:35:00.869Z"
+        },
+        {
+          "name": "@distilled.cloud/cloudflare",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:43:39.186Z"
+        },
+        {
+          "name": "@distilled.cloud/aws",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:56:30.857Z"
+        },
+        {
+          "name": "@distilled.cloud/aws4signer",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:32:53.720Z"
+        },
+        {
+          "name": "@distilled.cloud/neon",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:40:00.268Z"
+        },
+        {
+          "name": "@distilled.cloud/github",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:40:33.003Z"
+        },
+        {
+          "name": "@distilled.cloud/kubernetes",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:41:41.916Z"
+        },
+        {
+          "name": "@distilled.cloud/fly-io",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:36:10.683Z"
+        },
+        {
+          "name": "@distilled.cloud/gcp",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:59:42.040Z"
+        },
+        {
+          "name": "@distilled.cloud/posthog",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:48:49.771Z"
+        },
+        {
+          "name": "@distilled.cloud/axiom",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:33:59.114Z"
+        },
+        {
+          "name": "@distilled.cloud/azure",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:39:41.896Z"
+        },
+        {
+          "name": "@distilled.cloud/planetscale",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:47:28.661Z"
+        },
+        {
+          "name": "@distilled.cloud/stripe",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:43:40.249Z"
+        },
+        {
+          "name": "@distilled.cloud/supabase",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:42:43.032Z"
+        },
+        {
+          "name": "@distilled.cloud/turso",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:43:02.654Z"
+        },
+        {
+          "name": "@distilled.cloud/workos",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:45:33.990Z"
+        },
+        {
+          "name": "@distilled.cloud/s3",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:42:44.753Z"
+        },
+        {
+          "name": "@distilled.cloud/tinybird",
+          "version": "1.0.0-rc.24",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-14T23:44:20.993Z"
+        },
+        {
+          "name": "itty-aws",
+          "version": "0.8.20",
+          "effectRange": "^3",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2025-12-29T15:17:10.839Z"
+        }
+      ]
+    },
+    {
+      "repo": "camunda/orchestration-cluster-api-js",
+      "url": "https://github.com/camunda/orchestration-cluster-api-js",
+      "docsUrl": "https://camunda.github.io/orchestration-cluster-api-js",
+      "topic": "sdk-api-client",
+      "topicLabel": "SDKs & API Clients",
+      "summary": "Type-safe, promise-based TypeScript client for the Camunda 8 Orchestration Cluster REST API.",
+      "details": "Provides branded key types, discriminated-union models, and cancelable promises for the Camunda 8 Orchestration Cluster REST API. It supports OAuth2 client-credentials and Basic auth with token caching, optional mTLS on Node, optional Zod request/response validation, and automatic retries; it requires Node 22+ or a modern browser with global fetch. The major version tracks the Camunda server minor (SDK 9.x targets 8.9), and it declares a peer dependency on effect >=4.0.0-rc.110 <5.0.0.",
+      "packages": [
+        {
+          "name": "@camunda8/orchestration-cluster-api",
+          "version": "10.4.8",
+          "effectRange": ">=4.0.0-rc.110 <5.0.0",
+          "effectDepKind": "peer_optional",
+          "latestPublishedAt": "2026-12-14T00:59:20.017Z"
         }
       ]
     },
@@ -4464,31 +4759,31 @@
       "packages": [
         {
           "name": "@effect-firebase/admin",
-          "version": "1.0.1",
+          "version": "1.1.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-08T13:55:32.396Z"
-        },
-        {
-          "name": "@effect-firebase/mock",
-          "version": "1.0.1",
-          "effectRange": "^4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-08T13:55:29.745Z"
+          "latestPublishedAt": "2026-12-16T16:15:12.795Z"
         },
         {
           "name": "effect-firebase",
-          "version": "1.0.1",
+          "version": "1.1.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-08T13:55:43.794Z"
+          "latestPublishedAt": "2026-12-16T16:14:44.794Z"
+        },
+        {
+          "name": "@effect-firebase/mock",
+          "version": "1.1.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-16T16:16:42.365Z"
         },
         {
           "name": "@effect-firebase/client",
-          "version": "1.0.1",
+          "version": "1.1.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-08T13:56:11.723Z"
+          "latestPublishedAt": "2026-12-16T16:16:12.590Z"
         }
       ]
     },
@@ -4529,6 +4824,24 @@
       ]
     },
     {
+      "repo": "kondaurovDev/aws-sdk",
+      "url": "https://github.com/kondaurovDev/aws-sdk",
+      "docsUrl": null,
+      "topic": "sdk-api-client",
+      "topicLabel": "SDKs & API Clients",
+      "summary": "Generates typed Effect wrappers for AWS SDK v3 clients, with each command's documented exceptions as typed errors.",
+      "details": "A CLI (gen-aws-sdk) reads the @aws-sdk/client-* packages you install and generates Effect wrappers into your repository, exposing each command as an Effect whose failures are tagged errors for its documented exceptions. It wraps the official AWS SDK v3 clients, so credentials, signing and retries are unchanged, and the generated code imports only effect and the SDK; it also offers DynamoDB document helpers, layers per client, pagination, waiters and presigned URLs. Version 2 requires Effect 4, so use @effect-ak/aws-sdk@1 with Effect 3.",
+      "packages": [
+        {
+          "name": "@effect-ak/aws-sdk",
+          "version": "2.0.1",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-30T20:32:54.432Z"
+        }
+      ]
+    },
+    {
       "repo": "NeonTechSpace/Fluxerly.js",
       "url": "https://github.com/NeonTechSpace/Fluxerly.js",
       "docsUrl": "https://fluxerly.neontechspace.com/",
@@ -4539,10 +4852,10 @@
       "packages": [
         {
           "name": "@neontechspace/fluxerly",
-          "version": "1010.0.0",
+          "version": "1011.0.0",
           "effectRange": "^4.1.2",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T05:24:28.030Z"
+          "latestPublishedAt": "2026-12-15T04:41:58.228Z"
         }
       ]
     },
@@ -4557,10 +4870,10 @@
       "packages": [
         {
           "name": "mdfromx",
-          "version": "0.1.2",
+          "version": "0.1.4",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer_optional",
-          "latestPublishedAt": "2026-11-04T21:21:11.467Z"
+          "latestPublishedAt": "2026-12-17T15:09:40.446Z"
         }
       ]
     },
@@ -4593,10 +4906,10 @@
       "packages": [
         {
           "name": "@soulfiremc/beat-game",
-          "version": "2.10.10",
+          "version": "2.11.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-01T09:20:52.935Z"
+          "latestPublishedAt": "2026-12-16T19:46:43.028Z"
         }
       ]
     },
@@ -4611,10 +4924,10 @@
       "packages": [
         {
           "name": "@thomasfosterau/effect-wikimedia",
-          "version": "0.11.0",
+          "version": "0.13.0",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-05T23:06:24.331Z"
+          "latestPublishedAt": "2026-12-17T07:27:04.281Z"
         }
       ]
     },
@@ -4725,53 +5038,11 @@
           "latestPublishedAt": "2026-11-19T15:31:09.406Z"
         },
         {
-          "name": "foldkit-durable",
-          "version": "0.15.0",
+          "name": "foldkit-mixins-form",
+          "version": "0.18.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-18T22:16:26.471Z"
-        },
-        {
-          "name": "foldkit-entity",
-          "version": "0.20.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:04.643Z"
-        },
-        {
-          "name": "foldkit-agent",
-          "version": "0.15.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:35.611Z"
-        },
-        {
-          "name": "foldkit-mixins-surface",
-          "version": "0.14.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:15.536Z"
-        },
-        {
-          "name": "foldkit-remote-drizzle",
-          "version": "0.23.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:08.345Z"
-        },
-        {
-          "name": "foldkit-mixins",
-          "version": "0.28.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:23.894Z"
-        },
-        {
-          "name": "foldkit-remote-server",
-          "version": "0.26.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:31:43.210Z"
+          "latestPublishedAt": "2026-11-19T15:32:36.750Z"
         },
         {
           "name": "foldkit-cms-drizzle",
@@ -4781,20 +5052,6 @@
           "latestPublishedAt": "2026-11-19T15:35:07.523Z"
         },
         {
-          "name": "foldkit-mixins-form",
-          "version": "0.18.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:36.750Z"
-        },
-        {
-          "name": "foldkit-mirror",
-          "version": "0.13.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:19.254Z"
-        },
-        {
           "name": "foldkit-cms",
           "version": "0.16.0",
           "effectRange": "^4.1.0",
@@ -4802,32 +5059,18 @@
           "latestPublishedAt": "2026-11-19T15:34:01.502Z"
         },
         {
-          "name": "foldkit-surface",
-          "version": "0.17.0",
+          "name": "foldkit-remote-drizzle",
+          "version": "0.23.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:11.639Z"
+          "latestPublishedAt": "2026-11-19T15:32:08.345Z"
         },
         {
-          "name": "foldkit-crud",
-          "version": "0.19.0",
+          "name": "foldkit-remote-server",
+          "version": "0.26.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:07.347Z"
-        },
-        {
-          "name": "foldkit-sync",
-          "version": "0.20.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:31:23.144Z"
-        },
-        {
-          "name": "foldkit-remote",
-          "version": "0.29.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:31:50.605Z"
+          "latestPublishedAt": "2026-11-19T15:31:43.210Z"
         },
         {
           "name": "foldkit-mixins-crud",
@@ -4837,25 +5080,74 @@
           "latestPublishedAt": "2026-11-19T15:35:56.252Z"
         },
         {
-          "name": "foldkit-bundle",
+          "name": "foldkit-mixins-surface",
           "version": "0.14.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-18T22:16:09.098Z"
+          "latestPublishedAt": "2026-11-19T15:32:15.536Z"
         },
         {
-          "name": "foldkit-agent-webmcp",
-          "version": "0.14.0",
+          "name": "foldkit-agent",
+          "version": "0.15.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:39.514Z"
+          "latestPublishedAt": "2026-11-19T15:30:35.611Z"
         },
         {
-          "name": "foldkit-form",
-          "version": "0.16.0",
+          "name": "foldkit-durable",
+          "version": "0.15.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:59.243Z"
+          "latestPublishedAt": "2026-11-18T22:16:26.471Z"
+        },
+        {
+          "name": "foldkit-mixins",
+          "version": "0.28.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:30:23.894Z"
+        },
+        {
+          "name": "foldkit-remote",
+          "version": "0.29.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:31:50.605Z"
+        },
+        {
+          "name": "foldkit-sync",
+          "version": "0.20.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:31:23.144Z"
+        },
+        {
+          "name": "foldkit-entity",
+          "version": "0.20.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:30:04.643Z"
+        },
+        {
+          "name": "foldkit-surface",
+          "version": "0.17.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:30:11.639Z"
+        },
+        {
+          "name": "foldkit-mirror",
+          "version": "0.13.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:30:19.254Z"
+        },
+        {
+          "name": "foldkit-crud",
+          "version": "0.19.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:32:07.347Z"
         },
         {
           "name": "foldkit-mixins-ui",
@@ -4865,6 +5157,13 @@
           "latestPublishedAt": "2026-11-19T15:32:36.960Z"
         },
         {
+          "name": "foldkit-form",
+          "version": "0.16.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:32:59.243Z"
+        },
+        {
           "name": "foldkit-richtext-dom",
           "version": "0.14.0",
           "effectRange": "^4.1.0",
@@ -4872,11 +5171,11 @@
           "latestPublishedAt": "2026-11-19T15:34:19.264Z"
         },
         {
-          "name": "foldkit-agent-mcp",
+          "name": "foldkit-agent-webmcp",
           "version": "0.14.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:33:26.242Z"
+          "latestPublishedAt": "2026-11-19T15:30:39.514Z"
         },
         {
           "name": "foldkit-bundle-surface",
@@ -4886,11 +5185,18 @@
           "latestPublishedAt": "2026-11-19T15:30:41.651Z"
         },
         {
-          "name": "foldkit-react",
-          "version": "0.8.0",
+          "name": "foldkit-bundle",
+          "version": "0.14.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T14:10:13.611Z"
+          "latestPublishedAt": "2026-11-18T22:16:09.098Z"
+        },
+        {
+          "name": "foldkit-agent-mcp",
+          "version": "0.14.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:33:26.242Z"
         },
         {
           "name": "foldkit-agent-a2a",
@@ -4907,6 +5213,20 @@
           "latestPublishedAt": "2026-11-19T15:31:45.064Z"
         },
         {
+          "name": "foldkit-react",
+          "version": "0.8.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-12T14:10:13.611Z"
+        },
+        {
+          "name": "foldkit-agent-native",
+          "version": "0.13.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:30:56.793Z"
+        },
+        {
           "name": "foldkit-composition",
           "version": "0.11.0",
           "effectRange": "^4.1.0",
@@ -4921,13 +5241,6 @@
           "latestPublishedAt": "2026-11-19T15:36:50.117Z"
         },
         {
-          "name": "foldkit-richtext-markdown",
-          "version": "0.11.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:20.971Z"
-        },
-        {
           "name": "foldkit-plus",
           "version": "0.25.0",
           "effectRange": "^4.1.0",
@@ -4935,18 +5248,11 @@
           "latestPublishedAt": "2026-11-19T15:36:12.499Z"
         },
         {
-          "name": "foldkit-richtext-code",
-          "version": "0.10.0",
+          "name": "foldkit-richtext-markdown",
+          "version": "0.11.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:35:14.024Z"
-        },
-        {
-          "name": "foldkit-agent-native",
-          "version": "0.13.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:30:56.793Z"
+          "latestPublishedAt": "2026-11-19T15:32:20.971Z"
         },
         {
           "name": "foldkit-site",
@@ -4956,6 +5262,13 @@
           "latestPublishedAt": "2026-11-19T15:31:32.209Z"
         },
         {
+          "name": "foldkit-richtext-code",
+          "version": "0.10.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:35:14.024Z"
+        },
+        {
           "name": "foldkit-media",
           "version": "0.11.0",
           "effectRange": "^4.1.0",
@@ -4963,18 +5276,18 @@
           "latestPublishedAt": "2026-11-19T15:30:21.293Z"
         },
         {
-          "name": "foldkit-form-recipes",
-          "version": "0.9.0",
-          "effectRange": "^4.1.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-19T15:32:20.328Z"
-        },
-        {
           "name": "foldkit-richtext-code-shiki",
           "version": "0.10.0",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-11-19T15:31:44.111Z"
+        },
+        {
+          "name": "foldkit-form-recipes",
+          "version": "0.9.0",
+          "effectRange": "^4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-19T15:32:20.328Z"
         },
         {
           "name": "foldkit-remote-domain",
@@ -5009,8 +5322,8 @@
       "docsUrl": "https://foldkit.dev",
       "topic": "state-and-ui",
       "topicLabel": "State & UI",
-      "summary": "Elm-inspired TypeScript frontend framework built natively on Effect.",
-      "details": "Provides explicit Model/Message/update/view architecture with Commands, Subscriptions, Mounts, ManagedResources, routing, server rendering, embedding, submodels, and UI components, via the npm package 'foldkit' targeting effect ~4.1.0. Caveat: maintainers no longer recommend starting new projects on the 0.x line; active development has moved to Effect UI (public preview), which is planned as its frontend foundation.",
+      "summary": "Elm Architecture-based TypeScript frontend framework built on Effect, with explicit Model, Messages, update, and view.",
+      "details": "Provides Commands, Subscriptions, Mounts, routing, server rendering, submodels, and a UI component package, with a Vite plugin and devtools (including an MCP server). Targets Effect ~4.1.0 across its published packages: foldkit, @foldkit/ui, @foldkit/devtools, @foldkit/vite-plugin, and @foldkit/devtools-mcp. Caveat: the README no longer recommends starting new projects on Foldkit 0.x, pointing instead to Effect UI (public preview).",
       "packages": [
         {
           "name": "foldkit",
@@ -5018,6 +5331,34 @@
           "effectRange": "~4.1.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-11-30T20:25:08.032Z"
+        },
+        {
+          "name": "@foldkit/ui",
+          "version": "0.171.1",
+          "effectRange": "~4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-30T20:26:35.238Z"
+        },
+        {
+          "name": "@foldkit/devtools",
+          "version": "0.171.1",
+          "effectRange": "~4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-30T20:21:48.912Z"
+        },
+        {
+          "name": "@foldkit/vite-plugin",
+          "version": "0.29.1",
+          "effectRange": "~4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-17T22:26:36.434Z"
+        },
+        {
+          "name": "@foldkit/devtools-mcp",
+          "version": "0.26.0",
+          "effectRange": "~4.1.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-29T19:12:30.332Z"
         }
       ]
     },
@@ -5100,10 +5441,10 @@
       "packages": [
         {
           "name": "ilha",
-          "version": "0.17.2",
+          "version": "0.17.3",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T10:21:41.365Z"
+          "latestPublishedAt": "2026-12-15T10:29:09.713Z"
         },
         {
           "name": "@ilha/ui-sdk",
@@ -5114,10 +5455,10 @@
         },
         {
           "name": "@ilha/model",
-          "version": "0.2.1",
+          "version": "0.2.2",
           "effectRange": "^4.1.4",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-26T22:32:36.390Z"
+          "latestPublishedAt": "2026-12-15T10:30:14.172Z"
         }
       ]
     },
@@ -5225,10 +5566,10 @@
       "packages": [
         {
           "name": "@octanejs/effect-atom",
-          "version": "0.0.21",
+          "version": "0.0.25",
           "effectRange": "^4.1.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-13T21:03:54.030Z"
+          "latestPublishedAt": "2026-12-17T23:35:19.452Z"
         }
       ]
     },
@@ -5249,20 +5590,6 @@
           "latestPublishedAt": "2026-10-13T10:55:29.571Z"
         },
         {
-          "name": "@kestack/effect-tracer",
-          "version": "0.0.17",
-          "effectRange": "^4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-01T17:35:48.729Z"
-        },
-        {
-          "name": "@kestack/kabuki",
-          "version": "0.0.5",
-          "effectRange": "^4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-01T17:35:48.642Z"
-        },
-        {
           "name": "@kestack/rpc-toolkit",
           "version": "0.0.6",
           "effectRange": "^4.0.0",
@@ -5275,6 +5602,20 @@
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-11-01T17:36:36.154Z"
+        },
+        {
+          "name": "@kestack/effect-tracer",
+          "version": "0.0.17",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-01T17:35:48.729Z"
+        },
+        {
+          "name": "@kestack/kabuki",
+          "version": "0.0.5",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-01T17:35:48.642Z"
         },
         {
           "name": "@kstackz/effect-webrtc",
@@ -5328,10 +5669,10 @@
       "packages": [
         {
           "name": "lit-ui-router-effect",
-          "version": "0.7.2",
+          "version": "0.8.0",
           "effectRange": "^3.22.0 || ^4.0.2",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-22T07:30:14.152Z"
+          "latestPublishedAt": "2026-12-15T04:50:13.418Z"
         },
         {
           "name": "ui-router-effect",
@@ -5411,62 +5752,21 @@
       ]
     },
     {
-      "repo": "thomasfosterau/legation",
-      "url": "https://github.com/thomasfosterau/legation",
-      "docsUrl": "https://thomasfosterau.github.io/legation/",
+      "repo": "TylorS/typed",
+      "url": "https://github.com/TylorS/typed",
+      "docsUrl": "https://tylors.github.io/typed/",
       "topic": "state-and-ui",
       "topicLabel": "State & UI",
-      "summary": "Experimental Effect sync engine: server-authoritative mutation rebase, live collection queries, and offline-first clients.",
-      "details": "Exposes Client.make with mutate, query and subscribe over typed collections, plus a SQL backend (./sql), IndexedDB and Service Worker hosting in browsers, Svelte 5 hooks, and Cloudflare Durable Object deployment with D1. It is a multi-package monorepo: the JSON:API loaders ship separately in legation-jsonapi, and effect ^4.2.0 is a peer. Pre-1.0 and experimental, with API changes possible between minor versions; ESM only.",
+      "summary": "Effect-native reactive UI toolkit with typed state streams, HTML templates, SSR/hydration, and renderer integrations; in beta.",
+      "details": "This monorepo provides Effect-based packages for reactive state (@typed/fx), typed HTML templates with server rendering and hydration (@typed/template), accessible UI components (@typed/ui), routing (@typed/router), and request state (@typed/async-data). Integration packages cover React, Svelte, Vue, Astro, and Web Components, and the published @typed/navigation package adds navigation state and browser history support. The repository and all packages are in beta, so APIs may change.",
       "packages": [
         {
-          "name": "@thomasfosterau/legation-jsonapi",
-          "version": "0.9.0",
-          "effectRange": "^4.2.0",
+          "name": "@typed/navigation",
+          "version": "1.0.0-beta.14",
+          "distTag": "beta",
+          "effectRange": "*",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:26:17.190Z"
-        },
-        {
-          "name": "@thomasfosterau/legation-alchemy-cloudflare",
-          "version": "0.7.0",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:24:15.241Z"
-        },
-        {
-          "name": "@thomasfosterau/legation",
-          "version": "0.9.0",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:25:32.646Z"
-        },
-        {
-          "name": "@thomasfosterau/legation-devtools-node",
-          "version": "0.1.1",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:24:33.172Z"
-        },
-        {
-          "name": "@thomasfosterau/legation-svelte",
-          "version": "0.4.1",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:25:19.937Z"
-        },
-        {
-          "name": "@thomasfosterau/legation-browser",
-          "version": "0.5.1",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:24:39.250Z"
-        },
-        {
-          "name": "@thomasfosterau/legation-devtools",
-          "version": "0.3.1",
-          "effectRange": "^4.2.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-06T20:24:21.706Z"
+          "latestPublishedAt": "2026-10-03T02:45:24.838Z"
         }
       ]
     },
@@ -5524,6 +5824,24 @@
           "effectRange": ">=4.2.0 <4.3.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-12-14T11:40:27.551Z"
+        }
+      ]
+    },
+    {
+      "repo": "utopyin/effect-gpui",
+      "url": "https://github.com/utopyin/effect-gpui",
+      "docsUrl": "https://effect-gpui.utopy.sh",
+      "topic": "state-and-ui",
+      "topicLabel": "State & UI",
+      "summary": "Native GPUI desktop renderer for Effect UI components and Effect Atom state, with app logic running in QuickJS.",
+      "details": "Renders Effect UI components as native GPUI views; app logic runs in QuickJS inside a Rust host binary, with state shared via UiAtom.share and serializable Effect Atoms. Provides Gpui.component, native controls, effect-gpui/desktop window and shortcut APIs, and an Effect CLI for dev, build, bundle and check. Prebuilt hosts cover macOS, Windows and glibc Linux (x64, arm64); Effect UI is experimental and the effect peer is pinned to the 4.2 series.",
+      "packages": [
+        {
+          "name": "effect-gpui",
+          "version": "0.5.1",
+          "effectRange": "~4.2.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-15T11:37:14.334Z"
         }
       ]
     },
@@ -5618,66 +5936,6 @@
       ]
     },
     {
-      "repo": "leonitousconforti/efffrida",
-      "url": "https://github.com/leonitousconforti/efffrida",
-      "docsUrl": null,
-      "topic": "testing",
-      "topicLabel": "Testing & Browser Automation",
-      "summary": "Effect compatibility layers (Vitest pool, SQL, RPC) for Frida instrumentation.",
-      "details": "This is a monorepo of separately published packages: @efffrida/frida-tools acquires devices, spawns and attaches to processes, and compiles and loads agents, while @efffrida/rpc provides effect/rpc between Node and Frida agents and @efffrida/sql wraps Frida's SqliteDatabase. @efffrida/vitest-pool runs tests inside a Frida agent, @efffrida/platform and @efffrida/polyfills target the GumJS agent runtime, @efffrida/il2cpp-bridge wraps frida-il2cpp-bridge, and @efffrida/gplayapi is a Google Play download client. All packages pin effect 4.1.4, and n",
-      "packages": [
-        {
-          "name": "@efffrida/vitest-pool",
-          "version": "0.0.60",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:00:27.311Z"
-        },
-        {
-          "name": "@efffrida/rpc",
-          "version": "0.0.73",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:00:26.009Z"
-        },
-        {
-          "name": "@efffrida/sql",
-          "version": "0.0.53",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:00:15.792Z"
-        },
-        {
-          "name": "@efffrida/frida-tools",
-          "version": "0.0.69",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:02:09.919Z"
-        },
-        {
-          "name": "@efffrida/il2cpp-bridge",
-          "version": "0.0.62",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:01:07.968Z"
-        },
-        {
-          "name": "@efffrida/platform",
-          "version": "0.0.54",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:01:41.359Z"
-        },
-        {
-          "name": "@efffrida/gplayapi",
-          "version": "0.0.43",
-          "effectRange": "4.1.4",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-11-12T16:00:16.431Z"
-        }
-      ]
-    },
-    {
       "repo": "middle-ages/effect-ts-laws",
       "url": "https://github.com/middle-ages/effect-ts-laws",
       "docsUrl": "https://middle-ages.github.io/effect-ts-laws-docs/catalog-of-laws.html",
@@ -5714,6 +5972,248 @@
       ]
     },
     {
+      "repo": "systemfsoftware/systemfsoftware",
+      "url": "https://github.com/systemfsoftware/systemfsoftware",
+      "docsUrl": null,
+      "topic": "testing",
+      "topicLabel": "Testing & Browser Automation",
+      "summary": "Effect architecture and verification toolchain: Gherkin BDD, cell-based design, Oxlint rules, and Vitest boundary tests.",
+      "details": "This monorepo publishes 12 scoped packages under @systemfsoftware with effect ^4 as a peer dependency. The flagship @systemfsoftware/effect-gherkin-spec provides Given/When/Then steps that compose as Effects, Scenario Outline expansion, and typed step errors, with a companion @systemfsoftware/vitest package and Oxlint plugins for cell architecture and Effect Schema rules. The README states that @systemfsoftware/effect-cell-types is not on public npm and must be installed from the nix.systemfsoftware.com registry.",
+      "packages": [
+        {
+          "name": "@systemfsoftware/effect-gherkin-spec",
+          "version": "8.4.6",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:29:50.310Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-cell-types",
+          "version": "12.2.7",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:29:39.056Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-sim-kernel",
+          "version": "2.1.4",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:34:02.183Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-schema",
+          "version": "6.2.1",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:08.430Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-vite",
+          "version": "3.1.13",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:56.869Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-dmmf-workflow",
+          "version": "8.1.4",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:29:59.593Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-law",
+          "version": "6.2.3",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:47.577Z"
+        },
+        {
+          "name": "@systemfsoftware/conformance-spec",
+          "version": "1.1.11",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:31:00.242Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-platform",
+          "version": "3.0.3",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:03.647Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-spec-runtime",
+          "version": "1.4.6",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:29:45.116Z"
+        },
+        {
+          "name": "@systemfsoftware/vitest",
+          "version": "4.4.3",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:37.858Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-cell-architecture",
+          "version": "7.1.5",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:15.104Z"
+        },
+        {
+          "name": "@systemfsoftware/trace-spec",
+          "version": "1.3.10",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:31:34.147Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-recursion-budget",
+          "version": "2.0.11",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:51.055Z"
+        },
+        {
+          "name": "@systemfsoftware/trace-taxonomy",
+          "version": "1.0.11",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:31:38.291Z"
+        },
+        {
+          "name": "@systemfsoftware/alchemy-stack-layer",
+          "version": "0.1.6",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:29:34.346Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-config-cell-architecture",
+          "version": "7.0.3",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:17.828Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-config-dmmf",
+          "version": "6.0.3",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T02:30:42.632Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-config-recommended",
+          "version": "10.0.2",
+          "effectRange": "^4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-07T07:39:03.581Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-discovery",
+          "version": "2.1.5",
+          "effectRange": null,
+          "effectDepKind": "none",
+          "latestPublishedAt": "2026-12-07T02:30:42.240Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-dmmf",
+          "version": "6.0.3",
+          "effectRange": null,
+          "effectDepKind": "none",
+          "latestPublishedAt": "2026-09-21T00:29:11.413Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-executor",
+          "version": "1.1.2",
+          "effectRange": "^3.22.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-08-05T10:41:52.215Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-cell-imports",
+          "version": "1.0.2",
+          "effectRange": "^3.22.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-08-09T15:31:34.276Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-kernel",
+          "version": "1.0.2",
+          "effectRange": "^3.22.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-08-13T02:23:49.832Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin",
+          "version": "4.0.4",
+          "effectRange": "4.0.0-rc.116",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-21T00:28:43.533Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-workflow",
+          "version": "5.1.3",
+          "effectRange": "4.0.0-rc.116",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-21T00:29:58.660Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-property-testing",
+          "version": "2.0.2",
+          "effectRange": "4.0.0-rc.116",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-21T00:28:34.449Z"
+        },
+        {
+          "name": "@systemfsoftware/all",
+          "version": "2.1.2",
+          "effectRange": "4.0.0-rc.116",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-21T00:28:58.013Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-effect-entrypoint",
+          "version": "1.1.2",
+          "effectRange": "4.0.0-rc.116",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-21T00:28:48.310Z"
+        },
+        {
+          "name": "@systemfsoftware/oxlint-plugin-cell-vocabulary",
+          "version": "2.0.4",
+          "effectRange": "4.0.0-rc.112",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-13T05:17:54.053Z"
+        },
+        {
+          "name": "@systemfsoftware/stryker-plugins",
+          "version": "3.1.0",
+          "effectRange": "4.0.0-rc.112",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-13T06:49:27.744Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-bounded-union",
+          "version": "0.1.3",
+          "effectRange": "^4.0.0-rc.112",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-09-06T22:32:44.065Z"
+        },
+        {
+          "name": "@systemfsoftware/effect-schema-refutation-vite",
+          "version": "0.2.0",
+          "effectRange": "^4.0.0-rc.112",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-08-27T20:59:46.208Z"
+        }
+      ]
+    },
+    {
       "repo": "tatemz/effect-bdd",
       "url": "https://github.com/tatemz/effect-bdd",
       "docsUrl": null,
@@ -5724,10 +6224,10 @@
       "packages": [
         {
           "name": "effect-bdd",
-          "version": "0.12.1",
+          "version": "0.12.2",
           "effectRange": "^4.2.1",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-07T22:45:05.531Z"
+          "latestPublishedAt": "2026-12-18T05:45:26.383Z"
         }
       ]
     },
@@ -5839,9 +6339,74 @@
       ]
     },
     {
+      "repo": "dxos/dxos",
+      "url": "https://github.com/dxos/dxos",
+      "docsUrl": "https://dxos.org",
+      "topic": "other",
+      "topicLabel": "Other",
+      "summary": "Monorepo of a decentralized application platform SDK, toolchain and Composer IDE, plus Effect utility packages.",
+      "details": "The repo publishes Effect 4.0.4 packages (@dxos/effect, @dxos/effect-zod, @dxos/effect-atom-solid) alongside Effect 3.x Composer plugins (@dxos/plugin-outliner, @dxos/plugin-meeting). Most of the code is a large monorepo for the platform, SDK, and Composer app, so consumers should install only the specific @dxos/* packages they need. The license is FSL-1.1-Apache-2.0.",
+      "packages": [
+        {
+          "name": "@dxos/effect",
+          "version": "0.17.0",
+          "effectRange": "4.0.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-20T01:46:56.179Z"
+        },
+        {
+          "name": "@dxos/effect-atom-solid",
+          "version": "0.17.0",
+          "effectRange": "4.0.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-20T01:47:52.364Z"
+        },
+        {
+          "name": "@dxos/effect-zod",
+          "version": "0.17.0",
+          "effectRange": "4.0.4",
+          "effectDepKind": "dependency",
+          "latestPublishedAt": "2026-11-20T01:46:06.549Z"
+        },
+        {
+          "name": "@dxos/plugin-outliner",
+          "version": "0.10.0",
+          "effectRange": "3.21.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-07-02T22:06:48.791Z"
+        },
+        {
+          "name": "@dxos/plugin-meeting",
+          "version": "0.9.0",
+          "effectRange": "3.21.3",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-06-15T20:27:54.733Z"
+        }
+      ]
+    },
+    {
+      "repo": "everything-project/everything-dev",
+      "url": "https://github.com/everything-project/everything-dev",
+      "docsUrl": "https://everything.dev",
+      "topic": "other",
+      "topicLabel": "Other",
+      "summary": "Module Federation runtime for composing independently deployed plugins with oRPC APIs and NEAR-attested config publishing.",
+      "details": "Hosts a Module Federation runtime that loads a published config and composes plugins live, each with oRPC contracts and Effect services. Includes Better Auth with NEAR SIWN sign-in and passkeys, plus the `bos` CLI for init, dev, check, and deploy; local databases use PGlite, so no Docker is required. The npm package everything-dev is on the @rc dist-tag with effect 4.1.4; the Railway deploy needs BOS_ACCOUNT, BOS_GATEWAY, and BETTER_AUTH_SECRET.",
+      "packages": [
+        {
+          "name": "everything-dev",
+          "version": "2.0.0-rc.51",
+          "distTag": "rc",
+          "effectRange": "4.1.4",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-18T04:52:08.192Z"
+        }
+      ]
+    },
+    {
       "repo": "fedeya/corte",
       "url": "https://github.com/fedeya/corte",
-      "docsUrl": "https://corte.fedeya.sh",
+      "docsUrl": "https://corte.film",
       "topic": "other",
       "topicLabel": "Other",
       "summary": "Programmable video, 3D, audio, and motion-graphics studio in TypeScript built with Effect.",
@@ -5849,10 +6414,10 @@
       "packages": [
         {
           "name": "corte-video",
-          "version": "0.1.2",
-          "effectRange": "^4.2.0",
+          "version": "0.2.0",
+          "effectRange": "4.2.0",
           "effectDepKind": "peer",
-          "latestPublishedAt": "2026-12-08T03:25:01.937Z"
+          "latestPublishedAt": "2026-12-15T01:38:54.380Z"
         }
       ]
     },
@@ -5875,13 +6440,91 @@
       ]
     },
     {
+      "repo": "jer-k/effect-prophet",
+      "url": "https://github.com/jer-k/effect-prophet",
+      "docsUrl": "https://jer-k.github.io/effect-prophet/",
+      "topic": "other",
+      "topicLabel": "Other",
+      "summary": "Time-series forecasting for Effect with trend, seasonality and holiday components, ported from Meta's Prophet.",
+      "details": "Provides fit, makeFutureTimestamps and predict APIs with linear, flat and logistic trends, changepoints, seasonality, holidays, MCMC uncertainty and cross-validation. Requires effect ^4.0.0 as a peer dependency and Node.js 22.19+, or a bundler such as Vite or webpack for browsers; the Stan-derived fitting engine is bundled as Rust compiled to WASM. Covers Python Prophet 1.4.0 features except plotting, and emits Effect spans exportable via OpenTelemetry.",
+      "packages": [
+        {
+          "name": "effect-prophet",
+          "version": "1.0.0",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-11-07T23:23:40.641Z"
+        }
+      ]
+    },
+    {
+      "repo": "leonitousconforti/efffrida",
+      "url": "https://github.com/leonitousconforti/efffrida",
+      "docsUrl": null,
+      "topic": "other",
+      "topicLabel": "Other",
+      "summary": "Effect bindings for Frida's JavaScript API: device and process control, Node-to-agent RPC, and in-agent runtime modules.",
+      "details": "@efffrida/frida-tools manages devices, processes, and agent loading; @efffrida/rpc provides effect/rpc between Node and Frida agents; @efffrida/platform adds streams, sockets, and memory monitoring inside agents. Also includes @efffrida/polyfills for GumJS, @efffrida/sql for SqliteDatabase, @efffrida/vitest-pool for in-agent tests, @efffrida/il2cpp-bridge, and @efffrida/gplayapi. Packages target effect 4.2.1 and are scoped within a multi-package monorepo, so install individual packages.",
+      "packages": [
+        {
+          "name": "@efffrida/rpc",
+          "version": "0.0.74",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:20:12.412Z"
+        },
+        {
+          "name": "@efffrida/frida-tools",
+          "version": "0.0.70",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:20:07.321Z"
+        },
+        {
+          "name": "@efffrida/vitest-pool",
+          "version": "0.0.61",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:21:33.354Z"
+        },
+        {
+          "name": "@efffrida/sql",
+          "version": "0.0.54",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:21:58.246Z"
+        },
+        {
+          "name": "@efffrida/il2cpp-bridge",
+          "version": "0.0.63",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:20:28.815Z"
+        },
+        {
+          "name": "@efffrida/platform",
+          "version": "0.0.55",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:23:00.217Z"
+        },
+        {
+          "name": "@efffrida/gplayapi",
+          "version": "0.0.44",
+          "effectRange": "4.2.1",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-12-17T19:20:27.946Z"
+        }
+      ]
+    },
+    {
       "repo": "scenesystems/theoria",
       "url": "https://github.com/scenesystems/theoria",
       "docsUrl": "https://theoria.scenesystems.io",
       "topic": "other",
       "topicLabel": "Other",
-      "summary": "Effect libraries for numerics, black-box optimization, language-model programs, inference routing, text layout, and cryptography.",
-      "details": "Independently published packages under @scenesystems cover numerics (effect-math), black-box optimization with resumable studies (effect-search), fixed-input evaluation and trial history (effect-study), and typed LM programs (effect-dsp). Most require effect ^4.0.0, while unscoped effect-search and effect-math also ship for effect ^3.20.0. The cryptography packages (digest, seal, sign) leave key management and protocol decisions to the application, and examples target Bun.",
+      "summary": "Effect-native packages for math, optimization, LM programming, text layout, and cryptography, published under @scenesystems.",
+      "details": "Monorepo of independently published @scenesystems packages, mostly requiring effect ^4.0.0: effect-math and effect-search (optimization, samplers, resumable studies), effect-study (evaluation and artifacts), effect-dsp and effect-inference (LM programs and provider routing), effect-text (layout), and digest, seal, sign (hashing, encryption, signatures). effect-math and effect-search also ship effect ^3.20.0 builds. Crypto packages leave key management and protocol decisions to the application.",
       "packages": [
         {
           "name": "@scenesystems/digest",
@@ -5891,18 +6534,18 @@
           "latestPublishedAt": "2026-10-07T11:45:34.746Z"
         },
         {
-          "name": "@scenesystems/effect-search",
-          "version": "0.8.1",
-          "effectRange": "^4.0.0",
-          "effectDepKind": "peer",
-          "latestPublishedAt": "2026-10-07T17:21:12.384Z"
-        },
-        {
           "name": "@scenesystems/effect-dsp",
           "version": "0.6.1",
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-07T17:19:16.311Z"
+        },
+        {
+          "name": "@scenesystems/effect-search",
+          "version": "0.8.1",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-07T17:21:12.384Z"
         },
         {
           "name": "@scenesystems/effect-inference",
@@ -5917,6 +6560,13 @@
           "effectRange": "^4.0.0",
           "effectDepKind": "peer",
           "latestPublishedAt": "2026-10-07T17:17:33.378Z"
+        },
+        {
+          "name": "@scenesystems/effect-text",
+          "version": "0.5.2",
+          "effectRange": "^4.0.0",
+          "effectDepKind": "peer",
+          "latestPublishedAt": "2026-10-07T17:16:23.451Z"
         },
         {
           "name": "@scenesystems/sign",
