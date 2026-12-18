@@ -219,6 +219,10 @@ const nonBlankString = Function.flow(
   Option.getOrUndefined
 )
 
+export function isVersionDeprecated(doc: NpmVersionDoc): boolean {
+  return doc.deprecated === true || nonBlankString(doc.deprecated) !== undefined
+}
+
 function sortedDependencyMap(dependencies: Readonly<Record<string, string>> | undefined) {
   if (dependencies === undefined) return undefined
   const entries = Array.sortWith(Record.toEntries(dependencies), ([name]) => name, Order.String)
@@ -261,7 +265,7 @@ function collectReleases(
       repositoryDirectory: nonBlankString(directory),
       gitHead: nonBlankString(doc.gitHead),
       attestationUrl: nonBlankString(doc.dist?.attestations?.url),
-      deprecated: doc.deprecated === true || nonBlankString(doc.deprecated) !== undefined,
+      deprecated: isVersionDeprecated(doc),
       dependencies: sortedDependencyMap(doc.dependencies),
       peerDependencies: sortedDependencyMap(doc.peerDependencies),
       optionalDependencies: sortedDependencyMap(doc.optionalDependencies),
@@ -738,10 +742,6 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         ...Record.keys(v.peerDependencies ?? {}),
         ...Record.keys(v.optionalDependencies ?? {})
       ]
-      const npmDeprecated = typeof v.deprecated === "string"
-        ? v.deprecated.length > 0
-        : v.deprecated === true
-
       return Option.some({
         name,
         distTag,
@@ -752,7 +752,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         latestPublishedAt: times[latestVer] ?? times.modified ?? times.created ?? nowIso,
         createdAt: times.created ?? times[latestVer] ?? nowIso,
         versionCount: sortedVersions.length > 0 ? sortedVersions.length : Record.keys(versions).length,
-        npmDeprecated,
+        npmDeprecated: isVersionDeprecated(v),
         hasProvenance,
         releaseWeeksLast90d: Math.min(13, weeks90.size),
         totalReleaseWeeks: allWeeks.size,

@@ -261,7 +261,7 @@ describe("Npm service", () => {
               repository: { url: "", directory: "" },
               gitHead: " ",
               dist: { attestations: { url: "" } },
-              deprecated: "",
+              deprecated: " ",
               dependencies: { "example-runtime": "" },
               peerDependencies: { effect: "^4.0.0" }
             }
@@ -278,6 +278,7 @@ describe("Npm service", () => {
       const json = yield* Schema.encodeEffect(Schema.fromJsonString(NpmReleasesSchema))(pkg.releases)
       const encoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(json)
       expect(pkg.latestVersion).toBe("1.0.0")
+      expect(pkg.npmDeprecated).toBe(false)
       expect(encoded).toEqual({
         "1.0.0": { deprecated: false, dependencies: { "example-runtime": "" }, peerDependencies: { effect: "^4.0.0" } }
       })

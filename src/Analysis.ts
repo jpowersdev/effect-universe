@@ -3,6 +3,7 @@ import semver from "semver"
 import type { GitHubRepoMetrics } from "./GitHub.ts"
 import {
   type EffectTimeline,
+  isVersionDeprecated,
   type NpmVersionDoc,
   type PackumentSelectionInput,
   RELEASE_CHANNEL_TAGS,
@@ -280,12 +281,6 @@ export function detectEffectTarget(
 }
 
 const ACTIVE_DIST_TAG_WINDOW_DAYS = 180
-
-function isVersionDeprecated(doc: NpmVersionDoc): boolean {
-  return typeof doc.deprecated === "string"
-    ? doc.deprecated.length > 0
-    : doc.deprecated === true
-}
 
 /**
  * Select which version of an npm packument to index.

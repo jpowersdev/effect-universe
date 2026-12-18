@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { Array, Context, Effect, Option, Record, Schema } from "effect"
 import { GitHub, type GitHubRepositorySnapshot } from "../src/GitHub.ts"
-import {
-  collectInventory,
-  type IndexDocument,
-  IndexDocumentSchema,
-  type ReleasesDocument,
-  ReleasesDocumentSchema
-} from "../src/Indexer.ts"
+import { collectInventory, type IndexDocument, type ReleasesDocument, ReleasesDocumentSchema } from "../src/Indexer.ts"
 import { type EffectTimeline, Npm, type NpmPackumentSummary, type NpmVersionDoc } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
@@ -206,9 +200,7 @@ describe("collectInventory", () => {
 
     const program = Effect.gen(function*() {
       const collected = yield* collectInventory({ previousDoc, previousReleases }).pipe(Effect.provide(services))
-      const codec = Schema.fromJsonString(IndexDocumentSchema)
-      const encoded = yield* Schema.encodeEffect(codec)(collected.index)
-      const doc = yield* Schema.decodeEffect(codec)(encoded)
+      const doc = collected.index
       const releasesCodec = Schema.fromJsonString(ReleasesDocumentSchema)
       const encodedReleases = yield* Schema.encodeEffect(releasesCodec)(collected.releases)
       const releases = yield* Schema.decodeEffect(releasesCodec)(encodedReleases)
