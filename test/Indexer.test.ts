@@ -61,7 +61,7 @@ describe("collectInventory", () => {
           earlyPublishers: ["alice"],
           rawMaintainers: ["alice", "dependabot[bot]"],
           allDepNames: ["effect"],
-          releases: { "1.2.0": { distTags: ["latest"], peerDependencies: { effect: "^4.0.0" } } }
+          releases: { "1.2.0": { distTags: ["latest"], deprecated: false, peerDependencies: { effect: "^4.0.0" } } }
         }
       ],
       [
@@ -89,7 +89,11 @@ describe("collectInventory", () => {
           rawMaintainers: ["bob"],
           allDepNames: ["effect", "effect-lib"],
           releases: {
-            "0.5.0-beta.2": { distTags: ["beta"], peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" } }
+            "0.5.0-beta.2": {
+              distTags: ["beta"],
+              deprecated: false,
+              peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" }
+            }
           }
         }
       ]
@@ -143,9 +147,9 @@ describe("collectInventory", () => {
     const previousReleases: ReleasesDocument = {
       generatedAt: previousDoc.generatedAt,
       packages: {
-        "effect-lib": { "1.1.0": { distTags: ["latest"] } },
-        "flaky-pkg": { "1.0.0": { distTags: ["latest"], peerDependencies: { effect: "^4.0.0" } } },
-        "noise-pkg": { "0.1.0": { distTags: ["latest"] } }
+        "effect-lib": { "1.1.0": { distTags: ["latest"], deprecated: false } },
+        "flaky-pkg": { "1.0.0": { distTags: ["latest"], deprecated: false, peerDependencies: { effect: "^4.0.0" } } },
+        "noise-pkg": { "0.1.0": { distTags: ["latest"], deprecated: false } }
       }
     }
 

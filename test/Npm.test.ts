@@ -109,7 +109,8 @@ describe("Npm service", () => {
           Response.json({
             "dist-tags": {
               latest: "0.1.0-beta.1",
-              beta: "0.1.0-beta.50"
+              beta: "0.1.0-beta.50",
+              rc: "0.1.0-rc.1"
             },
             time: {
               created: "2026-09-01T00:00:00.000Z",
@@ -119,6 +120,7 @@ describe("Npm service", () => {
             },
             maintainers: [{ name: "alice" }],
             versions: {
+              "0.1.0-rc.1": { deprecated: true },
               "0.1.0-beta.1": {
                 name: "@yielded/auth",
                 description: "Old RC release",
@@ -165,8 +167,10 @@ describe("Npm service", () => {
         expect(summaryOpt.value.latestPublishedAt).toBe("2026-12-05T00:00:00.000Z")
         expect(summaryOpt.value.description).toBe("Active v4 GA beta release")
         const { releases } = summaryOpt.value
-        expect(releases["0.1.0-beta.1"]?.deprecated).toBe("Use the beta channel")
+        expect(releases["0.1.0-beta.1"]?.deprecated).toBe(true)
+        expect(releases["0.1.0-rc.1"]?.deprecated).toBe(true)
         expect(releases["0.1.0-beta.50"]).toMatchObject({
+          deprecated: false,
           dependencies: { arctic: "^3.0.0", zod: "^4.0.0" },
           optionalDependencies: { fsevents: "^2.3.3" },
           optionalPeers: ["effect"],
@@ -229,6 +233,7 @@ describe("Npm service", () => {
           publishedAt: "2026-06-03T09:52:25.129Z",
           repositoryUrl: repository.url,
           repositoryDirectory: repository.directory,
+          deprecated: false,
           peerDependencies: { "@effect-messaging/core": "^0.2.43", effect: "^3.19.19" }
         },
         "1.0.0-beta.1": {
@@ -236,6 +241,7 @@ describe("Npm service", () => {
           publishedAt: "2026-10-29T08:40:08.499Z",
           repositoryUrl: repository.url,
           repositoryDirectory: repository.directory,
+          deprecated: false,
           peerDependencies: { "@effect-messaging/core": "^1.0.0-beta.1", effect: "^4.0.2" }
         }
       })
@@ -273,7 +279,7 @@ describe("Npm service", () => {
       const encoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(json)
       expect(pkg.latestVersion).toBe("1.0.0")
       expect(encoded).toEqual({
-        "1.0.0": { dependencies: { "example-runtime": "" }, peerDependencies: { effect: "^4.0.0" } }
+        "1.0.0": { deprecated: false, dependencies: { "example-runtime": "" }, peerDependencies: { effect: "^4.0.0" } }
       })
     })
 
