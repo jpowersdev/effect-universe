@@ -9,6 +9,7 @@ import {
   Option,
   Order,
   Queue,
+  Record,
   Schema,
   Stream,
   String
@@ -78,8 +79,7 @@ export const IndexedPackageSchema = Schema.Struct({
   repositoryUrl: Schema.NullOr(Schema.String),
   license: Schema.NullOr(Schema.String),
   authorKey: Schema.String,
-  github: Schema.NullOr(GitHubRepoMetricsSchema),
-  releases: Schema.optional(NpmReleasesSchema)
+  github: Schema.NullOr(GitHubRepoMetricsSchema)
 })
 export type IndexedPackage = typeof IndexedPackageSchema.Type
 
@@ -93,6 +93,12 @@ export const IndexDocumentSchema = Schema.Struct({
   packages: Schema.Array(IndexedPackageSchema)
 })
 export type IndexDocument = typeof IndexDocumentSchema.Type
+
+export const ReleasesDocumentSchema = Schema.Struct({
+  generatedAt: Schema.String,
+  packages: Schema.Record(Schema.String, NpmReleasesSchema)
+})
+export type ReleasesDocument = typeof ReleasesDocumentSchema.Type
 
 interface AnalyzedPackage {
   readonly npm: NpmPackumentSummary
@@ -493,8 +499,9 @@ const runPipelinedHydration = Effect.fn("Indexer.runPipelinedHydration")(functio
   return { hydrated, excludedNames, failedNames, ghMap, downloads }
 })
 
-export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(options: {
+export const collectInventory = Effect.fn("collectInventory")(function*(options: {
   readonly previousDoc?: IndexDocument | null
+  readonly previousReleases?: ReleasesDocument | null
   readonly onReport?: ((report: CollectionReport) => Effect.Effect<void>) | undefined
 }) {
   const npm = yield* Npm
@@ -697,8 +704,7 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
       repositoryUrl: h.npm.repositoryUrl,
       license: h.npm.license,
       authorKey,
-      github: githubMetrics,
-      releases: h.npm.releases
+      github: githubMetrics
     }
     return { pkg, allDepNames: h.npm.allDepNames, identities }
   })
@@ -719,19 +725,31 @@ export const collectIndexDocument = Effect.fn("collectIndexDocument")(function*(
 
   const freshNames = new Set(Array.map(packages, (p) => p.name))
   const matchedSet = new Set(matchedNames)
+  const releasesByName = new Map(
+    Array.map(hydrated, ({ npm: packument }) => [packument.name, packument.releases] as const)
+  )
+  const previousReleasesByName = options.previousReleases?.packages ?? {}
   for (const [name, prevPkg] of prevByName) {
     if (!freshNames.has(name) && !excludedNames.has(name) && matchedSet.has(name)) {
       packages.push(prevPkg)
+      const cached = Record.get(previousReleasesByName, name)
+      if (Option.isSome(cached)) releasesByName.set(name, cached.value)
     }
   }
 
   return {
-    generatedAt: nowIso,
-    effectContext: {
-      latestV4: timeline.latestV4,
-      latestV3: timeline.latestV3,
-      v4GaDate: timeline.v4GaDate
-    },
-    packages: Array.sort(packages, compareIndexedPackage)
-  } satisfies IndexDocument
+    index: {
+      generatedAt: nowIso,
+      effectContext: {
+        latestV4: timeline.latestV4,
+        latestV3: timeline.latestV3,
+        v4GaDate: timeline.v4GaDate
+      },
+      packages: Array.sort(packages, compareIndexedPackage)
+    } satisfies IndexDocument,
+    releases: {
+      generatedAt: nowIso,
+      packages: Record.fromEntries(Array.sortWith(Array.fromIterable(releasesByName), ([name]) => name, Order.String))
+    } satisfies ReleasesDocument
+  }
 })

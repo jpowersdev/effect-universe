@@ -213,6 +213,10 @@ function getRepoUrl(repository: NpmVersionDoc["repository"]): string | null {
   return repository.url ?? null
 }
 
+function nonBlankString(value: unknown): string | undefined {
+  return typeof value === "string" && String.trim(value).length > 0 ? value : undefined
+}
+
 function sortedDependencyMap(dependencies: Readonly<Record<string, string>> | undefined) {
   if (dependencies === undefined) return undefined
   const entries = Array.sortWith(Record.toEntries(dependencies), ([name]) => name, Order.String)
@@ -240,7 +244,7 @@ function collectReleases(
   const releaseEntries = Array.sortWith(Array.fromIterable(releaseDocs), ([version]) => version, Order.String)
   return Record.fromEntries(Array.map(releaseEntries, ([version, { doc, tags }]) => {
     const directory = typeof doc.repository === "object" ? doc.repository?.directory : undefined
-    const attestationUrl = doc.dist?.attestations?.url
+    const publishedAt = Option.getOrUndefined(Record.get(time, version))
     const optionalPeers = Array.sort(
       Array.filter(
         Record.keys(doc.peerDependencies ?? {}),
@@ -250,12 +254,12 @@ function collectReleases(
     )
     const release: typeof NpmReleaseSchema.Type = {
       distTags: tags.length > 0 ? tags : undefined,
-      publishedAt: time[version],
-      repositoryUrl: getRepoUrl(doc.repository) ?? undefined,
-      repositoryDirectory: typeof directory === "string" ? directory : undefined,
-      gitHead: typeof doc.gitHead === "string" ? doc.gitHead : undefined,
-      attestationUrl: typeof attestationUrl === "string" ? attestationUrl : undefined,
-      deprecated: doc.deprecated || undefined,
+      publishedAt: nonBlankString(publishedAt),
+      repositoryUrl: nonBlankString(getRepoUrl(doc.repository)),
+      repositoryDirectory: nonBlankString(directory),
+      gitHead: nonBlankString(doc.gitHead),
+      attestationUrl: nonBlankString(doc.dist?.attestations?.url),
+      deprecated: doc.deprecated === true ? true : nonBlankString(doc.deprecated),
       dependencies: sortedDependencyMap(doc.dependencies),
       peerDependencies: sortedDependencyMap(doc.peerDependencies),
       optionalDependencies: sortedDependencyMap(doc.optionalDependencies),

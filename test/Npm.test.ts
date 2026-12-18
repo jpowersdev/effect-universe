@@ -244,11 +244,23 @@ describe("Npm service", () => {
     return Effect.runPromise(program.pipe(Effect.provide(layer)))
   })
 
-  test("stores a selected release with no dist-tag", () => {
+  test("stores an untagged selected release and omits blank release metadata", () => {
     const mockClient = HttpClient.make((request) =>
       Effect.succeed(HttpClientResponse.fromWeb(
         request,
-        Response.json({ versions: { "1.0.0": { peerDependencies: { effect: "^4.0.0" } } } })
+        Response.json({
+          time: { "1.0.0": "" },
+          versions: {
+            "1.0.0": {
+              repository: { url: "", directory: "" },
+              gitHead: " ",
+              dist: { attestations: { url: "" } },
+              deprecated: "",
+              dependencies: { "example-runtime": "" },
+              peerDependencies: { effect: "^4.0.0" }
+            }
+          }
+        })
       ))
     )
     const layer = Npm.layer.pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, mockClient)))
@@ -257,9 +269,12 @@ describe("Npm service", () => {
       const npm = yield* Npm
       const summary = yield* npm.fetchPackument("effect-example", Date.parse(now), now)
       const pkg = Option.getOrThrow(summary)
+      const json = yield* Schema.encodeEffect(Schema.fromJsonString(NpmReleasesSchema))(pkg.releases)
+      const encoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(json)
       expect(pkg.latestVersion).toBe("1.0.0")
-      expect(pkg.releases["1.0.0"]?.peerDependencies).toEqual({ effect: "^4.0.0" })
-      expect(pkg.releases["1.0.0"]?.distTags).toBeUndefined()
+      expect(encoded).toEqual({
+        "1.0.0": { dependencies: { "example-runtime": "" }, peerDependencies: { effect: "^4.0.0" } }
+      })
     })
 
     return Effect.runPromise(program.pipe(Effect.provide(layer)))
