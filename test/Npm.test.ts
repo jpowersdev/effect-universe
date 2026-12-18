@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Array, Effect, Layer, Option, Order, String } from "effect"
+import { Array, Effect, Layer, Option, Order, Record, Schema, String } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { selectPackumentVersion } from "../src/Analysis.ts"
-import { type EffectTimeline, Npm, selectStage1ManifestFromPackument } from "../src/Npm.ts"
+import { type EffectTimeline, Npm, NpmReleasesSchema, selectStage1ManifestFromPackument } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
   latestV4: "4.2.1",
@@ -109,7 +109,8 @@ describe("Npm service", () => {
           Response.json({
             "dist-tags": {
               latest: "0.1.0-beta.1",
-              beta: "0.1.0-beta.50"
+              beta: "0.1.0-beta.50",
+              rc: "0.1.0-rc.1"
             },
             time: {
               created: "2026-09-01T00:00:00.000Z",
@@ -119,15 +120,26 @@ describe("Npm service", () => {
             },
             maintainers: [{ name: "alice" }],
             versions: {
+              "0.1.0-rc.1": { deprecated: true },
               "0.1.0-beta.1": {
                 name: "@yielded/auth",
                 description: "Old RC release",
+                deprecated: "Use the beta channel",
                 peerDependencies: { effect: "^4.0.0-rc.112" }
               },
               "0.1.0-beta.50": {
                 name: "@yielded/auth",
                 description: "Active v4 GA beta release",
+                dependencies: { zod: "^4.0.0", arctic: "^3.0.0" },
                 peerDependencies: { effect: "^4.1.4" },
+                peerDependenciesMeta: { effect: { optional: true } },
+                optionalDependencies: { fsevents: "^2.3.3" },
+                gitHead: "0123456789abcdef0123456789abcdef01234567",
+                dist: {
+                  attestations: {
+                    url: "https://registry.npmjs.org/-/npm/v1/attestations/@yielded%2fauth@0.1.0-beta.50"
+                  }
+                },
                 repository: { url: "https://github.com/yielded-dev/auth" }
               }
             }
@@ -154,10 +166,125 @@ describe("Npm service", () => {
         expect(summaryOpt.value.latestVersion).toBe("0.1.0-beta.50")
         expect(summaryOpt.value.latestPublishedAt).toBe("2026-12-05T00:00:00.000Z")
         expect(summaryOpt.value.description).toBe("Active v4 GA beta release")
+        const { releases } = summaryOpt.value
+        expect(releases["0.1.0-beta.1"]?.deprecated).toBe(true)
+        expect(releases["0.1.0-rc.1"]?.deprecated).toBe(true)
+        expect(releases["0.1.0-beta.50"]).toMatchObject({
+          deprecated: false,
+          dependencies: { arctic: "^3.0.0", zod: "^4.0.0" },
+          optionalDependencies: { fsevents: "^2.3.3" },
+          optionalPeers: ["effect"],
+          gitHead: "0123456789abcdef0123456789abcdef01234567",
+          attestationUrl: "https://registry.npmjs.org/-/npm/v1/attestations/@yielded%2fauth@0.1.0-beta.50"
+        })
+        expect(Record.keys(releases["0.1.0-beta.50"]?.dependencies ?? {})).toEqual(["arctic", "zod"])
       }
     })
 
     return Effect.runPromise(program.pipe(Effect.provide(TestNpmLayer)))
+  })
+
+  test("retains the NATS latest and beta peer requirements from one Stage 2 response", () => {
+    const name = "@effect-messaging/nats"
+    const repository = { url: "https://github.com/spiko-tech/effect-messaging.git", directory: "packages/nats" }
+    const requestedUrls: Array<string> = []
+    const mockClient = HttpClient.make((request) => {
+      requestedUrls.push(request.url)
+      return Effect.succeed(HttpClientResponse.fromWeb(
+        request,
+        Response.json({
+          "dist-tags": { latest: "0.7.6", beta: "1.0.0-beta.1", next: "1.0.0-beta.1", canary: "1.0.0-dev.1" },
+          time: { "0.7.6": "2026-06-03T09:52:25.129Z", "1.0.0-beta.1": "2026-10-29T08:40:08.499Z" },
+          versions: {
+            "1.0.0-dev.1": { name },
+            "1.0.0-beta.1": {
+              name,
+              repository,
+              dependencies: {},
+              peerDependencies: { effect: "^4.0.2", "@effect-messaging/core": "^1.0.0-beta.1" }
+            },
+            "0.7.6": {
+              name,
+              repository,
+              peerDependencies: { effect: "^3.19.19", "@effect-messaging/core": "^0.2.43" }
+            }
+          }
+        })
+      ))
+    })
+    const layer = Npm.layer.pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, mockClient)))
+    const now = "2026-12-14T20:46:42.908Z"
+    const program = Effect.gen(function*() {
+      const npm = yield* Npm
+      const summary = yield* npm.fetchPackument(
+        name,
+        Date.parse(now),
+        now,
+        (input) => selectPackumentVersion(input, TIMELINE, Date.parse(now))
+      )
+      const pkg = Option.getOrThrow(summary)
+      const json = yield* Schema.encodeEffect(Schema.fromJsonString(NpmReleasesSchema))(pkg.releases)
+      const encoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(json)
+      expect(requestedUrls).toEqual([`https://registry.npmjs.org/${name}`])
+      expect(pkg.latestVersion).toBe("1.0.0-beta.1")
+      expect(encoded).toEqual({
+        "0.7.6": {
+          distTags: ["latest"],
+          publishedAt: "2026-06-03T09:52:25.129Z",
+          repositoryUrl: repository.url,
+          repositoryDirectory: repository.directory,
+          deprecated: false,
+          peerDependencies: { "@effect-messaging/core": "^0.2.43", effect: "^3.19.19" }
+        },
+        "1.0.0-beta.1": {
+          distTags: ["beta", "next"],
+          publishedAt: "2026-10-29T08:40:08.499Z",
+          repositoryUrl: repository.url,
+          repositoryDirectory: repository.directory,
+          deprecated: false,
+          peerDependencies: { "@effect-messaging/core": "^1.0.0-beta.1", effect: "^4.0.2" }
+        }
+      })
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(layer)))
+  })
+
+  test("stores an untagged selected release and omits blank release metadata", () => {
+    const mockClient = HttpClient.make((request) =>
+      Effect.succeed(HttpClientResponse.fromWeb(
+        request,
+        Response.json({
+          time: { "1.0.0": "" },
+          versions: {
+            "1.0.0": {
+              repository: { url: "", directory: "" },
+              gitHead: " ",
+              dist: { attestations: { url: "" } },
+              deprecated: " ",
+              dependencies: { "example-runtime": "" },
+              peerDependencies: { effect: "^4.0.0" }
+            }
+          }
+        })
+      ))
+    )
+    const layer = Npm.layer.pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, mockClient)))
+    const now = "2026-12-14T20:46:42.908Z"
+    const program = Effect.gen(function*() {
+      const npm = yield* Npm
+      const summary = yield* npm.fetchPackument("effect-example", Date.parse(now), now)
+      const pkg = Option.getOrThrow(summary)
+      const json = yield* Schema.encodeEffect(Schema.fromJsonString(NpmReleasesSchema))(pkg.releases)
+      const encoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(json)
+      expect(pkg.latestVersion).toBe("1.0.0")
+      expect(pkg.npmDeprecated).toBe(false)
+      expect(encoded).toEqual({
+        "1.0.0": { deprecated: false, dependencies: { "example-runtime": "" }, peerDependencies: { effect: "^4.0.0" } }
+      })
+    })
+
+    return Effect.runPromise(program.pipe(Effect.provide(layer)))
   })
 
   test("selectStage1ManifestFromPackument prefers non-latest dist-tag declaring an Effect dependency", () => {

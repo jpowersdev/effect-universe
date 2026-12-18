@@ -6,6 +6,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Function,
   Layer,
   Option,
   Order,
@@ -20,6 +21,8 @@ import semver from "semver"
 
 const MS_PER_DAY = 86_400_000
 const MS_PER_WEEK = 7 * MS_PER_DAY
+
+export const RELEASE_CHANNEL_TAGS: ReadonlyArray<string> = ["v4", "rc", "beta", "next", "alpha"]
 
 const optNull = <S extends Schema.Top>(s: S) => s.pipe(Schema.NullOr, Schema.optional)
 
@@ -51,7 +54,7 @@ const NpmMaintainerSchema = Schema.Union([
 
 const NpmRepositorySchema = Schema.Union([
   Schema.String,
-  Schema.Struct({ url: Schema.optional(Schema.String) })
+  Schema.Struct({ url: Schema.optional(Schema.String), directory: Schema.optional(Schema.Unknown) })
 ])
 
 const NpmLicenseSchema = Schema.Union([
@@ -64,6 +67,7 @@ export const NpmVersionDocSchema = Schema.Struct({
   description: optNull(Schema.String),
   keywords: Schema.Unknown.pipe(Schema.Array, Schema.optional),
   deprecated: Schema.optional(Schema.Union([Schema.String, Schema.Boolean])),
+  gitHead: Schema.optional(Schema.Unknown),
   homepage: optNull(Schema.String),
   repository: optNull(NpmRepositorySchema),
   license: optNull(NpmLicenseSchema),
@@ -84,6 +88,7 @@ export const NpmVersionDocSchema = Schema.Struct({
     Schema.Struct({
       attestations: Schema.optional(
         Schema.Struct({
+          url: Schema.optional(Schema.Unknown),
           provenance: Schema.optional(Schema.Unknown)
         })
       )
@@ -96,6 +101,22 @@ export const NpmVersionDocSchema = Schema.Struct({
   )
 }).pipe(Schema.encodeKeys({ npmUser: "_npmUser" }))
 export type NpmVersionDoc = typeof NpmVersionDocSchema.Type
+
+const NpmReleaseSchema = Schema.Struct({
+  distTags: Schema.String.pipe(Schema.Array, Schema.optional),
+  publishedAt: Schema.optional(Schema.String),
+  repositoryUrl: Schema.optional(Schema.String),
+  repositoryDirectory: Schema.optional(Schema.String),
+  gitHead: Schema.optional(Schema.String),
+  attestationUrl: Schema.optional(Schema.String),
+  deprecated: Schema.Boolean,
+  dependencies: Schema.optional(StringRecordSchema),
+  peerDependencies: Schema.optional(StringRecordSchema),
+  optionalDependencies: Schema.optional(StringRecordSchema),
+  optionalPeers: Schema.String.pipe(Schema.Array, Schema.optional)
+})
+
+export const NpmReleasesSchema = Schema.Record(Schema.String, NpmReleaseSchema)
 
 const NpmPackumentSchema = Schema.Struct({
   "dist-tags": Schema.optional(StringRecordSchema),
@@ -170,6 +191,7 @@ export interface NpmPackumentSummary {
   readonly earlyPublishers: ReadonlyArray<string>
   readonly rawMaintainers: ReadonlyArray<string>
   readonly allDepNames: ReadonlyArray<string>
+  readonly releases: typeof NpmReleasesSchema.Type
 }
 
 function parseEpochMillis(isoDate: string): number | null {
@@ -190,6 +212,67 @@ function getRepoUrl(repository: NpmVersionDoc["repository"]): string | null {
   if (repository === undefined || repository === null) return null
   if (typeof repository === "string") return repository
   return repository.url ?? null
+}
+
+const nonBlankString = Function.flow(
+  Schema.decodeUnknownOption(Schema.NonEmptyString.check(Schema.isPattern(/\S/))),
+  Option.getOrUndefined
+)
+
+export function isVersionDeprecated(doc: NpmVersionDoc): boolean {
+  return doc.deprecated === true || nonBlankString(doc.deprecated) !== undefined
+}
+
+function sortedDependencyMap(dependencies: Readonly<Record<string, string>> | undefined) {
+  if (dependencies === undefined) return undefined
+  const entries = Array.sortWith(Record.toEntries(dependencies), ([name]) => name, Order.String)
+  return entries.length > 0 ? Record.fromEntries(entries) : undefined
+}
+
+function collectReleases(
+  { distTags, time, versions }: PackumentSelectionInput,
+  selectedVersion: string,
+  selectedDoc: NpmVersionDoc
+): typeof NpmReleasesSchema.Type {
+  const releaseDocs = new Map<string, { doc: NpmVersionDoc; tags: Array<string> }>([
+    [selectedVersion, { doc: selectedDoc, tags: [] }]
+  ])
+  for (const tag of Array.sort(["latest", ...RELEASE_CHANNEL_TAGS], Order.String)) {
+    const version = distTags[tag]
+    if (version === undefined) continue
+    const doc = Record.get(versions, version)
+    if (Option.isNone(doc)) continue
+    const release = releaseDocs.get(version) ?? { doc: doc.value, tags: [] }
+    release.tags.push(tag)
+    releaseDocs.set(version, release)
+  }
+
+  const releaseEntries = Array.sortWith(Array.fromIterable(releaseDocs), ([version]) => version, Order.String)
+  return Record.fromEntries(Array.map(releaseEntries, ([version, { doc, tags }]) => {
+    const directory = typeof doc.repository === "object" ? doc.repository?.directory : undefined
+    const publishedAt = Option.getOrUndefined(Record.get(time, version))
+    const optionalPeers = Array.sort(
+      Array.filter(
+        Record.keys(doc.peerDependencies ?? {}),
+        (name) => doc.peerDependenciesMeta?.[name]?.optional === true
+      ),
+      Order.String
+    )
+    const release: typeof NpmReleaseSchema.Type = {
+      distTags: tags.length > 0 ? tags : undefined,
+      publishedAt: nonBlankString(publishedAt),
+      repositoryUrl: nonBlankString(getRepoUrl(doc.repository)),
+      repositoryDirectory: nonBlankString(directory),
+      gitHead: nonBlankString(doc.gitHead),
+      attestationUrl: nonBlankString(doc.dist?.attestations?.url),
+      deprecated: isVersionDeprecated(doc),
+      dependencies: sortedDependencyMap(doc.dependencies),
+      peerDependencies: sortedDependencyMap(doc.peerDependencies),
+      optionalDependencies: sortedDependencyMap(doc.optionalDependencies),
+      optionalPeers: optionalPeers.length > 0 ? optionalPeers : undefined
+    }
+    return [version, release]
+  }))
 }
 
 function getLicenseString(license: NpmVersionDoc["license"]): string | null {
@@ -602,11 +685,12 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
       const tags = doc["dist-tags"] ?? {}
       const versions = doc.versions ?? {}
       const times = doc.time ?? {}
-      const selectedOpt = (selectVersion ?? defaultSelectVersion)({
+      const selectionInput = {
         distTags: tags,
         versions,
         time: times
-      })
+      }
+      const selectedOpt = (selectVersion ?? defaultSelectVersion)(selectionInput)
       if (Option.isNone(selectedOpt)) return Option.none()
       const { distTag, version: latestVer } = selectedOpt.value
       const v = versions[latestVer]
@@ -658,10 +742,6 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         ...Record.keys(v.peerDependencies ?? {}),
         ...Record.keys(v.optionalDependencies ?? {})
       ]
-      const npmDeprecated = typeof v.deprecated === "string"
-        ? v.deprecated.length > 0
-        : v.deprecated === true
-
       return Option.some({
         name,
         distTag,
@@ -672,7 +752,7 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         latestPublishedAt: times[latestVer] ?? times.modified ?? times.created ?? nowIso,
         createdAt: times.created ?? times[latestVer] ?? nowIso,
         versionCount: sortedVersions.length > 0 ? sortedVersions.length : Record.keys(versions).length,
-        npmDeprecated,
+        npmDeprecated: isVersionDeprecated(v),
         hasProvenance,
         releaseWeeksLast90d: Math.min(13, weeks90.size),
         totalReleaseWeeks: allWeeks.size,
@@ -683,7 +763,8 @@ export class Npm extends Context.Service<Npm>()("effect-universe/Npm", {
         license: getLicenseString(v.license),
         earlyPublishers,
         rawMaintainers,
-        allDepNames
+        allDepNames,
+        releases: collectReleases(selectionInput, latestVer, v)
       })
     })
 

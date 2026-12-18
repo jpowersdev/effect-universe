@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { Array, Context, Effect, Option } from "effect"
+import { Array, Context, Effect, Option, Record, Schema } from "effect"
 import { GitHub, type GitHubRepositorySnapshot } from "../src/GitHub.ts"
-import { collectIndexDocument, type IndexDocument } from "../src/Indexer.ts"
+import { collectInventory, type IndexDocument, type ReleasesDocument, ReleasesDocumentSchema } from "../src/Indexer.ts"
 import { type EffectTimeline, Npm, type NpmPackumentSummary, type NpmVersionDoc } from "../src/Npm.ts"
 
 const TIMELINE: EffectTimeline = {
@@ -17,7 +17,7 @@ const TIMELINE: EffectTimeline = {
   ]
 }
 
-describe("collectIndexDocument", () => {
+describe("collectInventory", () => {
   test("assembles packages, computes external dependents, and preserves transient-failure fallbacks", () => {
     const libDoc: NpmVersionDoc = {
       name: "effect-lib",
@@ -54,7 +54,8 @@ describe("collectIndexDocument", () => {
           license: "MIT",
           earlyPublishers: ["alice"],
           rawMaintainers: ["alice", "dependabot[bot]"],
-          allDepNames: ["effect"]
+          allDepNames: ["effect"],
+          releases: { "1.2.0": { distTags: ["latest"], deprecated: false, peerDependencies: { effect: "^4.0.0" } } }
         }
       ],
       [
@@ -80,7 +81,14 @@ describe("collectIndexDocument", () => {
           license: "MIT",
           earlyPublishers: ["bob"],
           rawMaintainers: ["bob"],
-          allDepNames: ["effect", "effect-lib"]
+          allDepNames: ["effect", "effect-lib"],
+          releases: {
+            "0.5.0-beta.2": {
+              distTags: ["beta"],
+              deprecated: false,
+              peerDependencies: { effect: "^4.0.0", "effect-lib": "^1.0.0" }
+            }
+          }
         }
       ]
     ])
@@ -129,6 +137,14 @@ describe("collectIndexDocument", () => {
           github: null
         }
       ]
+    }
+    const previousReleases: ReleasesDocument = {
+      generatedAt: previousDoc.generatedAt,
+      packages: {
+        "effect-lib": { "1.1.0": { distTags: ["latest"], deprecated: false } },
+        "flaky-pkg": { "1.0.0": { distTags: ["latest"], deprecated: false, peerDependencies: { effect: "^4.0.0" } } },
+        "noise-pkg": { "0.1.0": { distTags: ["latest"], deprecated: false } }
+      }
     }
 
     const stubNpm = Npm.of({
@@ -183,7 +199,11 @@ describe("collectIndexDocument", () => {
     const services = Context.make(Npm, stubNpm).pipe(Context.add(GitHub, stubGitHub))
 
     const program = Effect.gen(function*() {
-      const doc = yield* collectIndexDocument({ previousDoc }).pipe(Effect.provide(services))
+      const collected = yield* collectInventory({ previousDoc, previousReleases }).pipe(Effect.provide(services))
+      const doc = collected.index
+      const releasesCodec = Schema.fromJsonString(ReleasesDocumentSchema)
+      const encodedReleases = yield* Schema.encodeEffect(releasesCodec)(collected.releases)
+      const releases = yield* Schema.decodeEffect(releasesCodec)(encodedReleases)
       expect(Array.map(doc.packages, (p) => p.name)).toEqual([
         "@other/effect-consumer",
         "effect-lib",
@@ -192,7 +212,7 @@ describe("collectIndexDocument", () => {
       const byName = new Map(Array.map(doc.packages, (p) => [p.name, p] as const))
 
       expect(byName.has("noise-pkg")).toBe(false)
-      expect(byName.has("flaky-pkg")).toBe(true)
+      expect(byName.get("flaky-pkg")).toEqual(previousDoc.packages[0])
 
       const lib = byName.get("effect-lib")
       expect(lib?.distTag).toBeUndefined()
@@ -207,6 +227,19 @@ describe("collectIndexDocument", () => {
       expect(consumer?.distTag).toBe("beta")
       expect(consumer?.weeklyDownloads).toBe(300)
       expect(consumer?.survivedV4Migration).toBe(false)
+      expect(consumer).not.toHaveProperty("releases")
+
+      expect(releases.generatedAt).toBe(doc.generatedAt)
+      expect(Record.keys(releases.packages)).toEqual(["@other/effect-consumer", "effect-lib", "flaky-pkg"])
+      expect(releases.packages["@other/effect-consumer"]).toEqual(
+        hydratedByName.get("@other/effect-consumer")?.releases
+      )
+      expect(releases.packages["effect-lib"]).toEqual(hydratedByName.get("effect-lib")?.releases)
+      expect(releases.packages["flaky-pkg"]).toEqual(previousReleases.packages["flaky-pkg"])
+
+      const firstRun = yield* collectInventory({ previousDoc }).pipe(Effect.provide(services))
+      expect(Record.keys(firstRun.releases.packages)).toEqual(["@other/effect-consumer", "effect-lib"])
+      expect(Array.some(firstRun.index.packages, (p) => p.name === "flaky-pkg")).toBe(true)
     })
 
     return Effect.runPromise(program)

@@ -1,7 +1,14 @@
 import { Array, DateTime, Option, Predicate, Record, Schema, String } from "effect"
 import semver from "semver"
 import type { GitHubRepoMetrics } from "./GitHub.ts"
-import type { EffectTimeline, NpmVersionDoc, PackumentSelectionInput, SelectedPackumentVersion } from "./Npm.ts"
+import {
+  type EffectTimeline,
+  isVersionDeprecated,
+  type NpmVersionDoc,
+  type PackumentSelectionInput,
+  RELEASE_CHANNEL_TAGS,
+  type SelectedPackumentVersion
+} from "./Npm.ts"
 
 export const EffectTargetSchema = Schema.Literals([
   "v4",
@@ -273,14 +280,7 @@ export function detectEffectTarget(
   return { target, satisfiesLatestV4, satisfiesLatestV3, minorsBehindV4 }
 }
 
-const PROMOTABLE_DIST_TAGS: ReadonlyArray<string> = ["v4", "rc", "beta", "next", "alpha"]
 const ACTIVE_DIST_TAG_WINDOW_DAYS = 180
-
-function isVersionDeprecated(doc: NpmVersionDoc): boolean {
-  return typeof doc.deprecated === "string"
-    ? doc.deprecated.length > 0
-    : doc.deprecated === true
-}
 
 /**
  * Select which version of an npm packument to index.
@@ -327,7 +327,7 @@ export function selectPackumentVersion(
   const activeCutoffMs = nowMs - ACTIVE_DIST_TAG_WINDOW_DAYS * MS_PER_DAY
   let best: { readonly distTag: string; readonly version: string; readonly pubMs: number } | null = null
 
-  for (const tag of PROMOTABLE_DIST_TAGS) {
+  for (const tag of RELEASE_CHANNEL_TAGS) {
     const ver = distTags[tag]
     if (ver === undefined || ver === base.version) continue
     const doc = versions[ver]

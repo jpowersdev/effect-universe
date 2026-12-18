@@ -7,17 +7,20 @@ import { classifyRepositories, readTopicsCache } from "./Classifier.ts"
 import { GitHub } from "./GitHub.ts"
 import { DEFAULT_CHURN_THRESHOLDS, evaluateReadmeGuard, readGitFileAtRef, writeGitHubOutputs } from "./Guard.ts"
 import {
-  collectIndexDocument,
+  collectInventory,
   type CollectionReport,
   CollectionReportSchema,
   type IndexDocument,
-  IndexDocumentSchema
+  IndexDocumentSchema,
+  type ReleasesDocument,
+  ReleasesDocumentSchema
 } from "./Indexer.ts"
 import { Npm } from "./Npm.ts"
 import { writeReadme } from "./Renderer.ts"
 import { DEFAULT_INCLUSION_CUTOFF, rollupRepositories, selectCuratedRepositories } from "./Scoring.ts"
 
 const IndexDocumentJsonSchema = Schema.fromJsonString(IndexDocumentSchema, { space: 2 })
+const ReleasesDocumentJsonSchema = Schema.fromJsonString(ReleasesDocumentSchema, { space: 2 })
 const CollectionReportJsonSchema = Schema.fromJsonString(CollectionReportSchema, { space: 2 })
 
 const resolveRepoPaths = Effect.gen(function*() {
@@ -27,6 +30,7 @@ const resolveRepoPaths = Effect.gen(function*() {
     root,
     dataDir: path.join(root, "data"),
     indexPath: path.join(root, "data", "index.json"),
+    releasesPath: path.join(root, "data", "releases.json"),
     topicsPath: path.join(root, "data", "topics.json"),
     catalogPath: path.join(root, "data", "catalog.json"),
     readmePath: path.join(root, "README.md")
@@ -42,15 +46,23 @@ const readIndexDocument = Effect.fn("readIndexDocument")(function*(indexPath: st
 const readIndexDocumentOptional = (indexPath: string) =>
   readIndexDocument(indexPath).pipe(Effect.orElseSucceed(() => null))
 
-const writeIndexDocument = Effect.fn("writeIndexDocument")(function*(
-  indexPath: string,
-  dataDir: string,
-  doc: IndexDocument
+const readReleasesDocumentOptional = Effect.fn("readReleasesDocumentOptional")(function*(releasesPath: string) {
+  const fs = yield* FileSystem.FileSystem
+  if (!(yield* fs.exists(releasesPath))) return null
+  const raw = yield* fs.readFileString(releasesPath)
+  return yield* Schema.decodeEffect(ReleasesDocumentJsonSchema)(raw)
+})
+
+const writeInventory = Effect.fn("writeInventory")(function*(
+  paths: { readonly dataDir: string; readonly indexPath: string; readonly releasesPath: string },
+  inventory: { readonly index: IndexDocument; readonly releases: ReleasesDocument }
 ) {
   const fs = yield* FileSystem.FileSystem
-  yield* fs.makeDirectory(dataDir, { recursive: true })
-  const encoded = yield* Schema.encodeEffect(IndexDocumentJsonSchema)(doc)
-  yield* fs.writeFileString(indexPath, `${encoded}\n`)
+  const indexJson = yield* Schema.encodeEffect(IndexDocumentJsonSchema)(inventory.index)
+  const releasesJson = yield* Schema.encodeEffect(ReleasesDocumentJsonSchema)(inventory.releases)
+  yield* fs.makeDirectory(paths.dataDir, { recursive: true })
+  yield* fs.writeFileString(paths.indexPath, `${indexJson}\n`)
+  yield* fs.writeFileString(paths.releasesPath, `${releasesJson}\n`)
 })
 
 const writeCollectionReport = Effect.fn("writeCollectionReport")(function*(
@@ -127,10 +139,12 @@ const updateCmd = Command.make(
   Effect.fn("updateCmd")(function*({ cutoff, model, reclassifyAll, reportPath }) {
     const paths = yield* resolveRepoPaths
     const previousDoc = yield* readIndexDocumentOptional(paths.indexPath)
+    const previousReleases = yield* readReleasesDocumentOptional(paths.releasesPath)
     const previouslyCuratedRepoKeys = yield* readCatalogRepoKeysOptional(paths.catalogPath)
     let capturedReport: CollectionReport | null = null
-    const doc = yield* collectIndexDocument({
+    const inventory = yield* collectInventory({
       previousDoc,
+      previousReleases,
       onReport: Option.isSome(reportPath)
         ? (report) =>
           Effect.sync(() => {
@@ -138,7 +152,8 @@ const updateCmd = Command.make(
           })
         : undefined
     })
-    yield* writeIndexDocument(paths.indexPath, paths.dataDir, doc)
+    yield* writeInventory(paths, inventory)
+    const doc = inventory.index
     if (Option.isSome(reportPath) && capturedReport !== null) {
       yield* writeCollectionReport(reportPath.value, capturedReport)
     }
