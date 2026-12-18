@@ -6,6 +6,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Function,
   Layer,
   Option,
   Order,
@@ -213,9 +214,10 @@ function getRepoUrl(repository: NpmVersionDoc["repository"]): string | null {
   return repository.url ?? null
 }
 
-function nonBlankString(value: unknown): string | undefined {
-  return typeof value === "string" && String.trim(value).length > 0 ? value : undefined
-}
+const nonBlankString = Function.flow(
+  Schema.decodeUnknownOption(Schema.NonEmptyString.check(Schema.isPattern(/\S/))),
+  Option.getOrUndefined
+)
 
 function sortedDependencyMap(dependencies: Readonly<Record<string, string>> | undefined) {
   if (dependencies === undefined) return undefined
