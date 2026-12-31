@@ -106,9 +106,17 @@ const baseRefFlag = Flag.String("base").pipe(
 )
 
 const maxAddedFlag = Flag.Int("max-added").pipe(
-  Flag.withDescription("Maximum newly added repositories before routing to PR"),
+  Flag.withDescription("Minimum limit on newly added repositories before routing to PR"),
   nonNegativeFilter,
   Flag.withDefault(DEFAULT_CHURN_THRESHOLDS.maxAdded)
+)
+
+const maxAddedPercentFlag = Flag.Finite("max-added-percent").pipe(
+  Flag.withDescription(
+    "Limit on newly added repositories as a percentage of the current catalog (the larger of this and --max-added applies)"
+  ),
+  nonNegativeFilter,
+  Flag.withDefault(DEFAULT_CHURN_THRESHOLDS.maxAddedPercent)
 )
 
 const maxRemovedFlag = Flag.Int("max-removed").pipe(
@@ -277,42 +285,46 @@ const guardCmd = Command.make(
   {
     base: baseRefFlag,
     maxAdded: maxAddedFlag,
+    maxAddedPercent: maxAddedPercentFlag,
     maxRemoved: maxRemovedFlag,
     maxDropPercent: maxDropPercentFlag,
     model: modelFlag,
     githubOutput: githubOutputFlag
   },
-  Effect.fn("guardCmd")(function*({ base, githubOutput, maxAdded, maxDropPercent, maxRemoved, model }) {
-    const paths = yield* resolveRepoPaths
-    const fs = yield* FileSystem.FileSystem
-    const beforeReadme = yield* readGitFileAtRef(base, "README.md")
-    const afterReadme = yield* fs.readFileString(paths.readmePath)
+  Effect.fn("guardCmd")(
+    function*({ base, githubOutput, maxAdded, maxAddedPercent, maxDropPercent, maxRemoved, model }) {
+      const paths = yield* resolveRepoPaths
+      const fs = yield* FileSystem.FileSystem
+      const beforeReadme = yield* readGitFileAtRef(base, "README.md")
+      const afterReadme = yield* fs.readFileString(paths.readmePath)
 
-    const result = yield* evaluateReadmeGuard({
-      beforeReadme,
-      afterReadme,
-      thresholds: {
-        maxAdded,
-        maxRemoved,
-        maxDropPercent
-      },
-      modelOverride: Option.getOrUndefined(model)
-    })
+      const result = yield* evaluateReadmeGuard({
+        beforeReadme,
+        afterReadme,
+        thresholds: {
+          maxAdded,
+          maxAddedPercent,
+          maxRemoved,
+          maxDropPercent
+        },
+        modelOverride: Option.getOrUndefined(model)
+      })
 
-    const { analysis, decision, flaggedRepos, reasons, stage } = result
-    yield* Console.log(
-      `[guard] decision=${decision} stage=${stage} (+${analysis.added.length} / -${analysis.removed.length} / ~${analysis.modified.length}, ${analysis.beforeCount} -> ${analysis.afterCount})`
-    )
-    for (const reason of reasons) {
-      yield* Console.log(`[guard] reason: ${reason}`)
+      const { analysis, decision, flaggedRepos, reasons, stage } = result
+      yield* Console.log(
+        `[guard] decision=${decision} stage=${stage} (+${analysis.added.length} / -${analysis.removed.length} / ~${analysis.modified.length}, ${analysis.beforeCount} -> ${analysis.afterCount})`
+      )
+      for (const reason of reasons) {
+        yield* Console.log(`[guard] reason: ${reason}`)
+      }
+      if (flaggedRepos.length > 0) {
+        yield* Console.log(`[guard] flagged: ${Array.join(flaggedRepos, ", ")}`)
+      }
+      if (Option.isSome(githubOutput) && githubOutput.value.length > 0) {
+        yield* writeGitHubOutputs(githubOutput.value, result)
+      }
     }
-    if (flaggedRepos.length > 0) {
-      yield* Console.log(`[guard] flagged: ${Array.join(flaggedRepos, ", ")}`)
-    }
-    if (Option.isSome(githubOutput) && githubOutput.value.length > 0) {
-      yield* writeGitHubOutputs(githubOutput.value, result)
-    }
-  })
+  )
 ).pipe(
   Command.withDescription(
     "Check README.md diff for churn anomalies and poisoning via deterministic + effect/ai guard"
