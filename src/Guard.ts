@@ -4,7 +4,14 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { Ai } from "./Ai.ts"
 
 export interface ChurnThresholds {
+  /** Floor for the added-repository limit, regardless of catalog size. */
   readonly maxAdded: number
+  /**
+   * Added-repository limit as a percentage of the pre-update catalog size. The effective
+   * limit is whichever of `maxAdded` and this percentage is larger, so the cap keeps pace
+   * with a growing catalog instead of tripping on ordinary weekly discovery.
+   */
+  readonly maxAddedPercent: number
   readonly maxRemoved: number
   readonly maxDropPercent: number
 }
@@ -16,6 +23,7 @@ export interface ChurnThresholds {
  */
 export const DEFAULT_CHURN_THRESHOLDS: ChurnThresholds = {
   maxAdded: 12,
+  maxAddedPercent: 15,
   maxRemoved: 12,
   maxDropPercent: 10
 }
@@ -204,6 +212,13 @@ export function analyzeReadmeDiff(beforeReadme: string, afterReadme: string): Re
 }
 
 /**
+ * The added-repository limit for a run: the larger of the fixed floor and the
+ * percentage of the catalog size before the update.
+ */
+export const effectiveAddedLimit = (beforeCount: number, thresholds: ChurnThresholds): number =>
+  Math.max(thresholds.maxAdded, Math.floor((beforeCount * thresholds.maxAddedPercent) / 100))
+
+/**
  * Deterministic, un-injectable tripwires checking churn limits and suspicious content
  * on added or modified README repository entries.
  */
@@ -221,9 +236,10 @@ export function runDeterministicGuard(
     reasons.push("Churn guard: updated README has 0 curated repositories.")
   }
 
-  if (analysis.added.length > thresholds.maxAdded) {
+  const addedLimit = effectiveAddedLimit(analysis.beforeCount, thresholds)
+  if (analysis.added.length > addedLimit) {
     reasons.push(
-      `Churn guard: ${analysis.added.length} repositories added in one run (limit: ${thresholds.maxAdded}).`
+      `Churn guard: ${analysis.added.length} repositories added in one run (limit: ${addedLimit}).`
     )
   }
 
